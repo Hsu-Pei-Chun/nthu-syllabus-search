@@ -1,0 +1,10 @@
+{"dept":"EMM","courses":{
+"EMM 6003|財經個案研究":[{"sem":"11510","code":"11510EMM 600300","teacher":"余士迪","time":"S6U6","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11510EMM%20600300.pdf","text":false}],
+"EMM 6009|大數據與商業決策分析":[{"sem":"11410","code":"11410EMM 600900","teacher":"林世昌 Shih-Chang Lin","time":"U1U2","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11410EMM%20600900.pdf","text":false}],
+"EMM 6010|數位科技與法律":[{"sem":"11420","code":"11420EMM 601000","teacher":"彭心儀","time":"MaMb","credits":"","pdfUrl":"","text":true}],
+"EMM 6012|人力資源管理":[{"sem":"11410","code":"11410EMM 601200","teacher":"劉玉雯","time":"U5U6","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11410EMM%20601200.pdf","text":false}],
+"EMM 6017|領導力":[{"sem":"11510","code":"11510EMM 601700","teacher":"劉玉雯","time":"TaTb","credits":"","pdfUrl":"","text":true}],
+"EMM 6019|數據經營管理":[{"sem":"11420","code":"11420EMM 601900","teacher":"林哲群","time":"S5Uc","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11420EMM%20601900.pdf","text":false}],
+"EMM 6022|社會創新與影響力策略":[{"sem":"11420","code":"11420EMM 602200","teacher":"EMM境外專班","time":"S6U6","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11420EMM%20602200.pdf","text":false}],
+"EMM 6099|論文":[{"sem":"11510","code":"11510EMM 609900","teacher":"指導教授","time":"","credits":"","pdfUrl":"","text":true},{"sem":"11420","code":"11420EMM 609900","teacher":"指導教授","time":"","credits":"","pdfUrl":"","text":true},{"sem":"11410","code":"11410EMM 609900","teacher":"指導教授","time":"","credits":"","pdfUrl":"","text":true}]
+}}

@@ -1,0 +1,7 @@
+{"dept":"KSN","courses":{
+"KSN 5205|諮商與心理治療倫理":[{"sem":"11410","code":"11410KSN 520500","teacher":"朱春林","time":"SaSbSc","credits":"","pdfUrl":"","text":true}],
+"KSN 5301|諮商實務實習":[{"sem":"11420","code":"11420KSN 530100","teacher":"吳怡珍","time":"FbFcFd","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11420KSN%20530100.pdf","text":false}],
+"KSN 5302|家庭與伴侶諮商":[{"sem":"11410","code":"11410KSN 530200","teacher":"朱惠瓊","time":"FaFbFc","credits":"","pdfUrl":"","text":true}],
+"KSN 5303|兒童輔導與遊戲治療":[{"sem":"11410","code":"11410KSN 530300","teacher":"許育光","time":"UaUbUc","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11410KSN%20530300.pdf","text":false}],
+"KSN 5401|論文":[{"sem":"11510","code":"11510KSN 540100","teacher":"指導教授","time":"","credits":"","pdfUrl":"","text":true},{"sem":"11420","code":"11420KSN 540100","teacher":"指導教授","time":"","credits":"","pdfUrl":"","text":true},{"sem":"11410","code":"11410KSN 540100","teacher":"指導教授","time":"","credits":"","pdfUrl":"","text":true}]
+}}

@@ -1,0 +1,5 @@
+{"dept":"IIMT","courses":{
+"IIMT5001|產學實務專題一":[{"sem":"11510","code":"11510IIMT500100","teacher":"指導教授","time":"","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11510IIMT500100.pdf","text":false},{"sem":"11410","code":"11410IIMT500100","teacher":"指導教授","time":"","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11410IIMT500100.pdf","text":false}],
+"IIMT5001|產學實務專題二":[{"sem":"11420","code":"11420IIMT500100","teacher":"指導教授","time":"","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11420IIMT500100.pdf","text":false}],
+"IIMT6000|論文研究":[{"sem":"11510","code":"11510IIMT600000","teacher":"指導教授","time":"","credits":"","pdfUrl":"","text":true},{"sem":"11420","code":"11420IIMT600000","teacher":"指導教授","time":"","credits":"","pdfUrl":"","text":true},{"sem":"11410","code":"11410IIMT600000","teacher":"指導教授","time":"","credits":"","pdfUrl":"","text":true}]
+}}

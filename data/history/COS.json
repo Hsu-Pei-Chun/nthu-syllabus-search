@@ -1,0 +1,13 @@
+{"dept":"COS","courses":{
+"COS 1001|自然觀察智能":[{"sem":"11410","code":"11410COS 100100","teacher":"羅揚銘","time":"T3T4","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11410COS%20100100.pdf","text":false}],
+"COS 1002|廢棄物新生：循環材料與電池的綠色革命":[{"sem":"11410","code":"11410COS 100200","teacher":"林建宏","time":"R6R7R8","credits":"","pdfUrl":"","text":true}],
+"COS 4001|自然觀察智能":[{"sem":"11420","code":"11420COS 400100","teacher":"羅揚銘","time":"W3W4","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11420COS%20400100.pdf","text":false}],
+"COS 4002|廢棄物新生：循環材料與電池的綠色革命":[{"sem":"11420","code":"11420COS 400200","teacher":"林建宏","time":"R6R7R8","credits":"","pdfUrl":"","text":true}],
+"COS 4003|復育福爾摩沙：邁向台灣永續未來的生態轉化":[{"sem":"11420","code":"11420COS 400300","teacher":"羅揚銘","time":"T3T4Tn","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11420COS%20400300.pdf","text":false}],
+"COS 5001|永續科技導論":[{"sem":"11510","code":"11510COS 500100","teacher":"鄭宇伸","time":"R2R3R4","credits":"","pdfUrl":"","text":true}],
+"COS 5002|永續治理、創新與領導能力":[{"sem":"11510","code":"11510COS 500200","teacher":"朴來士崔夫","time":"T6T7T8","credits":"","pdfUrl":"","text":true}],
+"COS 5003|企業財務之氣候揭露":[{"sem":"11420","code":"11420COS 500300","teacher":"曾琬鈴","time":"W2W3W4","credits":"","pdfUrl":"","text":true}],
+"COS 5003|台灣電力市場與能源戰略":[{"sem":"11510","code":"11510COS 500300","teacher":"陳俊銘","time":"F3F4","credits":"","pdfUrl":"","text":true}],
+"COS 5004|碳盤查、淨零排放與商業模式創新":[{"sem":"11420","code":"11420COS 500400","teacher":"陳俊銘","time":"F3F4","credits":"","pdfUrl":"","text":true}],
+"COS 5005|循環經濟":[{"sem":"11420","code":"11420COS 500500","teacher":"周宏宇","time":"F2F3F4","credits":"","pdfUrl":"","text":true}]
+}}

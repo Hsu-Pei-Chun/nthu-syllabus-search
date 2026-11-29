@@ -1,0 +1,15 @@
+{"dept":"KECN","courses":{
+"KECN5001|社會科學研究方法":[{"sem":"11420","code":"11420KECN500100","teacher":"趙芝良","time":"MaMbMc","credits":"","pdfUrl":"","text":true}],
+"KECN5002|環境管理與環境教育專題":[{"sem":"11510","code":"11510KECN500200","teacher":"闕雅文","time":"WaWbWc","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11510KECN500200.pdf","text":false},{"sem":"11410","code":"11410KECN500200","teacher":"闕雅文","time":"MaMbMc","credits":"","pdfUrl":"","text":true}],
+"KECN5008|景觀與遊憩研究專論":[{"sem":"11510","code":"11510KECN500800","teacher":"曾慈慧","time":"MaMbMc","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11510KECN500800.pdf","text":false}],
+"KECN5013|應用地理資訊系統融入教學專論":[{"sem":"11410","code":"11410KECN501300","teacher":"丁志堅","time":"RaRbRc","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11410KECN501300.pdf","text":false}],
+"KECN5026|社區與社會學習研究":[{"sem":"11510","code":"11510KECN502600","teacher":"黃書偉","time":"Ta","credits":"","pdfUrl":"","text":true},{"sem":"11420","code":"11420KECN502600","teacher":"黃書偉","time":"Ta","credits":"","pdfUrl":"","text":true},{"sem":"11410","code":"11410KECN502600","teacher":"黃書偉","time":"Ta","credits":"","pdfUrl":"","text":true}],
+"KECN5036|永續旅遊行為與決策":[{"sem":"11410","code":"11410KECN503600","teacher":"倪進誠","time":"TbTcTd","credits":"","pdfUrl":"","text":true}],
+"KECN6009|地理資訊系統與社區參與專論":[{"sem":"11420","code":"11420KECN600900","teacher":"丁志堅","time":"RaRbRc","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11420KECN600900.pdf","text":false}],
+"KECN6011|鄉土旅遊專論":[{"sem":"11510","code":"11510KECN601100","teacher":"倪進誠","time":"TbTcTd","credits":"","pdfUrl":"","text":true}],
+"KECN6019|文化資產教育專論":[{"sem":"11410","code":"11410KECN601900","teacher":"榮芳杰","time":"WaWbWc","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11410KECN601900.pdf","text":false}],
+"KECN6020|論文":[{"sem":"11510","code":"11510KECN602000","teacher":"指導教授","time":"","credits":"","pdfUrl":"","text":true},{"sem":"11420","code":"11420KECN602000","teacher":"指導教授","time":"","credits":"","pdfUrl":"","text":true},{"sem":"11410","code":"11410KECN602000","teacher":"指導教授","time":"","credits":"","pdfUrl":"","text":true}],
+"KECN6032|自然資源經濟專題":[{"sem":"11420","code":"11420KECN603200","teacher":"闕雅文","time":"WaWbWc","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11420KECN603200.pdf","text":false}],
+"KECN6033|統計與空間分析專論":[{"sem":"11510","code":"11510KECN603300","teacher":"丁志堅","time":"RaRbRc","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11510KECN603300.pdf","text":false}],
+"KECN6034|社會正義、文化與公共空間":[{"sem":"11420","code":"11420KECN603400","teacher":"曾慈慧","time":"TbTcTd","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11420KECN603400.pdf","text":false}]
+}}

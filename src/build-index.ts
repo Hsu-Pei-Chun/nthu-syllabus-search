@@ -5,15 +5,21 @@
 // 用法：
 //   npx tsx src/build-index.ts <總表網址> [<總表網址> …]   匯入（或更新）這些總表（可一次給 PDF 與文字檔兩個）
 //   npx tsx src/build-index.ts --refresh-latest            重新整理最新一個學期的所有總表（排程用）
+//   npx tsx src/build-index.ts --refresh-all               重新整理所有學期的總表（PDF 沒變就不重抓；補齊新欄位時用）
+//   npx tsx src/build-index.ts --catalog                   只重新產生跨學期彙整檔（courses.json、history/）
+//
+// 每次匯入後都會重新產生跨學期彙整檔：data/courses.json（每門課開過哪些學期）與
+// data/history/<系所>.json（每次開課的教師、時間、學分），小工具用來標示「近 3 年曾開設」與顯示歷年開課紀錄。
 //
 // 課程簡述＋TAG 的 Excel（.xlsx）也用同一個指令匯入：給 Excel 網址或本機檔案路徑皆可，
 // 存成 data/briefs-<學期>.json（每學期一份，再匯入會整份取代），小工具載入時依科號與課綱合併。
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { decodeHtml, parseSyllabusIndex, type SyllabusEntry } from './parse.ts';
 import { semesterLabel, semesterOf } from './semester.ts';
-import type { Doc } from './search.ts';
+import { withBriefs, type Doc } from './search.ts';
+import { buildCatalog, historyFileName, type CoursesFile } from './catalog.ts';
 import { isXlsx, readFirstSheet } from './xlsx.ts';
 import { parseBriefRows, type Brief } from './brief.ts';
 
@@ -130,6 +136,41 @@ async function writeInfo(dataDir: string, id: string): Promise<SemesterInfo> {
   list.sort((a, b) => b.id.localeCompare(a.id));
   await writeAtomic(semestersFile(dataDir), JSON.stringify(list, null, 2) + '\n');
   return info;
+}
+
+export const coursesFile = (dataDir: string) => path.join(dataDir, 'courses.json');
+
+/**
+ * 依所有學期的課綱與簡述重新產生跨學期彙整檔（只收最近 10 個學年度）。
+ * 內容沒變的檔案不重寫；已經沒有課的系所檔會刪掉。
+ */
+export async function writeCatalog(dataDir: string): Promise<CoursesFile> {
+  const list = await readSemesters(dataDir);
+  const semesters = await Promise.all(list.map(async s => {
+    const sem = await readSemester(semesterFile(dataDir, s.id));
+    const briefs = await readJson<BriefFile | null>(briefFile(dataDir, s.id), null);
+    return { id: s.id, docs: withBriefs(sem?.docs ?? [], briefs?.briefs ?? []) };
+  }));
+  const { courses, history } = buildCatalog(semesters);
+  const writeIfChanged = async (file: string, content: string) => {
+    const old = await readFile(file, 'utf8').catch(() => null);
+    if (old !== content) await writeAtomic(file, content);
+  };
+  // 一門課一行，git diff 比較好讀
+  const head = JSON.stringify({ latest: courses.latest, recentFrom: courses.recentFrom, keepFrom: courses.keepFrom, semesters: courses.semesters });
+  await writeIfChanged(coursesFile(dataDir), head.slice(0, -1) + ',"courses":[\n' + courses.courses.map(c => JSON.stringify(c)).join(',\n') + '\n]}\n');
+  const keep = new Set<string>();
+  for (const h of history) {
+    const name = historyFileName(h.dept);
+    keep.add(path.basename(name));
+    const body = Object.entries(h.courses).map(([k, v]) => JSON.stringify(k) + ':' + JSON.stringify(v)).join(',\n');
+    await writeIfChanged(path.join(dataDir, name), `{"dept":${JSON.stringify(h.dept)},"courses":{\n${body}\n}}\n`);
+  }
+  const dir = path.join(dataDir, 'history');
+  for (const f of await readdir(dir).catch(() => [] as string[])) {
+    if (f.endsWith('.json') && !keep.has(f)) await rm(path.join(dir, f));
+  }
+  return courses;
 }
 
 /** 讀網址或本機檔（本機檔只用於上傳的 Excel）；回傳內容與記錄用的來源名稱 */
@@ -291,7 +332,14 @@ async function main() {
   // 網址可以用空白、換行或逗號分隔（GitHub Actions 的輸入框只有一行）
   // （本機檔案路徑可能含空白，只拆以 http 開頭的參數）
   let urls = process.argv.slice(2).flatMap(a => (/^\s*https?:/i.test(a) ? a.split(/[\s,，]+/) : [a.trim()])).filter(Boolean);
-  if (urls.length === 0 || (urls.length === 1 && urls[0] === '--refresh-latest')) {
+  if (urls.length === 1 && urls[0] === '--catalog') {
+    const c = await writeCatalog(dataDir);
+    console.log(`彙整完成：${c.semesters.length} 個學期、${c.courses.length} 門課`);
+    return;
+  }
+  if (urls.length === 1 && urls[0] === '--refresh-all') {
+    urls = (await readSemesters(dataDir)).flatMap(s => [...sourcesOf(s), s.briefSource ?? '']).filter(u => /^https?:\/\//i.test(u));
+  } else if (urls.length === 0 || (urls.length === 1 && urls[0] === '--refresh-latest')) {
     const latest = (await readSemesters(dataDir))[0];
     if (!latest) throw new Error('還沒有任何學期的資料，請提供總表網址：npx tsx src/build-index.ts <網址>');
     // 本機上傳的簡述檔（file:…）沒辦法重新下載，略過
@@ -316,6 +364,8 @@ async function main() {
       process.exitCode = 1;
     }
   }
+  const c = await writeCatalog(dataDir);
+  console.log(`\n跨學期彙整：${c.semesters.length} 個學期、${c.courses.length} 門課`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

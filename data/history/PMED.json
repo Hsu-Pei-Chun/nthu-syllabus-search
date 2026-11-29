@@ -1,0 +1,9 @@
+{"dept":"PMED","courses":{
+"PMED7001|精準醫學概論":[{"sem":"11510","code":"11510PMED700100","teacher":"曾大千","time":"W6W7W8","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11510PMED700100.pdf","text":false},{"sem":"11410","code":"11410PMED700100","teacher":"周裕珽","time":"W6W7W8","credits":"","pdfUrl":"","text":true}],
+"PMED7003|專題演講":[{"sem":"11420","code":"11420PMED700300","teacher":"周裕珽","time":"W5","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11420PMED700300.pdf","text":false}],
+"PMED7746|生物資料庫與生物標記探勘：基礎到臨床應用":[{"sem":"11420","code":"11420PMED774600","teacher":"褚候維","time":"W3W4","credits":"","pdfUrl":"","text":true}],
+"PMED7748|精準醫療檢測概論":[{"sem":"11420","code":"11420PMED774800","teacher":"黃至正","time":"W7W8","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11420PMED774800.pdf","text":false}],
+"PMED7901|書報討論":[{"sem":"11510","code":"11510PMED790100","teacher":"曾大千","time":"F5","credits":"","pdfUrl":"","text":true},{"sem":"11410","code":"11410PMED790100","teacher":"周裕珽","time":"F5","credits":"","pdfUrl":"","text":true}],
+"PMED7902|書報討論":[{"sem":"11420","code":"11420PMED790200","teacher":"周裕珽","time":"F5","credits":"","pdfUrl":"","text":true}],
+"PMED8000|論文研究":[{"sem":"11510","code":"11510PMED800000","teacher":"指導教授","time":"","credits":"","pdfUrl":"","text":true},{"sem":"11420","code":"11420PMED800000","teacher":"指導教授","time":"","credits":"","pdfUrl":"","text":true},{"sem":"11410","code":"11410PMED800000","teacher":"指導教授","time":"","credits":"","pdfUrl":"","text":true}]
+}}

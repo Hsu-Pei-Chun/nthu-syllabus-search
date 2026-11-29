@@ -64,12 +64,15 @@ export function findHits(text: string, keyword: string, maxSnippets = 3): Keywor
   return { keyword, count, snippets };
 }
 
-/** tags／desc：課程 TAG 與簡述（來自另一份 Excel，載入時依科號合併；沒有時不存在） */
-export type Doc = { code: string; name: string; nameEn: string; teacher: string; time: string; pdfUrl: string; text: string; tags?: string; desc?: string };
+/**
+ * tags／desc／lang：課程 TAG、簡述與授課語言（來自另一份 Excel，載入時依科號合併；沒有時不存在）。
+ * credits：學分（總表欄位；舊資料檔沒有）。
+ */
+export type Doc = { code: string; name: string; nameEn: string; teacher: string; time: string; pdfUrl: string; text: string; credits?: string; tags?: string; desc?: string; lang?: string };
 export type Result = Omit<Doc, 'text'> & { total: number; hits: KeywordHits[] };
 export type Indexed = { doc: Doc; searchable: string; compact: string };
 
-export type BriefLike = { code: string; name: string; nameEn: string; teacher: string; tags: string; desc: string };
+export type BriefLike = { code: string; name: string; nameEn: string; teacher: string; tags: string; desc: string; lang?: string };
 
 /**
  * 把簡述／TAG 依科號併進課綱。只有簡述、沒有課綱的課也列入（pdfUrl、text 皆為空），
@@ -81,10 +84,10 @@ export function withBriefs(docs: Doc[], briefs: BriefLike[]): Doc[] {
     const b = map.get(d.code);
     if (!b) return d;
     map.delete(d.code);
-    return { ...d, nameEn: d.nameEn || b.nameEn, teacher: d.teacher || b.teacher, tags: b.tags, desc: b.desc };
+    return { ...d, nameEn: d.nameEn || b.nameEn, teacher: d.teacher || b.teacher, tags: b.tags, desc: b.desc, ...(b.lang ? { lang: b.lang } : {}) };
   });
   for (const b of map.values()) {
-    out.push({ code: b.code, name: b.name, nameEn: b.nameEn, teacher: b.teacher, time: '', pdfUrl: '', text: '', tags: b.tags, desc: b.desc });
+    out.push({ code: b.code, name: b.name, nameEn: b.nameEn, teacher: b.teacher, time: '', pdfUrl: '', text: '', tags: b.tags, desc: b.desc, ...(b.lang ? { lang: b.lang } : {}) });
   }
   return out;
 }
@@ -100,13 +103,24 @@ export function prepare(docs: Doc[]): Indexed[] {
 /**
  * 找出包含任一關鍵字的課綱，依命中次數多到少排序。
  * 先以去空白後的子字串初篩（快），再用 findHits 精算；英數關鍵字只算完整單字，只出現在單字中間的不列出。
+ * filter：只看符合條件（系所、教師、時段…）的課。沒有關鍵字但有 filter 時，列出所有符合條件的課（依科號排序）。
  */
-export function search(index: Indexed[], q: string): { keywords: string[]; results: Result[] } {
+export function search(index: Indexed[], q: string, filter?: (doc: Doc) => boolean): { keywords: string[]; results: Result[] } {
   const keywords = parseKeywords(q);
-  if (keywords.length === 0) return { keywords, results: [] };
-  const needles = keywords.map(compactText);
   const results: Result[] = [];
+  if (keywords.length === 0) {
+    if (!filter) return { keywords, results };
+    for (const { doc } of index) {
+      if (!filter(doc)) continue;
+      const { text: _text, ...meta } = doc;
+      results.push({ ...meta, total: 0, hits: [] });
+    }
+    results.sort((a, b) => a.code.localeCompare(b.code));
+    return { keywords, results };
+  }
+  const needles = keywords.map(compactText);
   for (const { doc, searchable, compact } of index) {
+    if (filter && !filter(doc)) continue;
     if (!needles.some(n => compact.includes(n))) continue;
     const hits = keywords.map(k => findHits(searchable, k));
     const total = hits.reduce((n, h) => n + h.count, 0);

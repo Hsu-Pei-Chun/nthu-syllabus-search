@@ -8,8 +8,13 @@
 import { prepare, search, withBriefs, type BriefLike, type Doc, type Indexed, type Result, type Segment } from './search.ts';
 import type { SemesterInfo } from './build-index.ts';
 import { CSS } from './widget-style.ts';
-import { semesterLabelEn } from './semester.ts';
+import { semesterLabel, semesterLabelEn } from './semester.ts';
 import { MESSAGES, isLang, loadLang, saveLang, type Lang, type Messages } from './i18n.ts';
+import {
+  DAYS, PARTS, academicYear, deptOf, deptOfKey, groupByCourse, historyFileName, isActive, matches, statusOf,
+  type CourseSummary, type CoursesFile, type Day, type Filter, type HistoryFile, type Offering, type Part, type Row,
+} from './catalog.ts';
+import { DEPARTMENTS } from './departments.ts';
 
 const PAGE = 50;
 
@@ -55,16 +60,87 @@ function brief(r: Result, t: Messages) {
   return parts.length ? h('div', { class: 'brief' }, ...parts) : null;
 }
 
-/** fullText：文字檔課綱的全文（沒有 PDF 可開，改在卡片內展開） */
-function card(r: Result, t: Messages, lang: Lang, fullText?: string) {
+type CourseRow = Row<Result>;
+
+/** 卡片需要的外部資訊：課程的開課概況、全文、歷年紀錄載入器 */
+type CardCtx = {
+  t: Messages; lang: Lang;
+  fullText?: string;
+  summary?: CourseSummary;
+  catalog: CoursesFile | null;
+  /** 搜尋範圍是多個學期時，卡片標出代表的那一筆是哪個學期 */
+  multi: boolean;
+  semName: (id: string) => string;
+  loadHistory: (dept: string) => Promise<HistoryFile>;
+};
+
+const codeText = (code: string) => code.replace(/\s+/g, ' ');
+
+function badges(row: CourseRow, c: CardCtx) {
+  const { t, catalog } = c;
+  const out: HTMLElement[] = [];
+  const st = catalog ? statusOf(c.summary, catalog) : null;
+  if (st && catalog) {
+    out.push(st.recent
+      ? h('span', { class: 'badge recent', title: t.recentTitle(catalog.recentFrom) }, t.recent)
+      : h('span', { class: 'badge old', title: t.notRecentTitle(catalog.recentFrom) }, t.notRecent));
+    out.push(h('span', { class: 'badge plain' }, t.lastOffered(c.semName(st.latest))));
+    const years = catalog.semesters.map(academicYear);
+    out.push(h('span', { class: 'badge plain' }, t.timesOffered(Math.min(...years), Math.max(...years), st.times)));
+  }
+  if (c.multi && row.sems.length > 1) out.push(h('span', { class: 'badge plain' }, t.matchedSems(row.sems.length)));
+  return out.length ? h('div', { class: 'badges' }, ...out) : null;
+}
+
+function historyBlock(row: CourseRow, c: CardCtx) {
+  const { t } = c;
+  const body = h('div', { class: 'history-body' });
+  const box = h('details', { class: 'history' }, h('summary', {}, t.history), body);
+  let loaded = false;
+  box.addEventListener('toggle', () => {
+    if (!box.open || loaded) return;
+    loaded = true;
+    body.replaceChildren(h('p', { class: 'hint' }, t.historyLoading));
+    c.loadHistory(deptOfKey(row.key)).then(file => {
+      const list: Offering[] = file.courses[row.key] ?? [];
+      const head = h('tr', {}, ...t.historyCols.map(x => h('th', { scope: 'col' }, x)));
+      const rows = list.map(o => h('tr', {},
+        h('td', {}, c.semName(o.sem)),
+        h('td', { class: 'mono pre' }, codeText(o.code.slice(5))),
+        h('td', {}, o.teacher),
+        h('td', { class: 'mono' }, o.time),
+        h('td', {}, o.credits),
+        h('td', {}, o.pdfUrl
+          ? h('a', { href: o.pdfUrl, target: '_blank', rel: 'noopener noreferrer' }, 'PDF')
+          : (o.text ? t.textSyllabus : '—'))));
+      body.replaceChildren(
+        h('div', { class: 'table-wrap' }, h('table', {}, h('thead', {}, head), h('tbody', {}, ...rows))),
+        h('p', { class: 'hint' }, t.historyNote));
+    }).catch(() => { loaded = false; body.replaceChildren(h('p', { class: 'hint' }, t.historyFailed)); });
+  });
+  return box;
+}
+
+/** 一門課一張卡片：以命中最多的一筆為代表；同學期多個班時合併列出教師 */
+function card(row: CourseRow, c: CardCtx) {
+  const { t, lang } = c;
+  const r = row.best;
+  const sections = row.items.filter(i => i.sem === r.sem);
+  const teachers = [...new Set(sections.flatMap(s => s.teacher.split(/[,，、]\s*/)).filter(Boolean))].join('、');
   // 英文模式以英文課名為主、中文課名為輔；沒有英文課名時只顯示中文
   const en = lang === 'en' && r.nameEn ? r.nameEn : '';
   const title = h('h3', en ? { lang: 'en' } : { lang: 'zh-Hant' }, en || r.name || r.code);
   const alt = en && r.name ? h('p', { class: 'alt-name', lang: 'zh-Hant' }, r.name) : null;
-  const meta = h('p', { class: 'meta' }, h('span', { class: 'mono pre' }, r.code), r.teacher ? h('span', {}, r.teacher) : null, r.time ? h('span', { class: 'mono' }, r.time) : null);
+  const meta = h('p', { class: 'meta' },
+    c.multi ? h('span', {}, c.semName(r.sem)) : null,
+    h('span', { class: 'mono pre' }, r.code),
+    teachers ? h('span', {}, teachers) : null,
+    r.time ? h('span', { class: 'mono' }, r.time) : null,
+    r.credits ? h('span', {}, t.creditsShort(r.credits)) : null,
+    sections.length > 1 ? h('span', {}, t.sections(sections.length)) : null);
   const link = r.pdfUrl
     ? h('a', { class: 'pdf', href: r.pdfUrl, target: '_blank', rel: 'noopener noreferrer' }, t.openPdf, icon(ICON_EXT))
-    : h('span', { class: 'kind' }, fullText ? t.textSyllabus : t.noSyllabus);
+    : h('span', { class: 'kind' }, c.fullText ? t.textSyllabus : t.noSyllabus);
   const hits = r.hits.filter(x => x.count > 0).map(x => {
     const group = h('div', { class: 'hit' }, h('span', { class: 'chip' }, t.hitCount(x.keyword, x.count)));
     if (x.snippets[0]) group.append(snippet(x.snippets[0]));
@@ -75,9 +151,11 @@ function card(r: Result, t: Messages, lang: Lang, fullText?: string) {
   });
   return h('li', {}, h('article', { class: 'card' },
     h('div', { class: 'card-head' }, h('div', { class: 'card-title' }, title, alt, meta), link),
+    badges(row, c),
     brief(r, t),
-    h('div', { class: 'hits' }, ...hits),
-    fullText ? h('details', { class: 'full' }, h('summary', {}, t.fullText), h('div', { class: 'fulltext' }, fullText)) : null));
+    hits.length ? h('div', { class: 'hits' }, ...hits) : null,
+    c.fullText ? h('details', { class: 'full' }, h('summary', {}, t.fullText), h('div', { class: 'fulltext' }, c.fullText)) : null,
+    c.catalog ? historyBlock(row, c) : null));
 }
 
 export type MountOptions = { base?: string; lang?: Lang };
@@ -111,32 +189,129 @@ export function mount(host: El, opts: string | MountOptions = {}) {
   const note = h('p', { class: 'hint note' });
   const langBtn = h('button', { type: 'button', class: 'lang-toggle' });
 
+  // ---- 進階篩選 ----
+  const field = (label: HTMLElement, control: HTMLElement, cls = '') => h('div', { class: `field ${cls}` }, label, control);
+  const deptSel = h('select', { id: `dept-${uid}`, class: 'input', name: 'dept' });
+  const teacherIn = h('input', { id: `teacher-${uid}`, class: 'input', type: 'search', autocomplete: 'off', name: 'teacher' });
+  const creditSel = h('select', { id: `credit-${uid}`, class: 'input', name: 'credits' });
+  const langSel = h('select', { id: `lang-${uid}`, class: 'input', name: 'lang' });
+  const fromSel = h('select', { id: `from-${uid}`, class: 'input', name: 'from' });
+  const toSel = h('select', { id: `to-${uid}`, class: 'input', name: 'to' });
+  const deptLabel = h('label', { for: deptSel.id });
+  const teacherLabel = h('label', { for: teacherIn.id });
+  const creditLabel = h('label', { for: creditSel.id });
+  const langLabel = h('label', { for: langSel.id });
+  const fromLabel = h('label', { for: fromSel.id });
+  const toLabel = h('label', { for: toSel.id });
+  const creditNote = h('p', { class: 'hint', hidden: '' });
+  const checks = <V extends string>(values: readonly V[], name: string) => values.map(v => {
+    const box = h('input', { type: 'checkbox', name, value: v });
+    const text = h('span', {});
+    return { v, box, text, el: h('label', { class: 'check' }, box, text) };
+  });
+  const dayChecks = checks(DAYS, 'day');
+  const partChecks = checks(PARTS, 'part');
+  const daysLegend = h('legend', {});
+  const partsLegend = h('legend', {});
+  const yearsLegend = h('legend', {});
+  const timeHint = h('p', { class: 'hint' });
+  const yearsHint = h('p', { class: 'hint' });
+  const clearBtn = h('button', { type: 'button', class: 'btn secondary small' });
+  const advSummary = h('summary', {});
+  const adv = h('details', { class: 'adv' }, advSummary,
+    h('div', { class: 'adv-body' },
+      h('div', { class: 'row' },
+        field(deptLabel, deptSel, 'grow2'), field(teacherLabel, teacherIn, 'grow2'),
+        field(creditLabel, creditSel, 'narrow'), field(langLabel, langSel, 'narrow')),
+      creditNote,
+      h('fieldset', { class: 'checks' }, daysLegend, h('div', { class: 'check-row' }, ...dayChecks.map(c => c.el))),
+      h('fieldset', { class: 'checks' }, partsLegend, h('div', { class: 'check-row' }, ...partChecks.map(c => c.el))),
+      timeHint,
+      h('fieldset', { class: 'checks' }, yearsLegend, h('div', { class: 'row' }, field(fromLabel, fromSel, 'narrow'), field(toLabel, toSel, 'narrow'))),
+      yearsHint,
+      h('div', {}, clearBtn)));
+
   const form = h('form', { class: 'panel', role: 'search' },
     h('div', { class: 'row' },
       h('div', { class: 'field sem' }, semLabel, select),
       h('div', { class: 'field grow' }, kwLabel,
         h('div', { class: 'search-line' }, h('div', { class: 'input-wrap' }, icon(ICON_SEARCH), input), button))),
-    hint, note);
+    hint, note, adv);
   const wrap = h('div', { class: 'wrap' }, h('div', { class: 'lang-bar' }, langBtn), form, status, list, more);
   root.append(wrap);
 
   let semesters: SemesterInfo[] = [];
+  let catalog: CoursesFile | null = null;
+  let summaries = new Map<string, CourseSummary>();
   const cache = new Map<string, Promise<Indexed[]>>();
+  const historyCache = new Map<string, Promise<HistoryFile>>();
   let byCode = new Map<string, Doc>();
-  let results: Result[] = [];
+  let rows: CourseRow[] = [];
+  let multi = false;
   let shown = 0;
   let run = 0;
+  /** 載入過的學期裡出現過的學分值（沒有時隱藏學分篩選） */
+  const creditValues = new Set<string>();
+  const langValues = new Set<string>();
   // 狀態列的內容記成函式，切換語言時可以用新語言重畫
   let statusMsg: (t: Messages) => string = x => x.loadingList;
   const setStatus = (f: (t: Messages) => string) => { statusMsg = f; status.textContent = f(t); };
 
-  const semName = (s: SemesterInfo) => (lang === 'en' ? semesterLabelEn(s.id) : s.label);
+  const semNameById = (id: string) => (lang === 'en' ? semesterLabelEn(id) : (semesters.find(s => s.id === id)?.label ?? semesterLabel(id)));
+  const semName = (s: SemesterInfo) => semNameById(s.id);
   const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+  /** 只提供最近 10 個學年度（courses.json 的範圍）；沒有彙整檔時全部提供 */
+  const usable = () => (catalog ? semesters.filter(s => academicYear(s.id) >= catalog!.keepFrom) : semesters);
+  const years = () => [...new Set(usable().map(s => academicYear(s.id)))].sort((a, b) => b - a);
+
+  function fillSelect(sel: HTMLSelectElement, options: [string, string][]) {
+    const value = sel.value;
+    sel.replaceChildren(...options.map(([v, label]) => h('option', { value: v }, label)));
+    if (options.some(([v]) => v === value)) sel.value = value; else if (options.length) sel.selectedIndex = 0;
+  }
 
   function renderOptions() {
-    const value = select.value;
-    select.replaceChildren(...semesters.map(s => h('option', { value: s.id }, t.semesterOption(semName(s), s.count))));
-    if (semesters.some(s => s.id === value)) select.value = value; else if (semesters.length) select.selectedIndex = 0;
+    fillSelect(select, usable().map(s => [s.id, t.semesterOption(semName(s), s.count)]));
+    const depts = [...new Set(catalog ? catalog.courses.map(c => deptOfKey(c.k)) : [...byCode.values()].map(d => deptOf(d.code)))].filter(Boolean).sort();
+    fillSelect(deptSel, [['', t.anyDept], ...depts.map(d => [d, DEPARTMENTS[d] ? `${d} ${DEPARTMENTS[d][lang]}` : d] as [string, string])]);
+    const credits = [...creditValues].sort((a, b) => Number(a) - Number(b) || a.localeCompare(b));
+    fillSelect(creditSel, [['', t.anyCredits], ...credits.map(c => [c, t.creditsOption(c)] as [string, string])]);
+    creditSel.disabled = credits.length === 0;
+    creditNote.hidden = credits.length > 0 || cache.size === 0;
+    fillSelect(langSel, [['', t.anyLang], ...[...langValues].sort().map(l => [l, t.langOption(l)] as [string, string])]);
+    const ys: [string, string][] = [['', t.yearNone], ...years().map(y => [String(y), t.yearOption(y)] as [string, string])];
+    fillSelect(fromSel, ys);
+    fillSelect(toSel, ys);
+  }
+
+  function readFilter(): Filter {
+    return {
+      dept: deptSel.value || undefined,
+      teacher: teacherIn.value.trim() || undefined,
+      credits: creditSel.value || undefined,
+      lang: langSel.value || undefined,
+      days: dayChecks.filter(c => c.box.checked).map(c => c.v as Day),
+      parts: partChecks.filter(c => c.box.checked).map(c => c.v as Part),
+    };
+  }
+
+  /** 學年度範圍：只填「起」時到最新學年度；只填「迄」時只看那一年；起訖顛倒時對調 */
+  function readRange(): [number, number] | null {
+    const a = Number(fromSel.value) || 0, b = Number(toSel.value) || 0;
+    if (!a && !b) return null;
+    const from = a || b, to = b || (years()[0] ?? a);
+    return from <= to ? [from, to] : [to, from];
+  }
+
+  function activeCount() {
+    const f = readFilter();
+    return [f.dept, f.teacher, f.credits, f.lang, f.days?.length, f.parts?.length, readRange()].filter(Boolean).length;
+  }
+
+  function renderAdvSummary() {
+    const n = activeCount();
+    advSummary.textContent = n ? t.advancedOn(n) : t.advanced;
+    select.disabled = readRange() !== null; // 用學年度範圍時，上方的學期選單不作用
   }
 
   function renderChrome() {
@@ -151,7 +326,24 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     hint.textContent = t.hint;
     note.textContent = t.dataNote;
     note.hidden = !t.dataNote;
+    deptLabel.textContent = t.dept;
+    teacherLabel.textContent = t.teacher;
+    teacherIn.placeholder = t.teacherPlaceholder;
+    creditLabel.textContent = t.credits;
+    creditNote.textContent = t.creditsMissing;
+    langLabel.textContent = t.lang;
+    daysLegend.textContent = t.days;
+    partsLegend.textContent = t.parts;
+    for (const c of dayChecks) c.text.textContent = t.dayNames[c.v];
+    for (const c of partChecks) c.text.textContent = t.partNames[c.v];
+    timeHint.textContent = t.timeHint;
+    yearsLegend.textContent = t.years;
+    fromLabel.textContent = t.yearFrom;
+    toLabel.textContent = t.yearTo;
+    yearsHint.textContent = t.yearsHint;
+    clearBtn.textContent = t.clearFilters;
     renderOptions();
+    renderAdvSummary();
     status.textContent = statusMsg(t);
   }
 
@@ -166,53 +358,106 @@ export function mount(host: El, opts: string | MountOptions = {}) {
       const p = Promise.all([
         hasSyllabi ? getJson<{ docs: Doc[] }>(`syllabi-${id}.json`).then(f => f.docs) : Promise.resolve([] as Doc[]),
         sem.briefs ? getJson<{ briefs: BriefLike[] }>(`briefs-${id}.json`).then(f => f.briefs) : Promise.resolve([] as BriefLike[]),
-      ]).then(([docs, briefs]) => prepare(withBriefs(docs, briefs)));
+      ]).then(([docs, briefs]) => {
+        const index = prepare(withBriefs(docs, briefs));
+        let added = false;
+        for (const { doc } of index) {
+          if (doc.credits && !creditValues.has(doc.credits)) { creditValues.add(doc.credits); added = true; }
+          if (doc.lang && !langValues.has(doc.lang)) { langValues.add(doc.lang); added = true; }
+        }
+        if (added) renderOptions();
+        return index;
+      });
       p.catch(() => cache.delete(id)); // 失敗時下次可重試
       cache.set(id, p);
     }
     return cache.get(id)!;
   };
 
-  const cardOf = (r: Result) => card(r, t, lang, r.pdfUrl ? undefined : byCode.get(r.code)?.text);
+  const loadHistory = (dept: string) => {
+    if (!historyCache.has(dept)) {
+      const p = getJson<HistoryFile>(historyFileName(dept));
+      p.catch(() => historyCache.delete(dept));
+      historyCache.set(dept, p);
+    }
+    return historyCache.get(dept)!;
+  };
+
+  const cardOf = (row: CourseRow) => card(row, {
+    t, lang, catalog, multi, loadHistory,
+    semName: semNameById,
+    summary: summaries.get(row.key),
+    fullText: row.best.pdfUrl ? undefined : byCode.get(row.best.code)?.text,
+  });
 
   function updateMore() {
-    const left = results.length - shown;
+    const left = rows.length - shown;
     more.hidden = left <= 0;
     more.textContent = t.more(left);
   }
 
   function renderMore() {
-    const next = results.slice(shown, shown + PAGE);
+    const next = rows.slice(shown, shown + PAGE);
     list.append(...next.map(cardOf));
     shown += next.length;
     updateMore();
   }
 
   async function doSearch() {
-    const id = select.value;
     const q = input.value;
     const mine = ++run;
-    const sem = semesters.find(s => s.id === id);
-    if (!sem) return;
-    if (!cache.has(id)) setStatus(x => x.loadingSemester(lang === 'en' ? semesterLabelEn(sem.id) : sem.label));
-    let index: Indexed[];
-    try { index = await loadSemester(sem); } catch (e) {
+    renderAdvSummary();
+    const range = readRange();
+    const scope = range
+      ? usable().filter(s => academicYear(s.id) >= range[0] && academicYear(s.id) <= range[1])
+      : usable().filter(s => s.id === select.value);
+    const sem = scope[0];
+    if (!sem) {
+      if (range) { rows = []; shown = 0; list.replaceChildren(); more.hidden = true; setStatus(x => x.noneFilter(x.rangeLabel(range[0], range[1], 0))); }
+      return;
+    }
+    const missing = scope.filter(s => !cache.has(s.id)).length;
+    if (missing) {
+      if (scope.length === 1) setStatus(x => x.loadingSemester(semName(sem)));
+      else setStatus(x => x.loadingRange(scope.length - missing, scope.length));
+    }
+    let indexes: Indexed[][];
+    try {
+      let done = scope.length - missing;
+      indexes = await Promise.all(scope.map(s => {
+        const had = cache.has(s.id);
+        return loadSemester(s).then(x => {
+          if (!had && scope.length > 1 && mine === run) { done++; setStatus(y => y.loadingRange(done, scope.length)); }
+          return x;
+        });
+      }));
+    } catch (e) {
       if (mine === run) setStatus(x => x.semesterFailed(errText(e)));
       return;
     }
     if (mine !== run) return; // 使用者已經改了條件
-    byCode = new Map(index.map(x => [x.doc.code, x.doc]));
-    const r = search(index, q);
-    results = r.results; shown = 0; list.replaceChildren();
-    const updated = sem.updatedAt.slice(0, 10);
-    const label = () => semName(sem);
-    if (r.keywords.length === 0) {
-      setStatus(x => x.idle(label(), sem.count, updated));
+    byCode = new Map(indexes.flatMap(index => index.map(x => [x.doc.code, x.doc] as [string, Doc])));
+    creditNote.hidden = creditValues.size > 0;
+    const f = readFilter();
+    const filter = isActive(f) ? (d: Doc) => matches(d, f) : undefined;
+    const per = scope.map((s, i) => ({ sem: s.id, ...search(indexes[i], q, filter) }));
+    const keywords = per[0].keywords;
+    multi = scope.length > 1;
+    rows = groupByCourse<Result>(per.map(p => ({ sem: p.sem, results: p.results })));
+    shown = 0; list.replaceChildren();
+    const label = (x: Messages) => (range ? x.rangeLabel(range[0], range[1], scope.length) : semName(sem));
+    if (keywords.length === 0 && !filter) {
+      rows = [];
+      if (range) setStatus(x => x.idleRange(label(x)));
+      else {
+        const updated = sem.updatedAt.slice(0, 10);
+        setStatus(x => x.idle(semName(sem), sem.count, updated));
+      }
       more.hidden = true;
       return;
     }
-    const n = results.length;
-    setStatus(x => (n ? x.found(label(), n) : x.none(label())));
+    const n = rows.length;
+    setStatus(x => (n ? x.found(label(x), n) : keywords.length ? x.none(label(x)) : x.noneFilter(label(x))));
     renderMore();
   }
 
@@ -222,25 +467,40 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     saveLang(lang);
     renderChrome();
     // 保留目前已展開的筆數，以新語言重畫結果
-    list.replaceChildren(...results.slice(0, shown).map(cardOf));
+    list.replaceChildren(...rows.slice(0, shown).map(cardOf));
     updateMore();
     host.dispatchEvent(new CustomEvent('nss-langchange', { detail: { lang }, bubbles: true }));
   }
 
   let timer: ReturnType<typeof setTimeout> | undefined;
-  input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(doSearch, 250); });
+  const later = () => { clearTimeout(timer); timer = setTimeout(doSearch, 250); };
+  input.addEventListener('input', later);
+  teacherIn.addEventListener('input', later);
   form.addEventListener('submit', e => { e.preventDefault(); clearTimeout(timer); doSearch(); });
-  select.addEventListener('change', doSearch);
+  for (const el of [select, deptSel, creditSel, langSel, fromSel, toSel, ...dayChecks.map(c => c.box), ...partChecks.map(c => c.box)]) {
+    el.addEventListener('change', () => { clearTimeout(timer); doSearch(); });
+  }
+  clearBtn.addEventListener('click', () => {
+    for (const s of [deptSel, creditSel, langSel, fromSel, toSel]) s.value = '';
+    teacherIn.value = '';
+    for (const c of [...dayChecks, ...partChecks]) c.box.checked = false;
+    clearTimeout(timer);
+    doSearch();
+  });
   more.addEventListener('click', renderMore);
   langBtn.addEventListener('click', () => setLang(lang === 'zh' ? 'en' : 'zh'));
 
   renderChrome();
   setStatus(x => x.loadingList);
-  const ready = fetch(new URL('data/semesters.json', base))
-    .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json() as Promise<SemesterInfo[]>; })
-    .then(list => {
+  // 跨學期彙整檔是選配：沒有或載入失敗時，仍可搜尋，只是沒有開課紀錄
+  const coursesReady = getJson<CoursesFile>('courses.json').catch(() => null);
+  const ready = getJson<SemesterInfo[]>('semesters.json')
+    .then(async list => {
       semesters = list;
       if (!list.length) { setStatus(x => x.noData); return; }
+      catalog = await coursesReady;
+      if (catalog && !catalog.semesters?.length) catalog = null;
+      summaries = new Map((catalog?.courses ?? []).map(c => [c.k, c]));
       renderOptions();
       return doSearch();
     })

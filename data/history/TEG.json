@@ -1,0 +1,7 @@
+{"dept":"TEG","courses":{
+"TEG 4204|人智學與華德福教育":[{"sem":"11510","code":"11510TEG 420400","teacher":"王智弘","time":"M3M4","credits":"","pdfUrl":"","text":true}],
+"TEG 4301|探究與實作":[{"sem":"11510","code":"11510TEG 430100","teacher":"陳復琴","time":"R3R4","credits":"","pdfUrl":"","text":true},{"sem":"11410","code":"11410TEG 430100","teacher":"陳復琴","time":"R3R4","credits":"","pdfUrl":"","text":true}],
+"TEG 4301|自然科學領域探究與實作專題":[{"sem":"11420","code":"11420TEG 430100","teacher":"陳復琴","time":"R3R4","credits":"","pdfUrl":"","text":true}],
+"TEG 4302|人智學與華德福教育":[{"sem":"11420","code":"11420TEG 430200","teacher":"成虹飛","time":"F5F6","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11420TEG%20430200.pdf","text":false}],
+"TEG 4302|華德福教育":[{"sem":"11410","code":"11410TEG 430200","teacher":"王智弘","time":"W3W4","credits":"","pdfUrl":"","text":true}]
+}}

@@ -1,0 +1,7 @@
+{"dept":"IPNS","courses":{
+"IPNS3001|專題研究一":[{"sem":"11510","code":"11510IPNS300100","teacher":"指導教授","time":"","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11510IPNS300100.pdf","text":false},{"sem":"11410","code":"11410IPNS300100","teacher":"指導教授","time":"","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11410IPNS300100.pdf","text":false}],
+"IPNS3020|專題研究二":[{"sem":"11420","code":"11420IPNS302000","teacher":"指導教授","time":"","credits":"","pdfUrl":"","text":true}],
+"IPNS4000|書報討論":[{"sem":"11510","code":"11510IPNS400000","teacher":"蕭百沂","time":"M5M6","credits":"","pdfUrl":"","text":true},{"sem":"11410","code":"11410IPNS400000","teacher":"黃郁棻","time":"M5M6","credits":"","pdfUrl":"","text":true}],
+"IPNS4010|專題研究三":[{"sem":"11510","code":"11510IPNS401000","teacher":"指導教授","time":"","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11510IPNS401000.pdf","text":false},{"sem":"11410","code":"11410IPNS401000","teacher":"指導教授","time":"","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11410IPNS401000.pdf","text":false}],
+"IPNS4020|專題研究四":[{"sem":"11420","code":"11420IPNS402000","teacher":"指導教授","time":"","credits":"","pdfUrl":"","text":true}]
+}}

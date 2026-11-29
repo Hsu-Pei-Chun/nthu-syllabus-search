@@ -1,0 +1,11 @@
+{"dept":"KSEN","courses":{
+"KSEN5002|STEAM教學與學習理論研究":[{"sem":"11510","code":"11510KSEN500200","teacher":"王子華","time":"S2S3S4","credits":"","pdfUrl":"","text":true},{"sem":"11410","code":"11410KSEN500200","teacher":"王子華","time":"S2S3S4","credits":"","pdfUrl":"","text":true}],
+"KSEN5004|STEAM學科本質探究":[{"sem":"11420","code":"11420KSEN500400","teacher":"王子華","time":"S2S3S4","credits":"","pdfUrl":"","text":true}],
+"KSEN5008|STEAM研究方法":[{"sem":"11420","code":"11420KSEN500800","teacher":"林紀慧","time":"FaFbFc","credits":"","pdfUrl":"","text":true}],
+"KSEN5009|運動科學STEAM課程設計":[{"sem":"11510","code":"11510KSEN500900","teacher":"邱文信","time":"MaMbMc","credits":"","pdfUrl":"","text":true},{"sem":"11420","code":"11420KSEN500900","teacher":"邱文信","time":"MaMbMc","credits":"","pdfUrl":"","text":true}],
+"KSEN5011|設計思考專題研究":[{"sem":"11510","code":"11510KSEN501100","teacher":"王淳民","time":"RaRbRc","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11510KSEN501100.pdf","text":false}],
+"KSEN5014|人工智慧應用於STEAM課程研究":[{"sem":"11410","code":"11410KSEN501400","teacher":"吳聲毅","time":"TaTbTc","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11410KSEN501400.pdf","text":false}],
+"KSEN6001|STEAM課程發展實務研究":[{"sem":"11410","code":"11410KSEN600100","teacher":"蔡寶桂","time":"MaMbMc","credits":"","pdfUrl":"","text":true}],
+"KSEN6002|論文":[{"sem":"11510","code":"11510KSEN600200","teacher":"指導教授","time":"","credits":"","pdfUrl":"","text":true},{"sem":"11420","code":"11420KSEN600200","teacher":"指導教授","time":"","credits":"","pdfUrl":"","text":true},{"sem":"11410","code":"11410KSEN600200","teacher":"指導教授","time":"","credits":"","pdfUrl":"","text":true}],
+"KSEN6003|STEAM引導研究":[{"sem":"11510","code":"11510KSEN600300","teacher":"林紀慧","time":"FaFbFc","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11510KSEN600300.pdf","text":false},{"sem":"11410","code":"11410KSEN600300","teacher":"林紀慧","time":"RaRbRc","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11410KSEN600300.pdf","text":false}]
+}}
