@@ -8,6 +8,7 @@
 import { compactText, findHits, parseKeywords, prepare, search, withBriefs, type BriefLike, type Doc, type Indexed, type Result, type Segment } from './search.ts';
 import type { SemesterInfo } from './build-index.ts';
 import { CSS } from './widget-style.ts';
+import { combobox } from './combobox.ts';
 import { semesterLabel, semesterLabelEn } from './semester.ts';
 import { MESSAGES, isLang, loadLang, saveLang, type Lang, type Messages } from './i18n.ts';
 import {
@@ -287,6 +288,11 @@ export function mount(host: El, opts: string | MountOptions = {}) {
         customNote,
         field(semLabel, select))),
     h('div', { class: 'filters-foot' }, clearBtn, applyBtn));
+  // 學院、系所選項多，改用可打字搜尋的下拉選單（原生 select 仍保留為資料來源）
+  const comboText = (label: string) => ({ noMatch: t.noMatch, listLabel: label });
+  const collegeCombo = combobox(collegeSel, comboText(''));
+  const deptCombo = combobox(deptSel, comboText(''));
+  const combos = new Map<HTMLSelectElement, ReturnType<typeof combobox>>([[collegeSel, collegeCombo], [deptSel, deptCombo]]);
   const filterCount = h('span', { class: 'count', hidden: '' });
   const filterText = h('span', {});
   const filterBtn = h('button', { type: 'button', class: 'btn secondary filter-toggle', 'aria-expanded': 'false', 'aria-controls': panel.id }, icon(ICON_FILTER), filterText, filterCount);
@@ -327,6 +333,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     const value = sel.value;
     sel.replaceChildren(...options.map(([v, label]) => h('option', { value: v }, label)));
     if (options.some(([v]) => v === value)) sel.value = value; else if (options.length) sel.selectedIndex = 0;
+    combos.get(sel)?.sync();
   }
 
   const distinct = (i: number) => [...new Set(catalog.courses.flatMap(c => c.o.map(x => x[i])))].filter(Boolean);
@@ -383,6 +390,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     for (const c of termChecks) c.box.checked = applied.terms.includes(c.v as Term);
     for (const c of dayChecks) c.box.checked = applied.days.includes(c.v as Day);
     for (const c of partChecks) c.box.checked = applied.parts.includes(c.v as Part);
+    for (const c of combos.values()) c.sync();
   }
   /** 套用面板上的條件；改了學年度或學期時，開課期間切到「自訂」 */
   function applyPanel() {
@@ -522,6 +530,8 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     termsLegend.textContent = t.terms;
     for (const c of termChecks) c.text.textContent = t.termNames[c.v];
     collegeLabel.textContent = t.college;
+    collegeCombo.setText(comboText(t.college));
+    deptCombo.setText(comboText(t.dept));
     deptLabel.textContent = t.dept;
     levelLabel.textContent = t.level;
     teacherLabel.textContent = t.teacher;

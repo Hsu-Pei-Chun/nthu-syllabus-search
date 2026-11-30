@@ -32,7 +32,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 .input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgb(114 31 110 / .25); }
 .input.q { height: 52px; border-width: 1.5px; border-radius: 10px; font-size: 17px; padding-left: 44px; }
 /* 下拉選單：自訂箭頭並和右邊框保持距離 */
-select.input { appearance: none; -webkit-appearance: none; padding-right: 40px; cursor: pointer; text-overflow: ellipsis;
+select.input, .combo-input { appearance: none; -webkit-appearance: none; padding-right: 40px; cursor: pointer; text-overflow: ellipsis;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23555555' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-position: right 14px center; background-size: 16px 16px; background-repeat: no-repeat; }
 .hint { margin: 0; font-size: 14px; color: var(--muted); }
@@ -62,6 +62,16 @@ select.input { appearance: none; -webkit-appearance: none; padding-right: 40px; 
 .chip-btn:hover { background: rgb(114 31 110 / .16); }
 .chip-btn .x { display: inline-grid; place-items: center; width: 22px; font-size: 16px; line-height: 1; }
 .clear-all { color: var(--muted); text-decoration: underline; padding: 0 6px; }
+
+/* ---- 可搜尋的下拉選單 ---- */
+.combo { position: relative; min-width: 0; }
+.combo-input { cursor: pointer; text-overflow: ellipsis; }
+.combo.open .combo-input { cursor: text; border-color: var(--primary); box-shadow: 0 0 0 3px rgb(114 31 110 / .25); }
+.combo-list { position: absolute; z-index: 10; top: calc(100% + 4px); left: 0; right: 0; max-height: 280px; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 6px 16px rgb(0 0 0 / .12); }
+.combo-option { display: flex; align-items: center; min-height: 40px; padding: 6px 10px; border-radius: 6px; font-size: 15px; line-height: 1.4; cursor: pointer; overflow-wrap: anywhere; }
+.combo-option.active { background: var(--tint); }
+.combo-option[aria-selected="true"] { color: var(--primary); font-weight: 600; }
+.combo-empty { padding: 10px; font-size: 14px; color: var(--muted); }
 
 /* ---- 篩選面板 ---- */
 .filters { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
