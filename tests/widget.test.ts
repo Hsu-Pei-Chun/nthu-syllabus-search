@@ -53,12 +53,14 @@ beforeAll(() => {
 
 beforeEach(() => localStorage.clear());
 
-async function setup(attrs: Record<string, string> = {}) {
+/** 既有測試以「全部年度」為範圍；預設的「本學期」另有測試 */
+async function setup(attrs: Record<string, string> = {}, scope: 'now' | 'all' = 'all') {
   const host = document.createElement('div');
   for (const [k, v] of Object.entries(attrs)) host.setAttribute(k, v);
   document.body.append(host);
   const w = mount(host, BASE);
   await w.ready;
+  if (scope !== 'now') await w.setScope(scope);
   const $ = (s: string) => w.root.querySelector(s) as HTMLElement;
   const $$ = (s: string) => [...w.root.querySelectorAll(s)] as HTMLElement[];
   const sel = (name: string) => $(`select[name="${name}"]`) as HTMLSelectElement;
@@ -75,7 +77,7 @@ describe('嵌入小工具', () => {
     expect(texts(w.sel('syllabi').options)).toEqual(['114 學年度第 2 學期（2 門）', '114 學年度第 1 學期（1 門）', '所有有課綱的學期', '不搜尋課綱內容']);
     expect(w.sel('syllabi').value).toBe('11420');
     expect(w.$('.coverage').textContent).toBe('歷年開課資料：110 學年度（課務組提供）。課綱全文：114 學年度第 2 學期。');
-    expect(w.$('.status').textContent).toBe('110–114 學年度：共 6 門課程。輸入關鍵字，或在進階篩選選擇條件。');
+    expect(w.$('.status').textContent).toBe('110–114 學年度：共 6 門課程。輸入關鍵字，或用篩選列出課程。');
   });
 
   it('搜尋課綱全文：結果卡片有課名、科號、PDF 連結、命中標籤與 <mark>', async () => {
@@ -158,15 +160,95 @@ describe('嵌入小工具', () => {
   });
 });
 
+describe('新版搜尋介面', () => {
+  it('預設只看本學期，還沒輸入條件時列出範例關鍵字', async () => {
+    const w = await setup({}, 'now');
+    expect(w.$('.seg button[aria-pressed="true"]').textContent).toBe('本學期 114下');
+    expect(w.$('.status').textContent).toBe('114 學年度第 2 學期：共 4 門課程。輸入關鍵字，或用篩選列出課程。');
+    expect(w.$('.filters').hidden).toBe(true);
+    const tips = w.$$('.tip');
+    expect(texts(tips)).toEqual(['機器學習', '永續', '人工智慧', '通識']);
+    tips[0].click();
+    await vi.waitFor(() => expect(w.titles()).toEqual(['人工智慧導論']));
+    expect(w.$('.status').textContent).toBe('114 學年度第 2 學期：共 1 門課程符合');
+    // 本學期沒開的歷年課程不會列出
+    await w.search('古典');
+    expect(w.titles()).toEqual([]);
+    await w.setScope('all');
+    expect(w.titles()).toEqual(['古典課程']);
+  });
+
+  it('打字時不搜尋，按搜尋（送出表單）才查詢', async () => {
+    const w = await setup();
+    const input = w.$('input[name="q"]') as HTMLInputElement;
+    input.value = 'AI';
+    input.dispatchEvent(new Event('input'));
+    await new Promise(r => setTimeout(r, 400));
+    expect(w.titles()).toEqual([]);
+    // 改篩選條件時也還是用上次送出的關鍵字（目前沒有）
+    w.sel('dept').value = 'EEE';
+    w.sel('dept').dispatchEvent(new Event('change'));
+    await vi.waitFor(() => expect(w.titles()).toEqual(['古典課程']));
+    w.sel('dept').value = '';
+    (w.$('form') as HTMLFormElement).dispatchEvent(new Event('submit', { cancelable: true }));
+    await vi.waitFor(() => expect(w.titles()).toEqual(['人工智慧導論', '<img src=x onerror="window.__xss=1">']));
+  });
+
+  it('教師姓名也要按搜尋或套用才生效', async () => {
+    const w = await setup();
+    const teacher = w.$('input[name="teacher"]') as HTMLInputElement;
+    teacher.value = '林';
+    teacher.dispatchEvent(new Event('input'));
+    w.check('day', 'M');
+    w.$('input[name="day"][value="M"]').dispatchEvent(new Event('change'));
+    await vi.waitFor(() => expect(w.titles().length).toBeGreaterThan(0));
+    expect(texts(w.$$('.chip-btn'))).toEqual(['週一×']);
+    (w.$('button.apply') as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(texts(w.$$('.chip-btn'))).toEqual(['教師：林×', '週一×']));
+  });
+
+  it('篩選面板可收合，套用的條件以標籤列出、按一下即可移除', async () => {
+    const w = await setup();
+    const toggle = w.$('.filter-toggle') as HTMLButtonElement;
+    toggle.click();
+    expect(w.$('.filters').hidden).toBe(false);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    w.sel('dept').value = 'CCC';
+    w.sel('dept').dispatchEvent(new Event('change'));
+    await vi.waitFor(() => expect(w.titles().sort()).toEqual(['上學期的課', '文字檔的課']));
+    expect(w.$('button.apply').textContent).toBe('顯示 2 門課程');
+    (w.$('button.apply') as HTMLButtonElement).click();
+    expect(w.$('.filters').hidden).toBe(true);
+    (w.$$('.chip-btn')[0] as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(w.$('.chips').hidden).toBe(true));
+    expect(w.sel('dept').value).toBe('');
+    expect(w.titles()).toEqual([]);
+  });
+
+  it('改學年度或學期時切到「自訂」並列為一個條件；移除後回到本學期', async () => {
+    const w = await setup();
+    w.check('term', '1');
+    w.$('input[name="term"][value="1"]').dispatchEvent(new Event('change'));
+    await vi.waitFor(() => expect(w.titles().sort()).toEqual(['上學期的課', '人工智慧導論']));
+    expect(w.$('.seg button[aria-pressed="true"]').textContent).toBe('自訂');
+    expect(texts(w.$$('.chip-btn'))).toEqual(['110–114 學年度 上學期×']);
+    (w.$$('.chip-btn')[0] as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(w.$('.seg button[aria-pressed="true"]').textContent).toBe('本學期 114下'));
+    expect((w.$('input[name="term"][value="1"]') as HTMLInputElement).checked).toBe(false);
+  });
+});
+
 describe('歷年開課紀錄', () => {
   it('用課名、教師搜得到沒有課綱的歷年課程，標示非近期開設與開課紀錄', async () => {
     const w = await setup();
     await w.search('古典');
     expect(w.titles()).toEqual(['古典課程']);
     const card = w.$$('article')[0];
-    expect(texts(card.querySelectorAll('.badge'))).toEqual(['非近期開設', '最近開課：110 學年度第 2 學期']);
-    expect(card.querySelector('.offered')!.textContent).toBe('開課紀錄（1 個學期）110下');
-    expect(card.querySelector('.meta')!.textContent).toBe('古典學研究所EEE 5000研究所2 學分中文授課林老師');
+    expect(texts(card.querySelectorAll('.badge'))).toEqual(['非近期開設']);
+    expect(card.querySelector('.last')!.textContent).toBe('最近 110下 · 1 個學期');
+    expect(card.querySelector('.strip')!.getAttribute('aria-label')).toBe('開課紀錄（1 個學期）：110下');
+    expect(card.querySelectorAll('.strip .cell.on')).toHaveLength(1);
+    expect(card.querySelector('.meta')!.textContent).toBe('古典學研究所EEE 5000林老師2 學分中文授課研究所');
     expect(card.querySelector('a.pdf, .kind')).toBeNull();
     await w.search('林老師');
     expect(w.titles()).toEqual(['古典課程']);
@@ -177,8 +259,14 @@ describe('歷年開課紀錄', () => {
     await w.search('人工智慧導論');
     expect(w.$('.status').textContent).toBe('110–114 學年度：共 1 門課程符合');
     const card = w.$$('article')[0];
-    expect(card.querySelector('.offered')!.textContent).toBe('開課紀錄（3 個學期）110上、114上、114下');
-    expect(texts(card.querySelectorAll('.badge'))).toEqual(['近 3 年曾開設', '最近開課：114 學年度第 2 學期', '114下課綱']);
+    expect(card.querySelector('.strip')!.getAttribute('aria-label')).toBe('開課紀錄（3 個學期）：110上、114上、114下');
+    // 114下是最新學期：標示本學期開設，學期條的最新一格加框
+    expect(texts(card.querySelectorAll('.badge'))).toEqual(['本學期開設']);
+    expect(card.querySelectorAll('.strip .cell.cur')).toHaveLength(1);
+    expect(card.querySelector('.last')!.textContent).toBe('最近 114下 · 3 個學期');
+    expect(card.querySelector('.syl-sem')!.textContent).toBe('114下課綱');
+    expect(card.querySelector('.time')!.textContent).toBe('週一 3–4');
+    expect(card.querySelector('.time')!.getAttribute('title')).toBe('M3M4');
     expect(card.querySelector('.meta')!.textContent).toContain('人工智慧學系');
     expect(card.querySelector('.meta')!.textContent).toContain('大學部');
   });
@@ -208,7 +296,8 @@ describe('進階篩選', () => {
     w.sel('dept').value = 'CCC';
     await w.search('');
     expect(w.titles().sort()).toEqual(['上學期的課', '文字檔的課']);
-    expect(w.$('details.adv summary').textContent).toBe('進階篩選（已套用 1 項）');
+    expect(w.$('.filter-toggle .count').textContent).toBe('1');
+    expect(texts(w.$$('.chip-btn'))).toEqual(['CCC×']);
   });
 
   it('學院：系所選單只列該學院的系所', async () => {
@@ -223,6 +312,7 @@ describe('進階篩選', () => {
   it('學年度範圍與學期', async () => {
     const w = await setup();
     w.sel('from').value = '114';
+    w.sel('from').dispatchEvent(new Event('change')); // 改學年度時開課期間切到「自訂」
     await w.search('古典');
     expect(w.$('.status').textContent).toBe('114 學年度：沒有課程符合這些關鍵字。');
     w.sel('from').value = '';
@@ -269,10 +359,11 @@ describe('進階篩選', () => {
     w.sel('dept').value = 'EEE';
     w.check('day', 'M');
     await w.search('AI');
-    (w.$('details.adv button') as HTMLButtonElement).click();
+    (w.$('button.clear') as HTMLButtonElement).click();
     await w.search('AI');
     expect(w.$('.status').textContent).toBe('110–114 學年度：共 2 門課程符合');
-    expect(w.$('details.adv summary').textContent).toBe('進階篩選');
+    expect(w.$('.filter-toggle .count').hidden).toBe(true);
+    expect(w.$('.chips').hidden).toBe(true);
   });
 });
 
@@ -298,13 +389,16 @@ describe('中英雙語', () => {
     expect(first.querySelector('a.pdf')!.textContent).toBe('Open PDF');
     expect(first.querySelector('.chip')!.textContent).toBe('AI · 5 matches');
     expect(first.querySelector('.desc .label')!.textContent).toBe('Description');
-    expect(texts(first.querySelectorAll('.badge'))).toEqual(['Offered in last 3 years', 'Last offered: Spring 2026', 'Spring 2026 syllabus']);
-    expect(first.querySelector('.offered')!.textContent).toBe('Offered in 3 semestersFall 2021, Fall 2025, Spring 2026');
+    expect(texts(first.querySelectorAll('.badge'))).toEqual(['Offered this semester']);
+    expect(first.querySelector('.syl-sem')!.textContent).toBe('Spring 2026 syllabus');
+    expect(first.querySelector('.time')!.textContent).toBe('Mon 3–4');
+    expect(first.querySelector('.strip')!.getAttribute('aria-label')).toBe('Offered in 3 semesters: Fall 2021, Fall 2025, Spring 2026');
     expect(first.querySelector('.meta')!.textContent).toContain('Department of AI');
     // 沒有英文課名的課退回中文課名
     expect(second.querySelector('h3')!.textContent).toBe('<img src=x onerror="window.__xss=1">');
     expect(second.querySelector('.alt-name')).toBeNull();
-    expect(w.$('details.adv summary').textContent).toBe('Advanced filters');
+    expect(w.$('.filter-toggle').textContent).toBe('Filters');
+    expect(texts(w.$$('.seg button'))).toEqual(['This semester (Spring 2026)', 'Last 3 years', 'All years', 'Custom']);
     expect(texts(w.sel('from').options)).toEqual(['—', '2025–26', '2021–22']);
   });
 
@@ -322,7 +416,7 @@ describe('中英雙語', () => {
     (await setup()).setLang('en');
     const w = await setup();
     expect(w.lang).toBe('en');
-    expect(w.$('.status').textContent).toBe('2021–2026: 6 courses. Enter keywords or choose advanced filters.');
+    expect(w.$('.status').textContent).toBe('2021–2026: 6 courses. Enter keywords or use filters.');
   });
 
   it('CMS 可用 data-lang 指定預設語言，但使用者的選擇優先', async () => {

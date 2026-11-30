@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildCatalog, codeOf, courseKey, courseNoOf, deptOf, isActive, matchOffering, parseTime, semsOf, statusOf, type OfferTuple } from '../src/catalog.ts';
+import { buildCatalog, codeOf, courseKey, courseNoOf, deptOf, isActive, matchOffering, parseTime, semsOf, statusOf, timeGroups, type OfferTuple } from '../src/catalog.ts';
 import { isOfferingSheet, parseOfferingRows } from '../src/offerings.ts';
 import type { Doc } from '../src/search.ts';
 
@@ -131,5 +131,14 @@ describe('篩選（每一次開課）', () => {
     expect(isActive({})).toBe(false);
     expect(isActive({ teacher: '  ', days: [], terms: [] })).toBe(false);
     expect(isActive({ years: [110, 114] })).toBe(true);
+  });
+});
+
+describe('timeGroups', () => {
+  it('同一天的連續節次寫成範圍，中午 n 不併入', () => {
+    expect(timeGroups('W2W3W4')).toEqual([{ day: 'W', periods: '2–4' }]);
+    expect(timeGroups('R3T3T4')).toEqual([{ day: 'T', periods: '3–4' }, { day: 'R', periods: '3' }]);
+    expect(timeGroups('F4FnF5F6')).toEqual([{ day: 'F', periods: '4 n 5–6' }]);
+    expect(timeGroups('')).toEqual([]);
   });
 });

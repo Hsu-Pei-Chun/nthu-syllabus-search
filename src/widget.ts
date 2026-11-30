@@ -11,7 +11,7 @@ import { CSS } from './widget-style.ts';
 import { semesterLabel, semesterLabelEn } from './semester.ts';
 import { MESSAGES, isLang, loadLang, saveLang, type Lang, type Messages } from './i18n.ts';
 import {
-  DAYS, PARTS, TERMS, academicYear, codeOf, courseKey, courseNoOfKey, deptOfKey, historyFileName, isActive, matchOffering, nameOfKey, semsOf, statusOf,
+  DAYS, PARTS, TERMS, academicYear, codeOf, timeGroups, courseKey, courseNoOfKey, deptOfKey, historyFileName, isActive, matchOffering, nameOfKey, semsOf, statusOf,
   type CourseSummary, type CoursesFile, type Day, type Filter, type HistoryFile, type OfferTuple, type Offering, type Part, type Term,
 } from './catalog.ts';
 
@@ -31,6 +31,7 @@ function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, 
 }
 const ICON_SEARCH = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" d="m21 21-5.2-5.2M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z"/></svg>';
 const ICON_EXT = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/></svg>';
+const ICON_FILTER = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M4 6h16M7 12h10M10 18h4"/></svg>';
 function icon(svg: string) { const s = h('span', { class: 'icon' }); s.innerHTML = svg; return s; } // 固定的圖示字串，非外部資料
 
 function snippet(segs: Segment[]) {
@@ -111,6 +112,30 @@ function historyBlock(row: CourseRow, c: CardCtx) {
   return box;
 }
 
+/** 易讀的上課時間，例如「週三 2–4」；原始代碼放在 title */
+function timeEl(time: string, t: Messages) {
+  const text = timeGroups(time).map(g => t.timeText(t.dayNames[g.day], g.periods)).join(t.htmlLang === 'en' ? ', ' : '、');
+  return h('span', { class: 'time', title: time }, text || time);
+}
+
+/** 開課學期條：每個學年度上、下、暑三格，開過的學期塗色，本學期加框 */
+function semStrip(row: CourseRow, c: CardCtx) {
+  const { t, catalog } = c;
+  const sems = semsOf(row.course);
+  const on = new Set(sems);
+  const ys = [...new Set(catalog.semesters.map(academicYear))].sort((a, b) => a - b);
+  const label = `${t.offered(sems.length)}${t.htmlLang === 'en' ? ': ' : '：'}${t.semList([...sems].reverse())}`;
+  const strip = h('div', { class: 'strip', role: 'img', 'aria-label': label, title: t.semList([...sems].reverse()) },
+    ...ys.map(y => h('div', { class: 'yr' },
+      h('div', { class: 'cells' }, ...TERMS.map(term => {
+        const id = `${y}${term}0`;
+        const cls = ['cell', term === '3' ? 'summer' : '', on.has(id) ? 'on' : '', on.has(id) && id === catalog.latest ? 'cur' : ''].filter(Boolean).join(' ');
+        return h('i', { class: cls });
+      })),
+      h('span', {}, String(y)))));
+  return strip;
+}
+
 function card(row: CourseRow, c: CardCtx) {
   const { t, lang, catalog } = c;
   const k = row.key;
@@ -130,11 +155,11 @@ function card(row: CourseRow, c: CardCtx) {
   const meta = h('p', { class: 'meta' },
     deptName ? h('span', {}, deptName) : null,
     h('span', { class: 'mono pre' }, row.doc ? row.doc.code : codeText(courseNoOfKey(k))),
-    shown[5] ? h('span', {}, t.levelNames[shown[5]] ?? shown[5]) : null,
+    shown[2] ? h('span', {}, shown[2]) : null,
     shown[3] ? h('span', {}, t.creditsShort(shown[3])) : null,
     shown[4] ? h('span', {}, t.langOption(shown[4])) : null,
-    shown[2] ? h('span', {}, shown[2]) : null,
-    shown[6] ? h('span', { class: 'mono' }, shown[6]) : null);
+    shown[5] ? h('span', {}, t.levelNames[shown[5]] ?? shown[5]) : null,
+    shown[6] ? timeEl(shown[6], t) : null);
 
   const r = row.doc;
   const link = r
@@ -145,15 +170,17 @@ function card(row: CourseRow, c: CardCtx) {
 
   const sems = semsOf(row.course);
   const st = statusOf(row.course, catalog);
-  const badges = st
-    ? h('div', { class: 'badges' },
-      st.recent
-        ? h('span', { class: 'badge recent', title: t.recentTitle(catalog.recentFrom) }, t.recent)
-        : h('span', { class: 'badge old', title: t.notRecentTitle(catalog.recentFrom) }, t.notRecent),
-      h('span', { class: 'badge plain' }, t.lastOffered(c.semName(st.latest))),
-      r ? h('span', { class: 'badge plain' }, t.syllabusOf(t.semShort(r.sem))) : null)
+  const isNow = !!catalog.latest && sems[0] === catalog.latest;
+  const side = st
+    ? h('div', { class: 'card-side' },
+      isNow
+        ? h('span', { class: 'badge now', title: t.nowTitle(c.semName(catalog.latest)) }, t.now)
+        : st.recent
+          ? h('span', { class: 'badge recent', title: t.recentTitle(catalog.recentFrom) }, t.recent)
+          : h('span', { class: 'badge old', title: t.notRecentTitle(catalog.recentFrom) }, t.notRecent),
+      semStrip(row, c),
+      h('p', { class: 'last', title: t.lastOffered(c.semName(st.latest)) }, t.lastShort(t.semShort(st.latest), sems.length)))
     : null;
-  const offered = h('p', { class: 'offered' }, h('span', { class: 'label' }, t.offered(sems.length)), t.semList([...sems].reverse()));
 
   const hits = (r?.hits ?? []).filter(x => x.count > 0).map(x => {
     const group = h('div', { class: 'hit' }, h('span', { class: 'chip' }, t.hitCount(x.keyword, x.count)));
@@ -163,14 +190,16 @@ function card(row: CourseRow, c: CardCtx) {
     }
     return group;
   });
+  const actions = link ? h('div', { class: 'actions' }, link, h('span', { class: 'syl-sem' }, t.syllabusOf(t.semShort(r!.sem)))) : null;
   return h('li', {}, h('article', { class: 'card' },
-    h('div', { class: 'card-head' }, h('div', { class: 'card-title' }, title, alt, meta), link),
-    badges,
-    offered,
-    r ? brief(r, t) : null,
-    hits.length ? h('div', { class: 'hits' }, ...hits) : null,
-    c.fullText ? h('details', { class: 'full' }, h('summary', {}, t.fullText), h('div', { class: 'fulltext' }, c.fullText)) : null,
-    historyBlock(row, c)));
+    h('div', { class: 'card-main' }, title, alt, meta),
+    side,
+    h('div', { class: 'card-body' },
+      r ? brief(r, t) : null,
+      hits.length ? h('div', { class: 'hits' }, ...hits) : null,
+      actions,
+      c.fullText ? h('details', { class: 'full' }, h('summary', {}, t.fullText), h('div', { class: 'fulltext' }, c.fullText)) : null,
+      historyBlock(row, c))));
 }
 
 export type MountOptions = { base?: string; lang?: Lang };
@@ -194,26 +223,35 @@ export function mount(host: El, opts: string | MountOptions = {}) {
 
   const uid = Math.random().toString(36).slice(2, 8);
   const select = h('select', { id: `sem-${uid}`, class: 'input', name: 'syllabi' });
-  const input = h('input', { id: `q-${uid}`, class: 'input with-icon', type: 'search', autocomplete: 'off', enterkeyhint: 'search' });
-  const buttonText = h('span', {});
-  const button = h('button', { type: 'submit', class: 'btn' }, icon(ICON_SEARCH), buttonText);
+  const input = h('input', { id: `q-${uid}`, class: 'input with-icon q', type: 'search', autocomplete: 'off', enterkeyhint: 'search', name: 'q' });
+  const buttonText = h('span', { class: 'btn-text' });
+  const button = h('button', { type: 'submit', class: 'btn search-btn' }, icon(ICON_SEARCH), buttonText);
   const status = h('p', { class: 'status', role: 'status' });
   const list = h('ul', { class: 'results' });
   const more = h('button', { type: 'button', class: 'btn secondary more', hidden: '' });
   const semLabel = h('label', { for: select.id });
-  const kwLabel = h('label', { for: input.id });
+  const kwLabel = h('label', { for: input.id, class: 'sr-only' });
   const hint = h('p', { class: 'hint' });
-  const coverage = h('p', { class: 'hint coverage' });
   const note = h('p', { class: 'hint note' });
+  const help = h('div', { class: 'help', id: `help-${uid}`, hidden: '' }, hint, note);
+  const helpBtn = h('button', { type: 'button', class: 'linkish help-toggle', 'aria-expanded': 'false', 'aria-controls': help.id });
+  const coverage = h('p', { class: 'coverage' });
   const langBtn = h('button', { type: 'button', class: 'lang-toggle' });
 
-  // ---- 進階篩選 ----
+  // ---- 開課期間（第一層）：本學期／近 3 年／全部年度／自訂 ----
+  type Scope = 'now' | 'recent' | 'all' | 'custom';
+  let scope: Scope = 'now';
+  const scopeLabel = h('span', { class: 'scope-label', id: `scope-${uid}` });
+  const scopeBtns = (['now', 'recent', 'all', 'custom'] as Scope[]).map(v => ({ v, el: h('button', { type: 'button', 'data-scope': v, 'aria-pressed': 'false' }) }));
+  const scopeSeg = h('div', { class: 'seg', role: 'group', 'aria-labelledby': scopeLabel.id }, ...scopeBtns.map(b => b.el));
+
+  // ---- 篩選（收合） ----
   const field = (label: HTMLElement, control: HTMLElement, cls = '') => h('div', { class: `field ${cls}` }, label, control);
   const mkSelect = (name: string) => h('select', { id: `${name}-${uid}`, class: 'input', name });
   const fromSel = mkSelect('from'), toSel = mkSelect('to');
   const collegeSel = mkSelect('college'), deptSel = mkSelect('dept'), levelSel = mkSelect('level');
   const langSel = mkSelect('lang'), creditSel = mkSelect('credits');
-  const teacherIn = h('input', { id: `teacher-${uid}`, class: 'input', type: 'search', autocomplete: 'off', name: 'teacher' });
+  const teacherIn = h('input', { id: `teacher-${uid}`, class: 'input', type: 'search', autocomplete: 'off', name: 'teacher', enterkeyhint: 'search' });
   const labelFor = (el: HTMLElement) => h('label', { for: el.id });
   const [fromLabel, toLabel, collegeLabel, deptLabel, levelLabel, langLabel, creditLabel, teacherLabel] =
     [fromSel, toSel, collegeSel, deptSel, levelSel, langSel, creditSel, teacherIn].map(labelFor);
@@ -225,31 +263,42 @@ export function mount(host: El, opts: string | MountOptions = {}) {
   const termChecks = checks(TERMS, 'term');
   const dayChecks = checks(DAYS, 'day');
   const partChecks = checks(PARTS, 'part');
-  const yearsLegend = h('legend', {}), termsLegend = h('legend', {}), daysLegend = h('legend', {}), partsLegend = h('legend', {});
-  const timeHint = h('p', { class: 'hint' });
-  const clearBtn = h('button', { type: 'button', class: 'btn secondary small' });
-  const advSummary = h('summary', {});
-  const adv = h('details', { class: 'adv' }, advSummary,
-    h('div', { class: 'adv-body' },
-      h('div', { class: 'row' },
-        h('fieldset', { class: 'checks grow2' }, yearsLegend, h('div', { class: 'row' }, field(fromLabel, fromSel, 'narrow'), field(toLabel, toSel, 'narrow'))),
-        h('fieldset', { class: 'checks grow2' }, termsLegend, h('div', { class: 'check-row' }, ...termChecks.map(c => c.el)))),
-      h('div', { class: 'row' },
-        field(collegeLabel, collegeSel, 'grow2'), field(deptLabel, deptSel, 'grow2'), field(levelLabel, levelSel, 'narrow')),
-      h('div', { class: 'row' },
-        field(teacherLabel, teacherIn, 'grow2'), field(langLabel, langSel, 'narrow'), field(creditLabel, creditSel, 'narrow')),
-      h('fieldset', { class: 'checks' }, daysLegend, h('div', { class: 'check-row' }, ...dayChecks.map(c => c.el))),
-      h('fieldset', { class: 'checks' }, partsLegend, h('div', { class: 'check-row' }, ...partChecks.map(c => c.el))),
-      timeHint,
-      h('div', {}, clearBtn)));
+  const termsLegend = h('legend', {}), daysLegend = h('legend', {}), partsLegend = h('legend', {});
+  const timeHint = h('p', { class: 'hint small' });
+  const customNote = h('p', { class: 'hint small' });
+  const [groupUnit, groupTime, groupYears] = [h('h4', {}), h('h4', {}), h('h4', {})];
+  const clearBtn = h('button', { type: 'button', class: 'btn secondary clear' });
+  const applyBtn = h('button', { type: 'button', class: 'btn apply' });
+  const doneBtn = h('button', { type: 'button', class: 'lang-toggle done' });
+  const panelTitle = h('span', {});
+  const panel = h('div', { class: 'filters', id: `filters-${uid}`, hidden: '' },
+    h('div', { class: 'filters-head' }, panelTitle, doneBtn),
+    h('div', { class: 'filters-grid' },
+      h('section', { class: 'group' }, groupUnit,
+        field(collegeLabel, collegeSel), field(deptLabel, deptSel), field(levelLabel, levelSel), field(teacherLabel, teacherIn)),
+      h('section', { class: 'group' }, groupTime,
+        h('fieldset', { class: 'checks' }, daysLegend, h('div', { class: 'check-row' }, ...dayChecks.map(c => c.el))),
+        h('fieldset', { class: 'checks' }, partsLegend, h('div', { class: 'check-row' }, ...partChecks.map(c => c.el))),
+        timeHint,
+        h('div', { class: 'two' }, field(langLabel, langSel), field(creditLabel, creditSel))),
+      h('section', { class: 'group' }, groupYears,
+        h('div', { class: 'two' }, field(fromLabel, fromSel), field(toLabel, toSel)),
+        h('fieldset', { class: 'checks' }, termsLegend, h('div', { class: 'check-row' }, ...termChecks.map(c => c.el))),
+        customNote,
+        field(semLabel, select))),
+    h('div', { class: 'filters-foot' }, clearBtn, applyBtn));
+  const filterCount = h('span', { class: 'count', hidden: '' });
+  const filterText = h('span', {});
+  const filterBtn = h('button', { type: 'button', class: 'btn secondary filter-toggle', 'aria-expanded': 'false', 'aria-controls': panel.id }, icon(ICON_FILTER), filterText, filterCount);
+  const chipBar = h('div', { class: 'chips', hidden: '' });
 
   const form = h('form', { class: 'panel', role: 'search' },
-    h('div', { class: 'row' },
-      h('div', { class: 'field grow' }, kwLabel,
-        h('div', { class: 'search-line' }, h('div', { class: 'input-wrap' }, icon(ICON_SEARCH), input), button)),
-      h('div', { class: 'field sem' }, semLabel, select)),
-    hint, coverage, note, adv);
-  const wrap = h('div', { class: 'wrap' }, h('div', { class: 'lang-bar' }, langBtn), form, status, list, more);
+    kwLabel,
+    h('div', { class: 'search-line' }, h('div', { class: 'input-wrap' }, icon(ICON_SEARCH), input), button),
+    h('div', { class: 'bar' }, h('div', { class: 'scope' }, scopeLabel, scopeSeg), filterBtn, helpBtn),
+    help, chipBar, panel);
+  const wrap = h('div', { class: 'wrap' }, h('div', { class: 'lang-bar' }, langBtn), form,
+    h('div', { class: 'status-row' }, status, coverage), list, more);
   root.append(wrap);
 
   let semesters: SemesterInfo[] = [];
@@ -317,14 +366,27 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     return from <= to ? [from, to] : [to, from];
   }
 
+  /** 送出搜尋時才採用的關鍵字與教師姓名（打字時不搜尋） */
+  let query = '';
+  let teacherQ = '';
+
+  /** 開課期間換算成學年度範圍與學期 */
+  function scopeFilter(): Pick<Filter, 'years' | 'terms'> {
+    const latest = catalog.latest;
+    const ys = years();
+    if (scope === 'now' && latest) return { years: [academicYear(latest), academicYear(latest)], terms: [latest.slice(3, 4) as Term] };
+    if (scope === 'recent' && ys.length) return { years: [Math.max(catalog.recentFrom || 0, ys[ys.length - 1]), ys[0]] };
+    if (scope === 'custom') return { years: readRange(), terms: termChecks.filter(c => c.box.checked).map(c => c.v as Term) };
+    return {};
+  }
+
   function readFilter(): Filter {
     return {
-      years: readRange(),
-      terms: termChecks.filter(c => c.box.checked).map(c => c.v as Term),
+      ...scopeFilter(),
       college: collegeSel.value || undefined,
       dept: deptSel.value || undefined,
       level: levelSel.value || undefined,
-      teacher: teacherIn.value.trim() || undefined,
+      teacher: teacherQ || undefined,
       credits: creditSel.value || undefined,
       lang: langSel.value || undefined,
       days: dayChecks.filter(c => c.box.checked).map(c => c.v as Day),
@@ -332,14 +394,52 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     };
   }
 
-  function activeCount() {
-    const f = readFilter();
-    return [f.years, f.terms?.length, f.college, f.dept, f.level, f.teacher, f.credits, f.lang, f.days?.length, f.parts?.length].filter(Boolean).length;
+  /** 狀態列上的範圍說明：本學期顯示學期名稱，其他顯示學年度 */
+  function scopeText(x: Messages) {
+    const f = scopeFilter();
+    if (scope === 'now' && catalog.latest) return semNameById(catalog.latest);
+    const ys = years();
+    const range = f.years ?? (ys.length ? [ys[ys.length - 1], ys[0]] as [number, number] : undefined);
+    if (!range) return '';
+    const terms = f.terms?.length ? ` ${f.terms.map(v => x.termNames[v]).join(x.htmlLang === 'en' ? '/' : '、')}` : '';
+    return x.scope(range[0], range[1]) + terms;
   }
 
-  function renderAdvSummary() {
-    const n = activeCount();
-    advSummary.textContent = n ? t.advancedOn(n) : t.advanced;
+  type Chip = { label: string; remove: () => void };
+  /** 已套用的條件（開課期間只有「自訂」算一項） */
+  function activeChips(): Chip[] {
+    const out: Chip[] = [];
+    const selText = (sel: HTMLSelectElement) => sel.selectedOptions[0]?.textContent ?? sel.value;
+    const f = scopeFilter();
+    if (scope === 'custom' && (f.years || f.terms?.length)) {
+      out.push({ label: scopeText(t), remove: () => setScope('now') });
+    }
+    for (const sel of [collegeSel, deptSel, levelSel, langSel, creditSel]) {
+      if (sel.value) out.push({ label: selText(sel), remove: () => { sel.value = ''; if (sel === collegeSel) renderOptions(); } });
+    }
+    if (teacherQ) out.push({ label: `${t.teacher}：${teacherQ}`, remove: () => { teacherIn.value = ''; teacherQ = ''; } });
+    for (const c of dayChecks) if (c.box.checked) out.push({ label: t.dayChip(t.dayNames[c.v]), remove: () => { c.box.checked = false; } });
+    for (const c of partChecks) if (c.box.checked) out.push({ label: t.partNames[c.v], remove: () => { c.box.checked = false; } });
+    return out;
+  }
+
+  function renderFilterState() {
+    for (const b of scopeBtns) b.el.setAttribute('aria-pressed', String(b.v === scope));
+    const chips = activeChips();
+    filterText.textContent = t.filters;
+    filterCount.textContent = chips.length ? String(chips.length) : '';
+    filterCount.hidden = !chips.length;
+    filterBtn.setAttribute('aria-label', chips.length ? t.filtersOn(chips.length) : t.filters);
+    chipBar.hidden = !chips.length;
+    chipBar.replaceChildren(...chips.map(c => {
+      const b = h('button', { type: 'button', class: 'chip-btn', 'aria-label': t.removeChip(c.label) }, c.label, h('span', { 'aria-hidden': 'true', class: 'x' }, '×'));
+      b.addEventListener('click', () => { c.remove(); doSearch(); });
+      return b;
+    }), ...(chips.length > 1 ? [(() => {
+      const b = h('button', { type: 'button', class: 'linkish clear-all' }, t.clearAll);
+      b.addEventListener('click', clearFilters);
+      return b;
+    })()] : []));
   }
 
   function renderCoverage() {
@@ -361,9 +461,20 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     hint.textContent = t.hint;
     note.textContent = t.dataNote;
     note.hidden = !t.dataNote;
-    yearsLegend.textContent = t.years;
-    fromLabel.textContent = t.yearFrom;
-    toLabel.textContent = t.yearTo;
+    helpBtn.textContent = t.help;
+    scopeLabel.textContent = t.scopeLabel;
+    for (const b of scopeBtns) {
+      b.el.textContent = b.v === 'now' ? t.scopeNow(catalog.latest ? t.semShort(catalog.latest) : '') : b.v === 'recent' ? t.scopeRecent : b.v === 'all' ? t.scopeAll : t.scopeCustom;
+      b.el.hidden = b.v === 'now' && !catalog.latest;
+    }
+    panelTitle.textContent = t.filtersTitle;
+    doneBtn.textContent = t.done;
+    groupUnit.textContent = t.groupUnit;
+    groupTime.textContent = t.groupTime;
+    groupYears.textContent = t.groupYears;
+    customNote.textContent = t.customNote;
+    fromLabel.textContent = `${t.years}${lang === 'en' ? ' ' : ''}${t.yearFrom}`;
+    toLabel.textContent = `${t.years}${lang === 'en' ? ' ' : ''}${t.yearTo}`;
     termsLegend.textContent = t.terms;
     for (const c of termChecks) c.text.textContent = t.termNames[c.v];
     collegeLabel.textContent = t.college;
@@ -380,8 +491,10 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     timeHint.textContent = t.timeHint;
     clearBtn.textContent = t.clearFilters;
     renderOptions();
-    renderAdvSummary();
+    renderFilterState();
     renderCoverage();
+    renderApply();
+    renderIdleTips();
     status.textContent = statusMsg(t);
   }
 
@@ -457,23 +570,41 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     updateMore();
   }
 
+  /** 篩選面板底部按鈕上的課程數（篩選即時生效，面板裡就能看到會剩幾門） */
+  let resultCount = 0;
+  const renderApply = () => { applyBtn.textContent = t.apply(resultCount); };
+
+  /** 還沒有搜尋條件時，在結果區列出幾個範例關鍵字 */
+  let idle = false;
+  function renderIdleTips() {
+    if (!idle) return;
+    const tips = h('li', { class: 'tips' }, h('span', {}, t.tryLabel), ...t.tryWords.map(w => {
+      const b = h('button', { type: 'button', class: 'tip' }, w);
+      b.addEventListener('click', () => { input.value = w; query = w; doSearch(); });
+      return b;
+    }));
+    list.replaceChildren(tips);
+  }
+
   async function doSearch() {
-    const q = input.value;
+    const q = query;
     const mine = ++run;
-    renderAdvSummary();
+    renderFilterState();
     renderCoverage();
     const keywords = parseKeywords(q);
     const f = readFilter();
     const active = isActive(f);
-    const ys = years();
-    const range = f.years ?? (ys.length ? [ys[ys.length - 1], ys[0]] as [number, number] : undefined);
-    const label = (x: Messages) => (range ? x.scope(range[0], range[1]) : '');
+    const label = (x: Messages) => scopeText(x);
+    idle = false;
 
-    if (keywords.length === 0 && !active) {
-      rows = []; shown = 0; list.replaceChildren(); more.hidden = true;
-      const n = catalog.courses.length;
+    if (keywords.length === 0 && activeChips().length === 0) {
+      rows = []; shown = 0; more.hidden = true;
+      const n = active ? catalog.courses.filter(c => c.o.some(x => matchOffering(c.k, x, f, catalog.depts))).length : catalog.courses.length;
       const sem = semesters.find(s => s.id === select.value);
-      if (n) setStatus(x => x.idle(label(x), n));
+      idle = true;
+      renderIdleTips();
+      resultCount = n; renderApply();
+      if (catalog.courses.length) setStatus(x => x.idle(label(x), n));
       else if (sem) setStatus(x => x.idle(semNameById(sem.id), sem.count));
       return;
     }
@@ -557,6 +688,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
       : (a, b) => a.key.localeCompare(b.key));
     shown = 0; list.replaceChildren();
     const n = rows.length;
+    resultCount = n; renderApply();
     setStatus(x => (n ? x.found(label(x), n) : keywords.length ? x.none(label(x)) : x.noneFilter(label(x))));
     renderMore();
   }
@@ -567,29 +699,66 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     saveLang(lang);
     renderChrome();
     // 保留目前已展開的筆數，以新語言重畫結果
-    list.replaceChildren(...rows.slice(0, shown).map(cardOf));
+    if (idle) renderIdleTips();
+    else list.replaceChildren(...rows.slice(0, shown).map(cardOf));
     updateMore();
     host.dispatchEvent(new CustomEvent('nss-langchange', { detail: { lang }, bubbles: true }));
   }
 
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const later = () => { clearTimeout(timer); timer = setTimeout(doSearch, 250); };
-  input.addEventListener('input', later);
-  teacherIn.addEventListener('input', later);
-  form.addEventListener('submit', e => { e.preventDefault(); clearTimeout(timer); doSearch(); });
-  select.addEventListener('change', () => { syllabiChosen = true; });
-  collegeSel.addEventListener('change', () => renderOptions()); // 系所選單只列該學院的系所
-  for (const el of [select, collegeSel, deptSel, levelSel, creditSel, langSel, fromSel, toSel, ...[...termChecks, ...dayChecks, ...partChecks].map(c => c.box)]) {
-    el.addEventListener('change', () => { clearTimeout(timer); doSearch(); });
+  function setScope(next: Scope) {
+    scope = next;
+    if (next !== 'custom') {
+      fromSel.value = ''; toSel.value = '';
+      for (const c of termChecks) c.box.checked = false;
+    }
   }
-  clearBtn.addEventListener('click', () => {
-    for (const s of [collegeSel, deptSel, levelSel, creditSel, langSel, fromSel, toSel]) s.value = '';
-    teacherIn.value = '';
-    for (const c of [...termChecks, ...dayChecks, ...partChecks]) c.box.checked = false;
+  function openPanel(open: boolean) {
+    panel.hidden = !open;
+    filterBtn.setAttribute('aria-expanded', String(open));
+    if (open) (panel.querySelector('select, input') as HTMLElement | null)?.focus({ preventScroll: true });
+    else filterBtn.focus({ preventScroll: true });
+  }
+  function clearFilters() {
+    for (const s of [collegeSel, deptSel, levelSel, creditSel, langSel]) s.value = '';
+    teacherIn.value = ''; teacherQ = '';
+    for (const c of [...dayChecks, ...partChecks]) c.box.checked = false;
+    if (scope === 'custom') setScope('now');
     renderOptions();
-    clearTimeout(timer);
+    doSearch();
+  }
+
+  // 關鍵字與教師姓名只在按「搜尋」或 Enter 時才搜尋；選單與勾選項目改了就立即更新
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    query = input.value;
+    teacherQ = teacherIn.value.trim();
     doSearch();
   });
+  for (const b of scopeBtns) b.el.addEventListener('click', () => {
+    setScope(b.v);
+    if (b.v === 'custom' && panel.hidden) openPanel(true);
+    doSearch();
+  });
+  select.addEventListener('change', () => { syllabiChosen = true; });
+  collegeSel.addEventListener('change', () => renderOptions()); // 系所選單只列該學院的系所
+  for (const el of [fromSel, toSel, ...termChecks.map(c => c.box)]) el.addEventListener('change', () => { scope = 'custom'; });
+  for (const el of [select, collegeSel, deptSel, levelSel, creditSel, langSel, fromSel, toSel, ...[...termChecks, ...dayChecks, ...partChecks].map(c => c.box)]) {
+    el.addEventListener('change', () => { doSearch(); });
+  }
+  filterBtn.addEventListener('click', () => openPanel(panel.hidden));
+  const applyAndClose = () => {
+    teacherQ = teacherIn.value.trim();
+    doSearch();
+    openPanel(false);
+  };
+  applyBtn.addEventListener('click', applyAndClose);
+  doneBtn.addEventListener('click', applyAndClose);
+  panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); applyAndClose(); } });
+  helpBtn.addEventListener('click', () => {
+    help.hidden = !help.hidden;
+    helpBtn.setAttribute('aria-expanded', String(!help.hidden));
+  });
+  clearBtn.addEventListener('click', clearFilters);
   more.addEventListener('click', renderMore);
   langBtn.addEventListener('click', () => setLang(lang === 'zh' ? 'en' : 'zh'));
 
@@ -605,14 +774,16 @@ export function mount(host: El, opts: string | MountOptions = {}) {
       byOffer = new Map(catalog.courses.flatMap(course => course.o.map(x => [codeOf(course.k, x), { course, t: x }] as [string, { course: CourseSummary; t: OfferTuple }])));
       searchable = new Map();
       if (!list.length && !catalog.courses.length) { setStatus(x => x.noData); return; }
-      renderOptions();
-      renderCoverage();
+      if (!catalog.latest) scope = 'all';
+      renderChrome();
       return doSearch();
     })
     .catch(e => { setStatus(x => x.listFailed(errText(e))); });
   return {
     root, ready,
-    search: (q: string) => { input.value = q; return doSearch(); },
+    /** 等同在搜尋框輸入 q 並按下搜尋（教師姓名一併採用輸入框目前的內容） */
+    search: (q: string) => { input.value = q; query = q; teacherQ = teacherIn.value.trim(); return doSearch(); },
+    setScope: (v: Scope) => { setScope(v); return doSearch(); },
     setLang,
     get lang() { return lang; },
   };
