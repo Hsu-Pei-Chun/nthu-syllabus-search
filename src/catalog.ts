@@ -1,0 +1,218 @@
+// 跨學期的課程彙整與篩選（純函式，不連網，方便測試）。
+//
+// 科號格式：學期 5 碼＋系所 4 碼（不足補空格）＋課程編號 4 碼＋班別 2 碼，例如「11510AES 450100」。
+// 「同一門課」以「系所＋課程編號＋課名」認定：同課號的不同班合併成一列，
+// 課號相同但課名不同（例如每學期主題不同的專題課）則分開。
+import { compactText, type Doc } from './search.ts';
+import type { DeptInfo, OfferingRow } from './offerings.ts';
+
+/** 最多保留幾個學年度的開課紀錄（含最新學年度） */
+export const KEEP_YEARS = 10;
+/** 「近期」的學年度數（含最新學年度）：近 3 年曾開設 */
+export const RECENT_YEARS = 3;
+
+/** 學年度（民國），例如 11510 → 115 */
+export const academicYear = (semId: string) => Number(semId.slice(0, 3));
+/** 系所代碼，例如「11510AES 450100」→「AES」 */
+export const deptOf = (code: string) => code.slice(5, 9).trim();
+/** 課號（不含學期與班別），例如「11510AES 450100」→「AES 4501」 */
+export const courseNoOf = (code: string) => code.slice(5, 13).trimEnd();
+/** 同一門課的識別：課號＋課名 */
+export const courseKey = (code: string, name: string) => `${courseNoOf(code)}|${name.trim()}`;
+
+// ---- 上課時間 ----
+// 清大的上課時間代碼：星期（M T W R F S U）＋節次（1–4 上午、n 中午、5–9 下午、a–c 晚上），例如 W2W3W4。
+
+export const DAYS = ['M', 'T', 'W', 'R', 'F', 'S', 'U'] as const;
+export type Day = typeof DAYS[number];
+export const PARTS = ['morning', 'noon', 'afternoon', 'evening'] as const;
+export type Part = typeof PARTS[number];
+
+const PART_OF: Record<string, Part> = {
+  1: 'morning', 2: 'morning', 3: 'morning', 4: 'morning', n: 'noon',
+  5: 'afternoon', 6: 'afternoon', 7: 'afternoon', 8: 'afternoon', 9: 'afternoon',
+  a: 'evening', b: 'evening', c: 'evening',
+};
+
+export type Slot = { day: Day; period: string; part: Part };
+
+export function parseTime(time: string): Slot[] {
+  const out: Slot[] = [];
+  for (const m of time.matchAll(/([MTWRFSU])([1-9nabc])/gi)) {
+    const day = m[1].toUpperCase() as Day;
+    const period = m[2].toLowerCase();
+    out.push({ day, period, part: PART_OF[period] });
+  }
+  return out;
+}
+
+// ---- 彙整資料檔（匯入時產生，小工具載入） ----
+
+/**
+ * 一次開課（courses.json 裡用陣列節省空間）：
+ * [學期, 科號在課號之後的部分（通常是 2 碼班別）, 教師, 學分, 授課語言（中／英）, 學制（U 大學部／G 研究所）, 上課時間]
+ * 科號 = 學期 + 課號（k 的「|」之前）+ 班別。上課時間只有課綱總表有，課務組的歷年資料沒有。
+ */
+export type OfferTuple = [sem: string, cls: string, teacher: string, credits: string, lang: string, level: string, time: string];
+
+/** k 是 courseKey（課號｜課名），系所與課名都可以從 k 取出；o 是每次開課（新到舊） */
+export type CourseSummary = { k: string; nameEn: string; o: OfferTuple[] };
+export const deptOfKey = (k: string) => k.slice(0, 4).trim();
+export const courseNoOfKey = (k: string) => k.slice(0, k.indexOf('|'));
+export const nameOfKey = (k: string) => k.slice(k.indexOf('|') + 1);
+export const codeOf = (k: string, t: OfferTuple) => t[0] + courseNoOfKey(k) + t[1];
+
+export type CoursesFile = {
+  /** 最新學期 */
+  latest: string;
+  /** 「近 3 年」從哪個學年度起算（含） */
+  recentFrom: number;
+  /** 保留的最早學年度（含） */
+  keepFrom: number;
+  /** 範圍內有開課紀錄的學期（新到舊） */
+  semesters: string[];
+  /** 其中有課綱或簡述（可搜尋全文）的學期 */
+  syllabusSems: string[];
+  /** 其中來自課務組歷年開課資料的學期 */
+  offeringSems: string[];
+  /** 系所代碼 → 中英文名稱與所屬學院（來自歷年開課資料） */
+  depts: Record<string, DeptInfo>;
+  courses: CourseSummary[];
+};
+
+/** data/history/<系所>.json：每次開課的明細，展開某門課時才載入 */
+export type Offering = { sem: string; code: string; teacher: string; time: string; credits: string; pdfUrl: string; text: boolean };
+export type HistoryFile = { dept: string; courses: Record<string, Offering[]> };
+
+export type SemesterDocs = { id: string; docs: Doc[] };
+export type OfferingData = { offerings: OfferingRow[]; depts: Record<string, DeptInfo> };
+
+/**
+ * 合併課綱／簡述（每學期）與課務組的歷年開課資料。同一學期同一科號兩邊都有時：
+ * 課名、學分、語言、學制、教師以歷年開課資料為準（校方正式資料，也讓各學期課名一致），上課時間與課綱連結取自課綱。
+ */
+export function buildCatalog(semesters: SemesterDocs[], data: OfferingData = { offerings: [], depts: {} }): { courses: CoursesFile; history: HistoryFile[] } {
+  const docSems = new Map(semesters.map(s => [s.id, new Map(s.docs.map(d => [d.code, d]))]));
+  const offSems = new Map<string, Map<string, OfferingRow>>();
+  for (const o of data.offerings) {
+    const sem = o.code.slice(0, 5);
+    if (!offSems.has(sem)) offSems.set(sem, new Map());
+    offSems.get(sem)!.set(o.code, o);
+  }
+  const all = [...new Set([...docSems.keys(), ...offSems.keys()])].sort((a, b) => b.localeCompare(a));
+  const latest = all[0] ?? '';
+  const latestYear = latest ? academicYear(latest) : 0;
+  const keepFrom = latestYear - KEEP_YEARS + 1;
+  const recentFrom = latestYear - RECENT_YEARS + 1;
+  const kept = all.filter(id => academicYear(id) >= keepFrom);
+
+  const summaries = new Map<string, CourseSummary>();
+  const history = new Map<string, Map<string, Offering[]>>();
+  for (const sem of kept) {
+    const docs = docSems.get(sem) ?? new Map<string, Doc>();
+    const offs = offSems.get(sem) ?? new Map<string, OfferingRow>();
+    const codes = [...new Set([...docs.keys(), ...offs.keys()])].sort();
+    for (const code of codes) {
+      const d = docs.get(code), o = offs.get(code);
+      const name = (o?.name || d?.name || '').trim();
+      const k = courseKey(code, name);
+      const courseNo = courseNoOf(code);
+      const dept = deptOf(code);
+      let s = summaries.get(k);
+      // 學期由新到舊處理：英文課名以最近一次為準
+      if (!s) { s = { k, nameEn: o?.nameEn || d?.nameEn || '', o: [] }; summaries.set(k, s); }
+      if (!s.nameEn) s.nameEn = o?.nameEn || d?.nameEn || '';
+      const teacher = o?.teacher || d?.teacher || '';
+      const credits = o?.credits || d?.credits || '';
+      const time = d?.time ?? '';
+      s.o.push([sem, code.slice(5 + courseNo.length), teacher, credits, o?.lang || d?.lang || '', o?.level ?? '', time]);
+      if (!history.has(dept)) history.set(dept, new Map());
+      const byKey = history.get(dept)!;
+      if (!byKey.has(k)) byKey.set(k, []);
+      byKey.get(k)!.push({ sem, code, teacher, time, credits, pdfUrl: d?.pdfUrl ?? '', text: !!d && !d.pdfUrl && !!d.text });
+    }
+  }
+  // 課綱總表沒有學制、可能沒有學分：同一門課的學制與學分很少變動，以其他學期的資料補上
+  for (const c of summaries.values()) {
+    for (const i of [3, 5] as const) {
+      const known = c.o.find(x => x[i])?.[i];
+      if (known) for (const x of c.o) if (!x[i]) x[i] = known;
+    }
+  }
+  const courses = [...summaries.values()].sort((a, b) => a.k.localeCompare(b.k));
+  return {
+    courses: {
+      latest, recentFrom, keepFrom, semesters: kept,
+      syllabusSems: kept.filter(id => docSems.get(id)?.size),
+      offeringSems: kept.filter(id => offSems.has(id)),
+      depts: data.depts,
+      courses,
+    },
+    history: [...history].sort((a, b) => a[0].localeCompare(b[0])).map(([dept, byKey]) => ({
+      dept,
+      courses: Object.fromEntries([...byKey].sort((a, b) => a[0].localeCompare(b[0])).map(([k, list]) => [k, list.sort((x, y) => y.sem.localeCompare(x.sem) || x.code.localeCompare(y.code))])),
+    })),
+  };
+}
+
+/** 系所歷年資料檔的檔名（系所代碼只有英數字，保險起見仍編碼） */
+export const historyFileName = (dept: string) => `history/${encodeURIComponent(dept || '_')}.json`;
+
+/** 開過的學期（新到舊、不重複） */
+export const semsOf = (c: CourseSummary) => [...new Set(c.o.map(t => t[0]))].sort((a, b) => b.localeCompare(a));
+
+/** 一門課的開課概況：最近開課學期、開過幾個學期、近 3 年是否開過 */
+export type CourseStatus = { latest: string; times: number; recent: boolean };
+
+export function statusOf(c: CourseSummary | undefined, f: Pick<CoursesFile, 'recentFrom'>): CourseStatus | null {
+  const sems = c ? semsOf(c) : [];
+  if (sems.length === 0) return null;
+  return { latest: sems[0], times: sems.length, recent: academicYear(sems[0]) >= f.recentFrom };
+}
+
+// ---- 篩選（對每一次開課判斷；一門課只要有一次開課符合就列出） ----
+
+export const TERMS = ['1', '2', '3'] as const;
+export type Term = typeof TERMS[number];
+
+export type Filter = {
+  /** 學年度範圍（含） */
+  years?: [number, number];
+  /** 學期：1 上學期、2 下學期、3 暑期 */
+  terms?: Term[];
+  college?: string;
+  dept?: string;
+  /** U 大學部、G 研究所 */
+  level?: string;
+  teacher?: string;
+  credits?: string;
+  /** 授課語言：中、英 */
+  lang?: string;
+  /** 只列出上課時間「全部」落在這些星期的課 */
+  days?: Day[];
+  /** 只列出上課時間「全部」落在這些時段的課 */
+  parts?: Part[];
+};
+
+export const isActive = (f: Filter) =>
+  !!(f.years || f.terms?.length || f.college || f.dept || f.level || f.teacher?.trim() || f.credits || f.lang || f.days?.length || f.parts?.length);
+
+export function matchOffering(k: string, t: OfferTuple, f: Filter, depts: Record<string, DeptInfo> = {}): boolean {
+  const [sem, , teacher, credits, lang, level, time] = t;
+  if (f.years) { const y = academicYear(sem); if (y < f.years[0] || y > f.years[1]) return false; }
+  if (f.terms?.length && !f.terms.includes(sem.slice(3, 4) as Term)) return false;
+  const dept = deptOfKey(k);
+  if (f.dept && dept !== f.dept) return false;
+  if (f.college && depts[dept]?.college !== f.college) return false;
+  if (f.level && level !== f.level) return false;
+  if (f.teacher?.trim() && !compactText(teacher).includes(compactText(f.teacher))) return false;
+  if (f.credits && credits !== f.credits) return false;
+  if (f.lang && lang !== f.lang) return false;
+  if (f.days?.length || f.parts?.length) {
+    const slots = parseTime(time);
+    if (slots.length === 0) return false; // 沒有上課時間（歷年資料、論文、實習）無法判斷是否符合
+    if (f.days?.length && !slots.every(s => f.days!.includes(s.day))) return false;
+    if (f.parts?.length && !slots.every(s => f.parts!.includes(s.part))) return false;
+  }
+  return true;
+}

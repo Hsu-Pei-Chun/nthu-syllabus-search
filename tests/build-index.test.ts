@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { mkdtemp, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { importSemester, semesterFile, semestersFile, type SemesterFile, type SemesterInfo } from '../src/build-index.ts';
+import { coursesFile, importOfferings, importSemester, semesterFile, semestersFile, writeCatalog, type SemesterFile, type SemesterInfo } from '../src/build-index.ts';
 
 // 假的校方網站：總表頁＋PDF，可設定 ETag、失敗、內容
 type Pdf = { text: string; etag: string; fail?: boolean };
@@ -153,5 +153,26 @@ describe('匯入', () => {
   it('總表上找不到任何課綱時報錯，不產生檔案', async () => {
     const fetchImpl = (async () => new Response('<p>空的</p>')) as unknown as typeof fetch;
     await expect(importSemester({ url: URL1, dataDir, fetchImpl, extract })).rejects.toThrow('找不到');
+  });
+});
+
+describe('歷年開課資料與跨學期彙整', () => {
+  it('匯入歷年開課資料（整份取代），彙整檔合併課綱與歷年資料', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'nss-off-'));
+    const site = fakeSite({ '11420AAA 100100': { name: '人工智慧導論' } }, { '11420AAA 100100': { text: 'AI', etag: 'e1' } });
+    await importSemester({ url: URL1, dataDir: dir, fetchImpl: site.fetchImpl, extract });
+    const header = ['C_KEY', '課程名稱', 'C_NAME_EN', 'Credit', '授課語言', '教師', 'Program Level', '開課系所全名', '開課學院全名'];
+    const rows = [header, ['11010AAA 100100', '人工智慧導論', 'Intro to AI', '3', '英文授課', '王老師', '大學部 Undergraduate', '人工智慧學系', '電資院']];
+    const r = await importOfferings(rows, 'file:x.xlsx', { dataDir: dir });
+    expect(r).toMatchObject({ count: 1, semesters: ['11010'], unchanged: false });
+    expect((await importOfferings(rows, 'file:x.xlsx', { dataDir: dir })).unchanged).toBe(true);
+    const c = await writeCatalog(dir);
+    expect(c).toMatchObject({ semesters: ['11420', '11010'], syllabusSems: ['11420'], offeringSems: ['11010'] });
+    expect(c.depts.AAA).toEqual({ zh: '人工智慧學系', en: '', college: '電資院', collegeEn: '' });
+    expect(c.courses[0].o.map(x => x[0])).toEqual(['11420', '11010']);
+    const onDisk = JSON.parse(await readFile(coursesFile(dir), 'utf8'));
+    expect(onDisk.courses).toEqual(c.courses);
+    const hist = JSON.parse(await readFile(path.join(dir, 'history/AAA.json'), 'utf8'));
+    expect(Object.keys(hist.courses)).toEqual(['AAA 1001|人工智慧導論']);
   });
 });

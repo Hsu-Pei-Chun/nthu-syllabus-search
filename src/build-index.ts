@@ -5,17 +5,24 @@
 // 用法：
 //   npx tsx src/build-index.ts <總表網址> [<總表網址> …]   匯入（或更新）這些總表（可一次給 PDF 與文字檔兩個）
 //   npx tsx src/build-index.ts --refresh-latest            重新整理最新一個學期的所有總表（排程用）
+//   npx tsx src/build-index.ts --refresh-all               重新整理所有學期的總表（PDF 沒變就不重抓；補齊新欄位時用）
+//   npx tsx src/build-index.ts --catalog                   只重新產生跨學期彙整檔（courses.json、history/）
+//
+// 每次匯入後都會重新產生跨學期彙整檔：data/courses.json（每門課開過哪些學期）與
+// data/history/<系所>.json（每次開課的教師、時間、學分），小工具用來標示「近 3 年曾開設」與顯示歷年開課紀錄。
 //
 // 課程簡述＋TAG 的 Excel（.xlsx）也用同一個指令匯入：給 Excel 網址或本機檔案路徑皆可，
 // 存成 data/briefs-<學期>.json（每學期一份，再匯入會整份取代），小工具載入時依科號與課綱合併。
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { decodeHtml, parseSyllabusIndex, type SyllabusEntry } from './parse.ts';
 import { semesterLabel, semesterOf } from './semester.ts';
-import type { Doc } from './search.ts';
+import { withBriefs, type Doc } from './search.ts';
+import { buildCatalog, historyFileName, type CoursesFile } from './catalog.ts';
 import { isXlsx, readFirstSheet } from './xlsx.ts';
 import { parseBriefRows, type Brief } from './brief.ts';
+import { isOfferingSheet, parseOfferingRows, type DeptInfo, type OfferingRow } from './offerings.ts';
 
 /** source：這份課綱來自哪個總表網址；pdfUrl 為空字串表示文字檔課綱 */
 export type StoredDoc = Doc & { source: string; etag: string; lastModified: string; pages: number; error: string };
@@ -132,6 +139,66 @@ async function writeInfo(dataDir: string, id: string): Promise<SemesterInfo> {
   return info;
 }
 
+export const coursesFile = (dataDir: string) => path.join(dataDir, 'courses.json');
+export const offeringsFile = (dataDir: string) => path.join(dataDir, 'offerings.json');
+export type OfferingsFile = { source: string; updatedAt: string; semesters: string[]; depts: Record<string, DeptInfo>; offerings: OfferingRow[] };
+
+/**
+ * 課務組提供的歷年開課資料（Excel）：整份取代 data/offerings.json（每次給的都是完整的多學年資料）。
+ * 只匯入「沒有課綱總表」的學期也沒關係，跨學期彙整會把兩種來源合併。
+ */
+export async function importOfferings(rows: string[][], source: string, opts: Pick<Options, 'dataDir' | 'now' | 'log'>): Promise<{ count: number; semesters: string[]; unchanged: boolean }> {
+  const log = opts.log ?? (() => {});
+  const now = opts.now ?? (() => new Date());
+  const { offerings, depts } = parseOfferingRows(rows);
+  if (offerings.length === 0) throw new Error('Excel 裡沒有任何課程');
+  const semesters = [...new Set(offerings.map(o => o.code.slice(0, 5)))].sort((a, b) => b.localeCompare(a));
+  const file = offeringsFile(opts.dataDir);
+  const prev = await readJson<OfferingsFile | null>(file, null);
+  const unchanged = prev !== null && JSON.stringify(prev.offerings) === JSON.stringify(offerings) && JSON.stringify(prev.depts) === JSON.stringify(depts);
+  if (!unchanged) {
+    const head = JSON.stringify({ source, updatedAt: now().toISOString(), semesters, depts });
+    await writeAtomic(file, head.slice(0, -1) + ',"offerings":[\n' + offerings.map(o => JSON.stringify(o)).join(',\n') + '\n]}\n');
+  }
+  log(`歷年開課資料：${offerings.length} 門次，${semesters.length} 個學期（${semesters[semesters.length - 1]}–${semesters[0]}）${unchanged ? '，沒有變動' : ''}`);
+  return { count: offerings.length, semesters, unchanged };
+}
+
+/**
+ * 依所有學期的課綱與簡述重新產生跨學期彙整檔（只收最近 10 個學年度）。
+ * 內容沒變的檔案不重寫；已經沒有課的系所檔會刪掉。
+ */
+export async function writeCatalog(dataDir: string): Promise<CoursesFile> {
+  const list = await readSemesters(dataDir);
+  const semesters = await Promise.all(list.map(async s => {
+    const sem = await readSemester(semesterFile(dataDir, s.id));
+    const briefs = await readJson<BriefFile | null>(briefFile(dataDir, s.id), null);
+    return { id: s.id, docs: withBriefs(sem?.docs ?? [], briefs?.briefs ?? []) };
+  }));
+  const off = await readJson<OfferingsFile | null>(offeringsFile(dataDir), null);
+  const { courses, history } = buildCatalog(semesters, off ?? undefined);
+  const writeIfChanged = async (file: string, content: string) => {
+    const old = await readFile(file, 'utf8').catch(() => null);
+    if (old !== content) await writeAtomic(file, content);
+  };
+  // 一門課一行，git diff 比較好讀
+  const { courses: _list, ...meta } = courses;
+  const head = JSON.stringify(meta);
+  await writeIfChanged(coursesFile(dataDir), head.slice(0, -1) + ',"courses":[\n' + courses.courses.map(c => JSON.stringify(c)).join(',\n') + '\n]}\n');
+  const keep = new Set<string>();
+  for (const h of history) {
+    const name = historyFileName(h.dept);
+    keep.add(path.basename(name));
+    const body = Object.entries(h.courses).map(([k, v]) => JSON.stringify(k) + ':' + JSON.stringify(v)).join(',\n');
+    await writeIfChanged(path.join(dataDir, name), `{"dept":${JSON.stringify(h.dept)},"courses":{\n${body}\n}}\n`);
+  }
+  const dir = path.join(dataDir, 'history');
+  for (const f of await readdir(dir).catch(() => [] as string[])) {
+    if (f.endsWith('.json') && !keep.has(f)) await rm(path.join(dir, f));
+  }
+  return courses;
+}
+
 /** 讀網址或本機檔（本機檔只用於上傳的 Excel）；回傳內容與記錄用的來源名稱 */
 async function load(url: string, fetchImpl: typeof fetch): Promise<{ bytes: Uint8Array; contentType: string; finalUrl: string; source: string }> {
   if (!/^https?:\/\//i.test(url)) {
@@ -166,10 +233,14 @@ export async function importBriefs(bytes: Uint8Array, source: string, opts: Pick
 }
 
 /** 依內容自動分辨：Excel → 簡述／TAG；HTML → 課綱總表 */
-export async function importAny(opts: Options): Promise<{ kind: 'briefs'; result: BriefResult } | { kind: 'syllabi'; result: ImportResult }> {
+export async function importAny(opts: Options): Promise<{ kind: 'briefs'; result: BriefResult } | { kind: 'offerings'; result: Awaited<ReturnType<typeof importOfferings>> } | { kind: 'syllabi'; result: ImportResult }> {
   const loaded = await load(opts.url, opts.fetchImpl ?? fetch);
-  if (isXlsx(loaded.bytes)) return { kind: 'briefs', result: await importBriefs(loaded.bytes, loaded.source, opts) };
-  if (!/^https?:\/\//i.test(opts.url)) throw new Error('本機檔案只支援簡述／TAG 的 Excel（.xlsx）');
+  if (isXlsx(loaded.bytes)) {
+    const rows = readFirstSheet(loaded.bytes);
+    if (isOfferingSheet(rows)) return { kind: 'offerings', result: await importOfferings(rows, loaded.source, opts) };
+    return { kind: 'briefs', result: await importBriefs(loaded.bytes, loaded.source, opts) };
+  }
+  if (!/^https?:\/\//i.test(opts.url)) throw new Error('本機檔案只支援 Excel（.xlsx）：簡述／TAG 或課務組的歷年開課資料');
   return { kind: 'syllabi', result: await importSemester(opts, loaded) };
 }
 
@@ -291,7 +362,14 @@ async function main() {
   // 網址可以用空白、換行或逗號分隔（GitHub Actions 的輸入框只有一行）
   // （本機檔案路徑可能含空白，只拆以 http 開頭的參數）
   let urls = process.argv.slice(2).flatMap(a => (/^\s*https?:/i.test(a) ? a.split(/[\s,，]+/) : [a.trim()])).filter(Boolean);
-  if (urls.length === 0 || (urls.length === 1 && urls[0] === '--refresh-latest')) {
+  if (urls.length === 1 && urls[0] === '--catalog') {
+    const c = await writeCatalog(dataDir);
+    console.log(`彙整完成：${c.semesters.length} 個學期、${c.courses.length} 門課`);
+    return;
+  }
+  if (urls.length === 1 && urls[0] === '--refresh-all') {
+    urls = (await readSemesters(dataDir)).flatMap(s => [...sourcesOf(s), s.briefSource ?? '']).filter(u => /^https?:\/\//i.test(u));
+  } else if (urls.length === 0 || (urls.length === 1 && urls[0] === '--refresh-latest')) {
     const latest = (await readSemesters(dataDir))[0];
     if (!latest) throw new Error('還沒有任何學期的資料，請提供總表網址：npx tsx src/build-index.ts <網址>');
     // 本機上傳的簡述檔（file:…）沒辦法重新下載，略過
@@ -303,7 +381,7 @@ async function main() {
     console.log(`\n== ${url}`);
     try {
       const any = await importAny({ url, dataDir, log: m => console.log(m) });
-      if (any.kind === 'briefs') continue;
+      if (any.kind !== 'syllabi') continue;
       const r = any.result;
       const pdfInRun = r.updated + r.unchanged + r.failed;
       // 失敗太多多半是校方網站故障（資料檔仍已寫入，保留舊文字）
@@ -316,6 +394,8 @@ async function main() {
       process.exitCode = 1;
     }
   }
+  const c = await writeCatalog(dataDir);
+  console.log(`\n跨學期彙整：${c.semesters.length} 個學期、${c.courses.length} 門課`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

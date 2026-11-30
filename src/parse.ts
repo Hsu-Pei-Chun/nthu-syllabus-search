@@ -11,6 +11,8 @@ export type SyllabusEntry = {
   nameEn: string;
   teacher: string;
   time: string;
+  /** 學分（總表上的「學分 Credit」欄）；空白時不存在，舊資料檔才不會因為多一個空欄位而被當成有變動 */
+  credits?: string;
   /** 文字檔課綱為空字串 */
   pdfUrl: string;
   /** 只有文字檔課綱才有：大綱全文（保留換行） */
@@ -84,12 +86,14 @@ export function parseSyllabusIndex(html: string, pageUrl: string): SyllabusEntry
     // 「課程大綱 Syllabus：」之後是大綱欄；之前是課程資料
     const [head, syllabus] = block.split(/課程大綱(?:&nbsp;|\s)*Syllabus\s*[：:]/i, 2) as [string, string | undefined];
     const text = htmlToText(head);
-    const meta = {
+    const credits = field(text, 'Credit');
+    const meta: Omit<SyllabusEntry, 'pdfUrl'> = {
       code: field(text, 'Course Number', true), // 科號內的空格是補位，需原樣保留（與課程管理的科號一致）
       name: field(text, 'Course Title'),
       nameEn: field(text, 'Course English Title'),
       teacher: field(text, 'Instructor'),
       time: field(text, 'Time'),
+      ...(credits ? { credits } : {}),
     };
     if (syllabus !== undefined) {
       // 大綱欄只有「觀看上傳之檔案」連結的是 PDF 課綱；其他是老師直接填的文字（文字裡可能也有連結）

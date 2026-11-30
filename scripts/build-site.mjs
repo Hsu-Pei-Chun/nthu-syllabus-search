@@ -8,7 +8,8 @@ await build({
   entryPoints: ['src/widget.ts'], bundle: true, minify: true, format: 'iife',
   target: ['es2020'], outfile: 'site/widget.js', legalComments: 'none',
 });
-await cp('data', 'site/data', { recursive: true, filter: src => !src.endsWith('.tmp') });
+// offerings.json 是匯入用的原始資料，小工具只讀 courses.json，不必發布
+await cp('data', 'site/data', { recursive: true, filter: src => !src.endsWith('.tmp') && !src.endsWith('offerings.json') });
 
 await writeFile('site/index.html', `<!doctype html>
 <html lang="zh-Hant">
@@ -30,8 +31,8 @@ await writeFile('site/index.html', `<!doctype html>
 <body>
 <header data-en="National Tsing Hua University · Syllabus Search">國立清華大學 課綱搜尋</header>
 <main>
-  <h1 data-en="Syllabus Keyword Search">課綱關鍵字搜尋</h1>
-  <p class="lead" data-en="Search every syllabus published by the university (PDF and text), plus course descriptions and tags, for the keywords you need.">搜尋校方公告的全部課程大綱（PDF 與文字檔）及課程簡述、TAG，找出包含指定關鍵字的課程。</p>
+  <h1 data-en="Course &amp; Syllabus Search">課程與課綱搜尋</h1>
+  <p class="lead" data-en="Search past course offerings plus every published syllabus (PDF and text), course description and tag.">搜尋歷年開課紀錄，以及校方公告的課程大綱（PDF 與文字檔）、課程簡述與 TAG，找出相關課程。</p>
   <div id="nthu-syllabus-search"></div>
   <details class="embed">
     <summary data-en="How to embed in the university CMS">嵌入學校 CMS 的方法</summary>

@@ -1,0 +1,5 @@
+{"dept":"GOM","courses":{
+"GOM 5504|管理數量方法":[{"sem":"11010","code":"11010GOM 550400","teacher":"林東盈","time":"","credits":"3","pdfUrl":"","text":false}],
+"GOM 6000|論文":[{"sem":"11020","code":"11020GOM 600000","teacher":"指導教授","time":"","credits":"2","pdfUrl":"","text":false},{"sem":"11010","code":"11010GOM 600000","teacher":"指導教授","time":"","credits":"2","pdfUrl":"","text":false}],
+"GOM 6000|論文研究":[{"sem":"11420","code":"11420GOM 600000","teacher":"指導教授","time":"","credits":"2","pdfUrl":"","text":true},{"sem":"11410","code":"11410GOM 600000","teacher":"指導教授","time":"","credits":"","pdfUrl":"","text":true},{"sem":"11210","code":"11210GOM 600000","teacher":"指導教授","time":"","credits":"0","pdfUrl":"","text":false},{"sem":"11120","code":"11120GOM 600000","teacher":"指導教授","time":"","credits":"0","pdfUrl":"","text":false},{"sem":"11110","code":"11110GOM 600000","teacher":"指導教授","time":"","credits":"0","pdfUrl":"","text":false}]
+}}

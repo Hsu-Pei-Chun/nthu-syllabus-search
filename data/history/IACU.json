@@ -1,0 +1,10 @@
+{"dept":"IACU","courses":{
+"IACU5001|亞際文化研究導論":[{"sem":"11510","code":"11510IACU500100","teacher":"中央林建廷","time":"M6M7M8","credits":"","pdfUrl":"","text":true},{"sem":"11410","code":"11410IACU500100","teacher":"中央林建廷","time":"R6R7R8","credits":"","pdfUrl":"","text":true}],
+"IACU5001|後殖民飲食研究":[{"sem":"11420","code":"11420IACU500100","teacher":"NYCU邱德亮","time":"F5F6F7","credits":"","pdfUrl":"","text":true}],
+"IACU5002|性/別研究專題一":[{"sem":"11410","code":"11410IACU500200","teacher":"中央黃道明","time":"T6T7T8","credits":"","pdfUrl":"","text":true}],
+"IACU5002|生物科技藝術":[{"sem":"11420","code":"11420IACU500200","teacher":"NYCU謝仁俊","time":"M5M6M7","credits":"","pdfUrl":"","text":true}],
+"IACU5003|日常冷戰":[{"sem":"11410","code":"11410IACU500300","teacher":"NYCU林淑芬","time":"T5T6T7","credits":"","pdfUrl":"","text":true}],
+"IACU5004|媒介環境：從自然到虛擬":[{"sem":"11510","code":"11510IACU500400","teacher":"NYCU楊子樵","time":"R5R6R7","credits":"","pdfUrl":"","text":true}],
+"IACU5004|戰爭與媒介：歷史、技術、文化":[{"sem":"11410","code":"11410IACU500400","teacher":"NYCU楊子樵","time":"R5R6R7","credits":"","pdfUrl":"","text":true}],
+"IACU5005|文化研究導論":[{"sem":"11410","code":"11410IACU500500","teacher":"NYCU邱德亮","time":"W2W3W4","credits":"","pdfUrl":"","text":true}]
+}}

@@ -25,7 +25,7 @@ describe('課綱總表解析', () => {
     expect(entries).toHaveLength(3);
     expect(entries[0]).toEqual({
       code: '11510AES 450100', name: '環境微生物學', nameEn: 'Environmental Microbiology',
-      teacher: '李清福', time: 'W2W3W4',
+      teacher: '李清福', time: 'W2W3W4', credits: '3',
       pdfUrl: 'https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11510AES%20450100.pdf',
     });
   });

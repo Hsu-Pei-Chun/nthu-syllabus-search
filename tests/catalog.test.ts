@@ -1,0 +1,135 @@
+import { describe, it, expect } from 'vitest';
+import { buildCatalog, codeOf, courseKey, courseNoOf, deptOf, isActive, matchOffering, parseTime, semsOf, statusOf, type OfferTuple } from '../src/catalog.ts';
+import { isOfferingSheet, parseOfferingRows } from '../src/offerings.ts';
+import type { Doc } from '../src/search.ts';
+
+const doc = (code: string, name: string, extra: Partial<Doc> = {}): Doc =>
+  ({ code, name, nameEn: '', teacher: '王老師', time: 'M3M4', pdfUrl: '', text: '', ...extra });
+
+describe('科號拆解', () => {
+  it('系所、課號與同一門課的識別', () => {
+    expect(deptOf('11510AES 450100')).toBe('AES');
+    expect(deptOf('11510CS  135501')).toBe('CS');
+    expect(courseNoOf('11510CS  135501')).toBe('CS  1355');
+    // 不同學期、不同班，課名相同 → 同一門課；課名不同 → 不同門
+    expect(courseKey('11510CS  135501', '計算機程式設計一')).toBe(courseKey('11420CS  135500', '計算機程式設計一'));
+    expect(courseKey('11510CS  135501', 'A')).not.toBe(courseKey('11510CS  135501', 'B'));
+  });
+});
+
+describe('上課時間', () => {
+  it('拆成星期與節次，並歸類時段', () => {
+    expect(parseTime('W2W3W4').map(s => [s.day, s.period, s.part])).toEqual([['W', '2', 'morning'], ['W', '3', 'morning'], ['W', '4', 'morning']]);
+    expect(parseTime('Mn T5 Ra').map(s => s.part)).toEqual(['noon', 'afternoon', 'evening']);
+    expect(parseTime('')).toEqual([]);
+  });
+});
+
+describe('歷年開課資料 Excel', () => {
+  const header = ['C_KEY', '課程名稱', 'C_NAME_EN', 'Credit', '授課語言', 'Language of Instruction', '教師', 'Instructor', '系所代碼', 'Program Level', '開課系所全名', '開課學院全名', '學年', '學期', 'Offering Department', 'Offering College'];
+  const row = (code: string, name: string, teacher: string, level = '大學部 Undergraduate', lang = '中文授課') =>
+    [code, name, 'Eng', '3', lang, '', teacher, '', code.slice(5, 9), level, '資訊工程學系', '電機資訊學院', '', '', 'Department of Computer Science', 'College of EECS'];
+  const rows = [header, row('11010CS  135501', '程式設計', '甲'), row('11010CS  135501', '程式設計', '乙'), row('11020CS  540000', '機器學習', '丙', '研究所 Graduate', '英文授課')];
+
+  it('以標題列辨認；同一科號多位教師合併；語言、學制轉成代碼；系所附中英文名稱與學院', () => {
+    expect(isOfferingSheet(rows)).toBe(true);
+    expect(isOfferingSheet([['科號', 'TAG', '簡述']])).toBe(false);
+    const { offerings, depts } = parseOfferingRows(rows);
+    expect(offerings).toEqual([
+      { code: '11010CS  135501', name: '程式設計', nameEn: 'Eng', credits: '3', lang: '中', level: 'U', teacher: '甲,乙' },
+      { code: '11020CS  540000', name: '機器學習', nameEn: 'Eng', credits: '3', lang: '英', level: 'G', teacher: '丙' },
+    ]);
+    expect(depts).toEqual({ CS: { zh: '資訊工程學系', en: 'Department of Computer Science', college: '電機資訊學院', collegeEn: 'College of EECS' } });
+  });
+});
+
+describe('跨學期彙整', () => {
+  const sems = [
+    { id: '11510', docs: [doc('11510CS  135501', '程式設計', { teacher: '甲', pdfUrl: 'https://p/1.pdf' }), doc('11510CS  135502', '程式設計', { teacher: '乙', text: '全文' })] },
+    { id: '11420', docs: [doc('11420CS  135500', '程式設計', { teacher: '甲', time: 'T5T6' })] },
+    // 超過 10 個學年度的不收
+    { id: '10510', docs: [doc('10510EE  100000', '電路學')] },
+  ];
+  const offerings = {
+    offerings: [
+      { code: '11420CS  135500', name: '程式設計', nameEn: 'Programming', credits: '3', lang: '英', level: 'U', teacher: '甲,丁' },
+      { code: '11210EE  100000', name: '電路學', nameEn: 'Circuits', credits: '3', lang: '中', level: 'U', teacher: '戊' },
+    ],
+    depts: { CS: { zh: '資訊工程學系', en: 'CS', college: '電資院', collegeEn: 'EECS' } },
+  };
+  const { courses, history } = buildCatalog(sems, offerings);
+
+  it('合併課綱與歷年開課資料，只收最近 10 個學年度；學制、學分以其他學期補上', () => {
+    expect(courses).toMatchObject({
+      latest: '11510', recentFrom: 113, keepFrom: 106,
+      semesters: ['11510', '11420', '11210'], syllabusSems: ['11510', '11420'], offeringSems: ['11420', '11210'],
+      depts: offerings.depts,
+    });
+    expect(courses.courses).toEqual([
+      { k: 'CS  1355|程式設計', nameEn: 'Programming', o: [
+        ['11510', '01', '甲', '3', '', 'U', 'M3M4'],
+        ['11510', '02', '乙', '3', '', 'U', 'M3M4'],
+        // 同一科號兩邊都有：教師、學分、語言、學制取歷年開課資料，時間取課綱
+        ['11420', '00', '甲,丁', '3', '英', 'U', 'T5T6'],
+      ] },
+      { k: 'EE  1000|電路學', nameEn: 'Circuits', o: [['11210', '00', '戊', '3', '中', 'U', '']] },
+    ]);
+    expect(codeOf('CS  1355|程式設計', courses.courses[0].o[1])).toBe('11510CS  135502');
+    expect(semsOf(courses.courses[0])).toEqual(['11510', '11420']);
+  });
+
+  it('各系所一個歷年明細檔，每次開課一筆（新到舊）', () => {
+    expect(history.map(h => h.dept)).toEqual(['CS', 'EE']);
+    expect(history[0].courses['CS  1355|程式設計']).toEqual([
+      { sem: '11510', code: '11510CS  135501', teacher: '甲', time: 'M3M4', credits: '', pdfUrl: 'https://p/1.pdf', text: false },
+      { sem: '11510', code: '11510CS  135502', teacher: '乙', time: 'M3M4', credits: '', pdfUrl: '', text: true },
+      { sem: '11420', code: '11420CS  135500', teacher: '甲,丁', time: 'T5T6', credits: '3', pdfUrl: '', text: false },
+    ]);
+  });
+
+  it('開課概況：最近開課學期、開過幾個學期、近 3 年是否開過', () => {
+    expect(statusOf(courses.courses[0], courses)).toEqual({ latest: '11510', times: 2, recent: true });
+    expect(statusOf(courses.courses[1], courses)).toEqual({ latest: '11210', times: 1, recent: false });
+    expect(statusOf(undefined, courses)).toBeNull();
+  });
+});
+
+describe('篩選（每一次開課）', () => {
+  const k = 'CS  1355|程式設計';
+  const t: OfferTuple = ['11410', '01', '胡敏君,羅婈', '3', '英', 'U', 'M7M8R6'];
+  const depts = { CS: { zh: '資訊工程學系', en: '', college: '電機資訊學院', collegeEn: '' } };
+  const m = (f: Parameters<typeof matchOffering>[2], x = t) => matchOffering(k, x, f, depts);
+
+  it('學年度、學期、學院、系所、學制、教師、學分、語言', () => {
+    expect(m({ years: [113, 114] })).toBe(true);
+    expect(m({ years: [110, 113] })).toBe(false);
+    expect(m({ terms: ['1'] })).toBe(true);
+    expect(m({ terms: ['2', '3'] })).toBe(false);
+    expect(m({ college: '電機資訊學院' })).toBe(true);
+    expect(m({ college: '理學院' })).toBe(false);
+    expect(m({ dept: 'CS' })).toBe(true);
+    expect(m({ dept: 'EE' })).toBe(false);
+    expect(m({ level: 'U' })).toBe(true);
+    expect(m({ level: 'G' })).toBe(false);
+    expect(m({ teacher: '羅' })).toBe(true);
+    expect(m({ teacher: '陳' })).toBe(false);
+    expect(m({ credits: '3' })).toBe(true);
+    expect(m({ credits: '2' })).toBe(false);
+    expect(m({ lang: '英' })).toBe(true);
+    expect(m({ lang: '中' })).toBe(false);
+  });
+
+  it('星期、時段：上課時間要全部落在所選範圍內；沒有上課時間的不列出', () => {
+    expect(m({ days: ['M', 'R'] })).toBe(true);
+    expect(m({ days: ['M'] })).toBe(false);
+    expect(m({ parts: ['afternoon'] })).toBe(true);
+    expect(m({ parts: ['morning'] })).toBe(false);
+    expect(m({ days: ['M'] }, [...t.slice(0, 6), ''] as OfferTuple)).toBe(false);
+  });
+
+  it('沒有任何條件時不算啟用', () => {
+    expect(isActive({})).toBe(false);
+    expect(isActive({ teacher: '  ', days: [], terms: [] })).toBe(false);
+    expect(isActive({ years: [110, 114] })).toBe(true);
+  });
+});
