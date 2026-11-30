@@ -20,7 +20,7 @@ describe('科號拆解', () => {
 describe('上課時間', () => {
   it('拆成星期與節次，並歸類時段', () => {
     expect(parseTime('W2W3W4').map(s => [s.day, s.period, s.part])).toEqual([['W', '2', 'morning'], ['W', '3', 'morning'], ['W', '4', 'morning']]);
-    expect(parseTime('Mn T5 Ra').map(s => s.part)).toEqual(['noon', 'afternoon', 'evening']);
+    expect(parseTime('Mn T5 Ra Wd').map(s => s.part)).toEqual(['noon', 'afternoon', 'evening', 'evening']);
     expect(parseTime('')).toEqual([]);
   });
 });

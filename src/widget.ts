@@ -115,7 +115,8 @@ function card(row: CourseRow, c: CardCtx) {
   const { t, lang, catalog } = c;
   const k = row.key;
   const name = nameOfKey(k);
-  const latest = row.course.o[0];
+  // 有篩選條件時，卡片顯示符合條件的那一次開課（例如篩週三晚上時顯示當時的上課時間）
+  const latest = row.matched[0] ?? row.course.o[0];
   const nameEn = row.course.nameEn;
   // 英文模式以英文課名為主、中文課名為輔；沒有英文課名時只顯示中文
   const en = lang === 'en' && nameEn ? nameEn : '';

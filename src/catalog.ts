@@ -21,7 +21,7 @@ export const courseNoOf = (code: string) => code.slice(5, 13).trimEnd();
 export const courseKey = (code: string, name: string) => `${courseNoOf(code)}|${name.trim()}`;
 
 // ---- 上課時間 ----
-// 清大的上課時間代碼：星期（M T W R F S U）＋節次（1–4 上午、n 中午、5–9 下午、a–c 晚上），例如 W2W3W4。
+// 清大的上課時間代碼：星期（M T W R F S U）＋節次（1–4 上午、n 中午、5–9 下午、a–d 晚上），例如 W2W3W4。
 
 export const DAYS = ['M', 'T', 'W', 'R', 'F', 'S', 'U'] as const;
 export type Day = typeof DAYS[number];
@@ -31,14 +31,14 @@ export type Part = typeof PARTS[number];
 const PART_OF: Record<string, Part> = {
   1: 'morning', 2: 'morning', 3: 'morning', 4: 'morning', n: 'noon',
   5: 'afternoon', 6: 'afternoon', 7: 'afternoon', 8: 'afternoon', 9: 'afternoon',
-  a: 'evening', b: 'evening', c: 'evening',
+  a: 'evening', b: 'evening', c: 'evening', d: 'evening',
 };
 
 export type Slot = { day: Day; period: string; part: Part };
 
 export function parseTime(time: string): Slot[] {
   const out: Slot[] = [];
-  for (const m of time.matchAll(/([MTWRFSU])([1-9nabc])/gi)) {
+  for (const m of time.matchAll(/([MTWRFSU])([1-9nabcd])/gi)) {
     const day = m[1].toUpperCase() as Day;
     const period = m[2].toLowerCase();
     out.push({ day, period, part: PART_OF[period] });
