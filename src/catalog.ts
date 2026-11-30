@@ -46,6 +46,32 @@ export function parseTime(time: string): Slot[] {
   return out;
 }
 
+const PERIOD_ORDER = '1234n56789abcd';
+
+/**
+ * 上課時間改成易讀的分組：每個星期一組，連續的節次寫成範圍（中午 n 不併入範圍），
+ * 例如 W2W3W4 → [{ day: 'W', periods: '2–4' }]、T3T4R3 → [T 3–4, R 3]。
+ */
+export function timeGroups(time: string): { day: Day; periods: string }[] {
+  const byDay = new Map<Day, string[]>();
+  for (const s of parseTime(time)) {
+    if (!byDay.has(s.day)) byDay.set(s.day, []);
+    const list = byDay.get(s.day)!;
+    if (!list.includes(s.period)) list.push(s.period);
+  }
+  return DAYS.filter(d => byDay.has(d)).map(day => {
+    const ps = byDay.get(day)!.sort((a, b) => PERIOD_ORDER.indexOf(a) - PERIOD_ORDER.indexOf(b));
+    const runs: string[][] = [];
+    for (const p of ps) {
+      const last = runs[runs.length - 1];
+      const prev = last?.[last.length - 1];
+      if (last && p !== 'n' && prev !== 'n' && PERIOD_ORDER.indexOf(p) === PERIOD_ORDER.indexOf(prev!) + 1) last.push(p);
+      else runs.push([p]);
+    }
+    return { day, periods: runs.map(r => (r.length > 1 ? `${r[0]}–${r[r.length - 1]}` : r[0])).join(' ') };
+  });
+}
+
 // ---- 彙整資料檔（匯入時產生，小工具載入） ----
 
 /**
