@@ -88,6 +88,9 @@ summary:hover { text-decoration: underline; }
 .check input:checked + span { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
 .check input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: 2px; }
 .btn.small { min-height: 36px; font-size: 14px; }
+.coverage { color: var(--fg); }
+.checks.grow2 { flex: 2 1 260px; }
+.offered { margin: 8px 0 0; font-size: 14px; line-height: 1.6; color: var(--fg); overflow-wrap: anywhere; }
 .badges { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
 .badge { display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .badge.recent { background: #E6F4EA; color: #1E6B34; }

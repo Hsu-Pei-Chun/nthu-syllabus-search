@@ -22,6 +22,7 @@ import { withBriefs, type Doc } from './search.ts';
 import { buildCatalog, historyFileName, type CoursesFile } from './catalog.ts';
 import { isXlsx, readFirstSheet } from './xlsx.ts';
 import { parseBriefRows, type Brief } from './brief.ts';
+import { isOfferingSheet, parseOfferingRows, type DeptInfo, type OfferingRow } from './offerings.ts';
 
 /** source：這份課綱來自哪個總表網址；pdfUrl 為空字串表示文字檔課綱 */
 export type StoredDoc = Doc & { source: string; etag: string; lastModified: string; pages: number; error: string };
@@ -139,6 +140,29 @@ async function writeInfo(dataDir: string, id: string): Promise<SemesterInfo> {
 }
 
 export const coursesFile = (dataDir: string) => path.join(dataDir, 'courses.json');
+export const offeringsFile = (dataDir: string) => path.join(dataDir, 'offerings.json');
+export type OfferingsFile = { source: string; updatedAt: string; semesters: string[]; depts: Record<string, DeptInfo>; offerings: OfferingRow[] };
+
+/**
+ * 課務組提供的歷年開課資料（Excel）：整份取代 data/offerings.json（每次給的都是完整的多學年資料）。
+ * 只匯入「沒有課綱總表」的學期也沒關係，跨學期彙整會把兩種來源合併。
+ */
+export async function importOfferings(rows: string[][], source: string, opts: Pick<Options, 'dataDir' | 'now' | 'log'>): Promise<{ count: number; semesters: string[]; unchanged: boolean }> {
+  const log = opts.log ?? (() => {});
+  const now = opts.now ?? (() => new Date());
+  const { offerings, depts } = parseOfferingRows(rows);
+  if (offerings.length === 0) throw new Error('Excel 裡沒有任何課程');
+  const semesters = [...new Set(offerings.map(o => o.code.slice(0, 5)))].sort((a, b) => b.localeCompare(a));
+  const file = offeringsFile(opts.dataDir);
+  const prev = await readJson<OfferingsFile | null>(file, null);
+  const unchanged = prev !== null && JSON.stringify(prev.offerings) === JSON.stringify(offerings) && JSON.stringify(prev.depts) === JSON.stringify(depts);
+  if (!unchanged) {
+    const head = JSON.stringify({ source, updatedAt: now().toISOString(), semesters, depts });
+    await writeAtomic(file, head.slice(0, -1) + ',"offerings":[\n' + offerings.map(o => JSON.stringify(o)).join(',\n') + '\n]}\n');
+  }
+  log(`歷年開課資料：${offerings.length} 門次，${semesters.length} 個學期（${semesters[semesters.length - 1]}–${semesters[0]}）${unchanged ? '，沒有變動' : ''}`);
+  return { count: offerings.length, semesters, unchanged };
+}
 
 /**
  * 依所有學期的課綱與簡述重新產生跨學期彙整檔（只收最近 10 個學年度）。
@@ -151,13 +175,15 @@ export async function writeCatalog(dataDir: string): Promise<CoursesFile> {
     const briefs = await readJson<BriefFile | null>(briefFile(dataDir, s.id), null);
     return { id: s.id, docs: withBriefs(sem?.docs ?? [], briefs?.briefs ?? []) };
   }));
-  const { courses, history } = buildCatalog(semesters);
+  const off = await readJson<OfferingsFile | null>(offeringsFile(dataDir), null);
+  const { courses, history } = buildCatalog(semesters, off ?? undefined);
   const writeIfChanged = async (file: string, content: string) => {
     const old = await readFile(file, 'utf8').catch(() => null);
     if (old !== content) await writeAtomic(file, content);
   };
   // 一門課一行，git diff 比較好讀
-  const head = JSON.stringify({ latest: courses.latest, recentFrom: courses.recentFrom, keepFrom: courses.keepFrom, semesters: courses.semesters });
+  const { courses: _list, ...meta } = courses;
+  const head = JSON.stringify(meta);
   await writeIfChanged(coursesFile(dataDir), head.slice(0, -1) + ',"courses":[\n' + courses.courses.map(c => JSON.stringify(c)).join(',\n') + '\n]}\n');
   const keep = new Set<string>();
   for (const h of history) {
@@ -207,10 +233,14 @@ export async function importBriefs(bytes: Uint8Array, source: string, opts: Pick
 }
 
 /** 依內容自動分辨：Excel → 簡述／TAG；HTML → 課綱總表 */
-export async function importAny(opts: Options): Promise<{ kind: 'briefs'; result: BriefResult } | { kind: 'syllabi'; result: ImportResult }> {
+export async function importAny(opts: Options): Promise<{ kind: 'briefs'; result: BriefResult } | { kind: 'offerings'; result: Awaited<ReturnType<typeof importOfferings>> } | { kind: 'syllabi'; result: ImportResult }> {
   const loaded = await load(opts.url, opts.fetchImpl ?? fetch);
-  if (isXlsx(loaded.bytes)) return { kind: 'briefs', result: await importBriefs(loaded.bytes, loaded.source, opts) };
-  if (!/^https?:\/\//i.test(opts.url)) throw new Error('本機檔案只支援簡述／TAG 的 Excel（.xlsx）');
+  if (isXlsx(loaded.bytes)) {
+    const rows = readFirstSheet(loaded.bytes);
+    if (isOfferingSheet(rows)) return { kind: 'offerings', result: await importOfferings(rows, loaded.source, opts) };
+    return { kind: 'briefs', result: await importBriefs(loaded.bytes, loaded.source, opts) };
+  }
+  if (!/^https?:\/\//i.test(opts.url)) throw new Error('本機檔案只支援 Excel（.xlsx）：簡述／TAG 或課務組的歷年開課資料');
   return { kind: 'syllabi', result: await importSemester(opts, loaded) };
 }
 
@@ -351,7 +381,7 @@ async function main() {
     console.log(`\n== ${url}`);
     try {
       const any = await importAny({ url, dataDir, log: m => console.log(m) });
-      if (any.kind === 'briefs') continue;
+      if (any.kind !== 'syllabi') continue;
       const r = any.result;
       const pdfInRun = r.updated + r.unchanged + r.failed;
       // 失敗太多多半是校方網站故障（資料檔仍已寫入，保留舊文字）
