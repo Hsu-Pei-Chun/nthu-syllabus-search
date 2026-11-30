@@ -357,18 +357,52 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     fillSelect(creditSel, [['', t.anyCredits], ...credits.map(c => [c, t.creditsOption(c)] as [string, string])]);
   }
 
+  /**
+   * 已套用的篩選條件。篩選面板裡的選單與勾選只是草稿，按「套用篩選」或「搜尋」才寫進這裡並重新搜尋；
+   * 不套用就關閉面板時，面板恢復成已套用的內容。
+   */
+  type Applied = {
+    college: string; dept: string; level: string; lang: string; credits: string; teacher: string;
+    from: string; to: string; terms: Term[]; days: Day[]; parts: Part[]; syllabi: string;
+  };
+  const readPanel = (): Applied => ({
+    college: collegeSel.value, dept: deptSel.value, level: levelSel.value, lang: langSel.value, credits: creditSel.value,
+    teacher: teacherIn.value.trim(), from: fromSel.value, to: toSel.value,
+    terms: termChecks.filter(c => c.box.checked).map(c => c.v as Term),
+    days: dayChecks.filter(c => c.box.checked).map(c => c.v as Day),
+    parts: partChecks.filter(c => c.box.checked).map(c => c.v as Part),
+    syllabi: select.value,
+  });
+  let applied: Applied = readPanel();
+  /** 把面板恢復成已套用的條件 */
+  function restorePanel() {
+    collegeSel.value = applied.college;
+    renderOptions(); // 系所選單依學院重列
+    deptSel.value = applied.dept; levelSel.value = applied.level; langSel.value = applied.lang; creditSel.value = applied.credits;
+    teacherIn.value = applied.teacher; fromSel.value = applied.from; toSel.value = applied.to; select.value = applied.syllabi;
+    for (const c of termChecks) c.box.checked = applied.terms.includes(c.v as Term);
+    for (const c of dayChecks) c.box.checked = applied.days.includes(c.v as Day);
+    for (const c of partChecks) c.box.checked = applied.parts.includes(c.v as Part);
+  }
+  /** 套用面板上的條件；改了學年度或學期時，開課期間切到「自訂」 */
+  function applyPanel() {
+    const next = readPanel();
+    const yearsChanged = next.from !== applied.from || next.to !== applied.to || next.terms.join() !== applied.terms.join();
+    applied = next;
+    if (yearsChanged && (next.from || next.to || next.terms.length)) scope = 'custom';
+  }
+
   /** 學年度範圍：只填「起」時到最新學年度；只填「迄」時從最早學年度；起訖顛倒時對調 */
   function readRange(): [number, number] | undefined {
-    const a = Number(fromSel.value) || 0, b = Number(toSel.value) || 0;
+    const a = Number(applied.from) || 0, b = Number(applied.to) || 0;
     if (!a && !b) return undefined;
     const ys = years();
     const from = a || (ys[ys.length - 1] ?? b), to = b || (ys[0] ?? a);
     return from <= to ? [from, to] : [to, from];
   }
 
-  /** 送出搜尋時才採用的關鍵字與教師姓名（打字時不搜尋） */
+  /** 送出搜尋時才採用的關鍵字（打字時不搜尋） */
   let query = '';
-  let teacherQ = '';
 
   /** 開課期間換算成學年度範圍與學期 */
   function scopeFilter(): Pick<Filter, 'years' | 'terms'> {
@@ -376,21 +410,21 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     const ys = years();
     if (scope === 'now' && latest) return { years: [academicYear(latest), academicYear(latest)], terms: [latest.slice(3, 4) as Term] };
     if (scope === 'recent' && ys.length) return { years: [Math.max(catalog.recentFrom || 0, ys[ys.length - 1]), ys[0]] };
-    if (scope === 'custom') return { years: readRange(), terms: termChecks.filter(c => c.box.checked).map(c => c.v as Term) };
+    if (scope === 'custom') return { years: readRange(), terms: applied.terms };
     return {};
   }
 
   function readFilter(): Filter {
     return {
       ...scopeFilter(),
-      college: collegeSel.value || undefined,
-      dept: deptSel.value || undefined,
-      level: levelSel.value || undefined,
-      teacher: teacherQ || undefined,
-      credits: creditSel.value || undefined,
-      lang: langSel.value || undefined,
-      days: dayChecks.filter(c => c.box.checked).map(c => c.v as Day),
-      parts: partChecks.filter(c => c.box.checked).map(c => c.v as Part),
+      college: applied.college || undefined,
+      dept: applied.dept || undefined,
+      level: applied.level || undefined,
+      teacher: applied.teacher || undefined,
+      credits: applied.credits || undefined,
+      lang: applied.lang || undefined,
+      days: applied.days,
+      parts: applied.parts,
     };
   }
 
@@ -409,17 +443,27 @@ export function mount(host: El, opts: string | MountOptions = {}) {
   /** 已套用的條件（開課期間只有「自訂」算一項） */
   function activeChips(): Chip[] {
     const out: Chip[] = [];
-    const selText = (sel: HTMLSelectElement) => sel.selectedOptions[0]?.textContent ?? sel.value;
     const f = scopeFilter();
+    const a = applied;
+    const name = (zh: string, en: string) => (lang === 'en' ? en || zh : zh);
+    const unset = (patch: Partial<Applied>) => () => { applied = { ...applied, ...patch }; restorePanel(); };
     if (scope === 'custom' && (f.years || f.terms?.length)) {
-      out.push({ label: scopeText(t), remove: () => setScope('now') });
+      out.push({ label: scopeText(t), remove: () => { setScope('now'); restorePanel(); } });
     }
-    for (const sel of [collegeSel, deptSel, levelSel, langSel, creditSel]) {
-      if (sel.value) out.push({ label: selText(sel), remove: () => { sel.value = ''; if (sel === collegeSel) renderOptions(); } });
+    if (a.college) {
+      const d = Object.values(catalog.depts).find(x => x.college === a.college);
+      out.push({ label: d ? name(d.college, d.collegeEn) : a.college, remove: unset({ college: '', dept: '' }) });
     }
-    if (teacherQ) out.push({ label: `${t.teacher}：${teacherQ}`, remove: () => { teacherIn.value = ''; teacherQ = ''; } });
-    for (const c of dayChecks) if (c.box.checked) out.push({ label: t.dayChip(t.dayNames[c.v]), remove: () => { c.box.checked = false; } });
-    for (const c of partChecks) if (c.box.checked) out.push({ label: t.partNames[c.v], remove: () => { c.box.checked = false; } });
+    if (a.dept) {
+      const d = catalog.depts[a.dept];
+      out.push({ label: d ? `${a.dept} ${name(d.zh, d.en)}` : a.dept, remove: unset({ dept: '' }) });
+    }
+    if (a.level) out.push({ label: t.levelNames[a.level] ?? a.level, remove: unset({ level: '' }) });
+    if (a.lang) out.push({ label: t.langOption(a.lang), remove: unset({ lang: '' }) });
+    if (a.credits) out.push({ label: t.creditsOption(a.credits), remove: unset({ credits: '' }) });
+    if (a.teacher) out.push({ label: `${t.teacher}：${a.teacher}`, remove: unset({ teacher: '' }) });
+    for (const d of a.days) out.push({ label: t.dayChip(t.dayNames[d]), remove: unset({ days: a.days.filter(x => x !== d) }) });
+    for (const p of a.parts) out.push({ label: t.partNames[p], remove: unset({ parts: a.parts.filter(x => x !== p) }) });
     return out;
   }
 
@@ -443,7 +487,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
   }
 
   function renderCoverage() {
-    const sel = select.value;
+    const sel = applied.syllabi;
     const sy = sel === 'none' ? t.noSyllabi : sel === 'all' ? syllabusSems().map(s => semNameById(s.id)).join(lang === 'en' ? ', ' : '、') : semNameById(sel);
     const off = catalog.offeringSems.map(academicYear);
     coverage.textContent = off.length ? t.coverage(Math.min(...off), Math.max(...off), sy) : (sel ? t.coverageSyllabiOnly(sy) : '');
@@ -570,9 +614,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     updateMore();
   }
 
-  /** 篩選面板底部按鈕上的課程數（篩選即時生效，面板裡就能看到會剩幾門） */
-  let resultCount = 0;
-  const renderApply = () => { applyBtn.textContent = t.apply(resultCount); };
+  const renderApply = () => { applyBtn.textContent = t.apply; };
 
   /** 還沒有搜尋條件時，在結果區列出幾個範例關鍵字 */
   let idle = false;
@@ -600,17 +642,16 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     if (keywords.length === 0 && activeChips().length === 0) {
       rows = []; shown = 0; more.hidden = true;
       const n = active ? catalog.courses.filter(c => c.o.some(x => matchOffering(c.k, x, f, catalog.depts))).length : catalog.courses.length;
-      const sem = semesters.find(s => s.id === select.value);
+      const sem = semesters.find(s => s.id === applied.syllabi);
       idle = true;
       renderIdleTips();
-      resultCount = n; renderApply();
       if (catalog.courses.length) setStatus(x => x.idle(label(x), n));
       else if (sem) setStatus(x => x.idle(semNameById(sem.id), sem.count));
       return;
     }
 
     // 課綱全文：只在有關鍵字時搜尋（只用篩選時，課綱只用來顯示卡片上的連結）
-    const sel = select.value;
+    const sel = applied.syllabi;
     const scope = sel === 'none' ? [] : sel === 'all' ? syllabusSems() : syllabusSems().filter(s => s.id === sel);
     const missing = scope.filter(s => !cache.has(s.id)).length;
     if (missing) {
@@ -688,7 +729,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
       : (a, b) => a.key.localeCompare(b.key));
     shown = 0; list.replaceChildren();
     const n = rows.length;
-    resultCount = n; renderApply();
+
     setStatus(x => (n ? x.found(label(x), n) : keywords.length ? x.none(label(x)) : x.noneFilter(label(x))));
     renderMore();
   }
@@ -708,6 +749,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
   function setScope(next: Scope) {
     scope = next;
     if (next !== 'custom') {
+      applied = { ...applied, from: '', to: '', terms: [] };
       fromSel.value = ''; toSel.value = '';
       for (const c of termChecks) c.box.checked = false;
     }
@@ -718,20 +760,20 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     if (open) (panel.querySelector('select, input') as HTMLElement | null)?.focus({ preventScroll: true });
     else filterBtn.focus({ preventScroll: true });
   }
+  /** 清除所有篩選條件（課綱搜尋範圍保留）並立即重新搜尋 */
   function clearFilters() {
-    for (const s of [collegeSel, deptSel, levelSel, creditSel, langSel]) s.value = '';
-    teacherIn.value = ''; teacherQ = '';
-    for (const c of [...dayChecks, ...partChecks]) c.box.checked = false;
+    applied = { ...applied, college: '', dept: '', level: '', lang: '', credits: '', teacher: '', days: [], parts: [] };
     if (scope === 'custom') setScope('now');
-    renderOptions();
+    restorePanel();
     doSearch();
   }
 
-  // 關鍵字與教師姓名只在按「搜尋」或 Enter 時才搜尋；選單與勾選項目改了就立即更新
+  // 關鍵字只在按「搜尋」或 Enter 時才搜尋；篩選面板的條件按「套用篩選」或「搜尋」才生效。
+  // 搜尋框下方的開課期間與條件標籤是一次點擊就完成的操作，會立即重新搜尋。
   form.addEventListener('submit', e => {
     e.preventDefault();
     query = input.value;
-    teacherQ = teacherIn.value.trim();
+    applyPanel();
     doSearch();
   });
   for (const b of scopeBtns) b.el.addEventListener('click', () => {
@@ -741,19 +783,18 @@ export function mount(host: El, opts: string | MountOptions = {}) {
   });
   select.addEventListener('change', () => { syllabiChosen = true; });
   collegeSel.addEventListener('change', () => renderOptions()); // 系所選單只列該學院的系所
-  for (const el of [fromSel, toSel, ...termChecks.map(c => c.box)]) el.addEventListener('change', () => { scope = 'custom'; });
-  for (const el of [select, collegeSel, deptSel, levelSel, creditSel, langSel, fromSel, toSel, ...[...termChecks, ...dayChecks, ...partChecks].map(c => c.box)]) {
-    el.addEventListener('change', () => { doSearch(); });
-  }
-  filterBtn.addEventListener('click', () => openPanel(panel.hidden));
+  filterBtn.addEventListener('click', () => {
+    if (!panel.hidden) restorePanel(); // 沒套用就收起來：放棄草稿
+    openPanel(panel.hidden);
+  });
   const applyAndClose = () => {
-    teacherQ = teacherIn.value.trim();
+    applyPanel();
     doSearch();
     openPanel(false);
   };
   applyBtn.addEventListener('click', applyAndClose);
   doneBtn.addEventListener('click', applyAndClose);
-  panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); applyAndClose(); } });
+  panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); restorePanel(); openPanel(false); } });
   helpBtn.addEventListener('click', () => {
     help.hidden = !help.hidden;
     helpBtn.setAttribute('aria-expanded', String(!help.hidden));
@@ -776,13 +817,14 @@ export function mount(host: El, opts: string | MountOptions = {}) {
       if (!list.length && !catalog.courses.length) { setStatus(x => x.noData); return; }
       if (!catalog.latest) scope = 'all';
       renderChrome();
+      applied = readPanel(); // 課綱全文的預設學期在選項載入後才確定
       return doSearch();
     })
     .catch(e => { setStatus(x => x.listFailed(errText(e))); });
   return {
     root, ready,
     /** 等同在搜尋框輸入 q 並按下搜尋（教師姓名一併採用輸入框目前的內容） */
-    search: (q: string) => { input.value = q; query = q; teacherQ = teacherIn.value.trim(); return doSearch(); },
+    search: (q: string) => { input.value = q; query = q; applyPanel(); return doSearch(); },
     setScope: (v: Scope) => { setScope(v); return doSearch(); },
     setLang,
     get lang() { return lang; },

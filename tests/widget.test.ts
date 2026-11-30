@@ -178,57 +178,80 @@ describe('新版搜尋介面', () => {
     expect(w.titles()).toEqual(['古典課程']);
   });
 
+  const tick = () => new Promise(r => setTimeout(r, 400));
+  const submit = (w: Awaited<ReturnType<typeof setup>>) => (w.$('form') as HTMLFormElement).dispatchEvent(new Event('submit', { cancelable: true }));
+
   it('打字時不搜尋，按搜尋（送出表單）才查詢', async () => {
     const w = await setup();
     const input = w.$('input[name="q"]') as HTMLInputElement;
     input.value = 'AI';
     input.dispatchEvent(new Event('input'));
-    await new Promise(r => setTimeout(r, 400));
+    await tick();
     expect(w.titles()).toEqual([]);
-    // 改篩選條件時也還是用上次送出的關鍵字（目前沒有）
-    w.sel('dept').value = 'EEE';
-    w.sel('dept').dispatchEvent(new Event('change'));
-    await vi.waitFor(() => expect(w.titles()).toEqual(['古典課程']));
-    w.sel('dept').value = '';
-    (w.$('form') as HTMLFormElement).dispatchEvent(new Event('submit', { cancelable: true }));
+    submit(w);
     await vi.waitFor(() => expect(w.titles()).toEqual(['人工智慧導論', '<img src=x onerror="window.__xss=1">']));
   });
 
-  it('教師姓名也要按搜尋或套用才生效', async () => {
+  it('篩選面板裡的選單、勾選與教師姓名都要按「套用篩選」才生效', async () => {
     const w = await setup();
-    const teacher = w.$('input[name="teacher"]') as HTMLInputElement;
-    teacher.value = '林';
-    teacher.dispatchEvent(new Event('input'));
+    (w.$('.filter-toggle') as HTMLButtonElement).click();
+    w.sel('dept').value = 'CCC';
+    w.sel('dept').dispatchEvent(new Event('change'));
     w.check('day', 'M');
     w.$('input[name="day"][value="M"]').dispatchEvent(new Event('change'));
-    await vi.waitFor(() => expect(w.titles().length).toBeGreaterThan(0));
-    expect(texts(w.$$('.chip-btn'))).toEqual(['週一×']);
+    (w.$('input[name="teacher"]') as HTMLInputElement).value = '王';
+    await tick();
+    expect(w.titles()).toEqual([]);
+    expect(w.$('.chips').hidden).toBe(true);
+    expect(w.$('button.apply').textContent).toBe('套用篩選');
     (w.$('button.apply') as HTMLButtonElement).click();
-    await vi.waitFor(() => expect(texts(w.$$('.chip-btn'))).toEqual(['教師：林×', '週一×']));
+    await vi.waitFor(() => expect(texts(w.$$('.chip-btn'))).toEqual(['CCC×', '教師：王×', '週一×']));
+    expect(w.$('.filters').hidden).toBe(true);
+    await vi.waitFor(() => expect(w.titles().sort()).toEqual(['上學期的課', '文字檔的課'])); // 都是 CCC、王老師、M3M4
   });
 
-  it('篩選面板可收合，套用的條件以標籤列出、按一下即可移除', async () => {
+  it('按「搜尋」也會一併套用面板上的條件', async () => {
+    const w = await setup();
+    w.sel('dept').value = 'EEE';
+    w.sel('dept').dispatchEvent(new Event('change'));
+    submit(w);
+    await vi.waitFor(() => expect(w.titles()).toEqual(['古典課程']));
+  });
+
+  it('不套用就關閉面板時放棄草稿', async () => {
     const w = await setup();
     const toggle = w.$('.filter-toggle') as HTMLButtonElement;
     toggle.click();
-    expect(w.$('.filters').hidden).toBe(false);
-    expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    w.sel('dept').value = 'CCC';
-    w.sel('dept').dispatchEvent(new Event('change'));
-    await vi.waitFor(() => expect(w.titles().sort()).toEqual(['上學期的課', '文字檔的課']));
-    expect(w.$('button.apply').textContent).toBe('顯示 2 門課程');
-    (w.$('button.apply') as HTMLButtonElement).click();
+    w.sel('dept').value = 'EEE';
+    w.check('day', 'M');
+    w.$('.filters').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(w.$('.filters').hidden).toBe(true);
+    expect(w.sel('dept').value).toBe('');
+    expect((w.$('input[name="day"][value="M"]') as HTMLInputElement).checked).toBe(false);
+    toggle.click();
+    w.sel('level').value = 'G';
+    toggle.click(); // 再按一次「篩選」收起來
+    expect(w.sel('level').value).toBe('');
+    await tick();
+    expect(w.titles()).toEqual([]);
+  });
+
+  it('套用的條件以標籤列出，按一下即可移除並重新搜尋', async () => {
+    const w = await setup();
+    w.sel('dept').value = 'CCC';
+    (w.$('button.apply') as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(w.titles().sort()).toEqual(['上學期的課', '文字檔的課']));
+    expect(w.$('.filter-toggle .count').textContent).toBe('1');
     (w.$$('.chip-btn')[0] as HTMLButtonElement).click();
     await vi.waitFor(() => expect(w.$('.chips').hidden).toBe(true));
     expect(w.sel('dept').value).toBe('');
     expect(w.titles()).toEqual([]);
   });
 
-  it('改學年度或學期時切到「自訂」並列為一個條件；移除後回到本學期', async () => {
+  it('套用學年度或學期時切到「自訂」並列為一個條件；移除後回到本學期', async () => {
     const w = await setup();
     w.check('term', '1');
-    w.$('input[name="term"][value="1"]').dispatchEvent(new Event('change'));
+    (w.$('button.apply') as HTMLButtonElement).click();
     await vi.waitFor(() => expect(w.titles().sort()).toEqual(['上學期的課', '人工智慧導論']));
     expect(w.$('.seg button[aria-pressed="true"]').textContent).toBe('自訂');
     expect(texts(w.$$('.chip-btn'))).toEqual(['110–114 學年度 上學期×']);
