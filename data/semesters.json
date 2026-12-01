@@ -62,12 +62,12 @@
       "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11320all_syllabus_pdf.htm",
       "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11320all_syllabus.htm"
     ],
-    "updatedAt": "2026-12-01T05:31:04.506Z",
+    "updatedAt": "2026-12-01T06:50:47.652Z",
     "count": 2898,
     "pdf": 1350,
     "textDocs": 1548,
-    "briefs": 0,
-    "briefSource": "",
+    "briefs": 2896,
+    "briefSource": "file:11320_Brief_all.xlsx",
     "noText": 6,
     "failed": 0,
     "failures": []
@@ -79,12 +79,12 @@
       "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11310all_syllabus_pdf.htm",
       "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11310all_syllabus.htm"
     ],
-    "updatedAt": "2026-12-01T05:17:36.070Z",
+    "updatedAt": "2026-12-01T06:50:35.799Z",
     "count": 3034,
     "pdf": 1415,
     "textDocs": 1619,
-    "briefs": 0,
-    "briefSource": "",
+    "briefs": 3030,
+    "briefSource": "file:11310_all_TAG_BRFINTRO.xlsx",
     "noText": 7,
     "failed": 0,
     "failures": []
