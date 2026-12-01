@@ -71,19 +71,19 @@ async function setup(attrs: Record<string, string> = {}, scope: 'now' | 'all' = 
 const texts = (els: Iterable<Element>) => [...els].map(e => e.textContent);
 
 describe('嵌入小工具', () => {
-  it('以 Shadow DOM 掛載；課綱全文預設最新學期；註明資料涵蓋期間', async () => {
+  it('以 Shadow DOM 掛載；課綱全文預設跟著開課期間；註明資料涵蓋期間', async () => {
     const w = await setup();
     expect(w.root).toBeInstanceOf(ShadowRoot);
-    expect(texts(w.sel('syllabi').options)).toEqual(['114 學年度第 2 學期（2 門）', '114 學年度第 1 學期（1 門）', '所有有課綱的學期', '不搜尋課綱內容']);
-    expect(w.sel('syllabi').value).toBe('11420');
-    expect(w.$('.coverage').textContent).toBe('歷年開課資料：110 學年度（課務組提供）。課綱全文：114 學年度第 2 學期。');
+    expect(texts(w.sel('syllabi').options)).toEqual(['跟著開課期間', '114 學年度第 2 學期（2 門）', '114 學年度第 1 學期（1 門）', '所有有課綱的學期', '不搜尋課綱內容']);
+    expect(w.sel('syllabi').value).toBe('period');
+    expect(w.$('.coverage').textContent).toBe('歷年開課資料：110 學年度（課務組提供）。課綱全文：114 學年度第 2 學期、114 學年度第 1 學期。');
     expect(w.$('.status').textContent).toBe('110–114 學年度：共 6 門課程。輸入關鍵字，或用篩選列出課程。');
   });
 
   it('搜尋課綱全文：結果卡片有課名、科號、PDF 連結、命中標籤與 <mark>', async () => {
     const w = await setup();
     await w.search('AI');
-    expect(w.$('.status').textContent).toBe('110–114 學年度：共 2 門課程符合');
+    expect(w.$('.status').textContent).toBe('110–114 學年度：共 3 門課程符合');
     const first = w.$$('article')[0];
     expect(first.querySelector('h3')!.textContent).toBe('人工智慧導論');
     expect(first.querySelector('.meta')!.textContent).toContain('11420AAA 100100');
@@ -178,6 +178,20 @@ describe('新版搜尋介面', () => {
     expect(w.titles()).toEqual(['古典課程']);
   });
 
+  it('課綱全文預設跟著開課期間：本學期只搜最新學期，全部年度搜所有學期；自己選了學期就固定', async () => {
+    const w = await setup({}, 'now');
+    await w.search('AI');
+    expect(w.titles()).toEqual(['人工智慧導論', '<img src=x onerror="window.__xss=1">']);
+    expect(w.$('.coverage').textContent).toContain('課綱全文：114 學年度第 2 學期。');
+    await w.setScope('all');
+    expect(w.titles()).toEqual(['人工智慧導論', '<img src=x onerror="window.__xss=1">', '上學期的課']);
+    expect(w.$('.coverage').textContent).toContain('課綱全文：114 學年度第 2 學期、114 學年度第 1 學期。');
+    w.sel('syllabi').value = '11420';
+    w.sel('syllabi').dispatchEvent(new Event('change'));
+    await w.search('AI');
+    expect(w.titles()).toEqual(['人工智慧導論', '<img src=x onerror="window.__xss=1">']);
+  });
+
   const tick = () => new Promise(r => setTimeout(r, 400));
   const submit = (w: Awaited<ReturnType<typeof setup>>) => (w.$('form') as HTMLFormElement).dispatchEvent(new Event('submit', { cancelable: true }));
 
@@ -189,7 +203,7 @@ describe('新版搜尋介面', () => {
     await tick();
     expect(w.titles()).toEqual([]);
     submit(w);
-    await vi.waitFor(() => expect(w.titles()).toEqual(['人工智慧導論', '<img src=x onerror="window.__xss=1">']));
+    await vi.waitFor(() => expect(w.titles()).toEqual(['人工智慧導論', '<img src=x onerror="window.__xss=1">', '上學期的課']));
   });
 
   it('篩選面板裡的選單、勾選與教師姓名都要按「套用篩選」才生效', async () => {
@@ -384,7 +398,7 @@ describe('進階篩選', () => {
     await w.search('AI');
     (w.$('button.clear') as HTMLButtonElement).click();
     await w.search('AI');
-    expect(w.$('.status').textContent).toBe('110–114 學年度：共 2 門課程符合');
+    expect(w.$('.status').textContent).toBe('110–114 學年度：共 3 門課程符合');
     expect(w.$('.filter-toggle .count').hidden).toBe(true);
     expect(w.$('.chips').hidden).toBe(true);
   });
@@ -403,9 +417,9 @@ describe('中英雙語', () => {
     expect(toggle.textContent).toBe('中文');
     expect(w.$('label').textContent).toBe('Keywords');
     expect(w.$('button.btn').textContent).toBe('Search');
-    expect(texts(w.sel('syllabi').options)).toEqual(['Spring 2026 (2 courses)', 'Fall 2025 (1 course)', 'All semesters with syllabi', 'Do not search syllabi']);
-    expect(w.$('.coverage').textContent).toBe('Course history: academic years 2021–22 (from the Curriculum Division). Syllabus text: Spring 2026.');
-    expect(w.$('.status').textContent).toBe('2021–2026: 2 courses match');
+    expect(texts(w.sel('syllabi').options)).toEqual(['Same as course period', 'Spring 2026 (2 courses)', 'Fall 2025 (1 course)', 'All semesters with syllabi', 'Do not search syllabi']);
+    expect(w.$('.coverage').textContent).toBe('Course history: academic years 2021–22 (from the Curriculum Division). Syllabus text: Spring 2026, Fall 2025.');
+    expect(w.$('.status').textContent).toBe('2021–2026: 3 courses match');
     const [first, second] = w.$$('article');
     expect(first.querySelector('h3')!.textContent).toBe('Introduction to Artificial Intelligence');
     expect(first.querySelector('.alt-name')!.textContent).toBe('人工智慧導論');
@@ -430,7 +444,7 @@ describe('中英雙語', () => {
     await w.search('AI');
     w.setLang('en');
     w.setLang('zh');
-    expect(w.$('.status').textContent).toBe('110–114 學年度：共 2 門課程符合');
+    expect(w.$('.status').textContent).toBe('110–114 學年度：共 3 門課程符合');
     expect(w.$$('article')[0].querySelector('h3')!.textContent).toBe('人工智慧導論');
     expect(w.$$('article')[0].querySelector('.alt-name')).toBeNull();
   });

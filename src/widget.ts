@@ -338,12 +338,13 @@ export function mount(host: El, opts: string | MountOptions = {}) {
 
   const distinct = (i: number) => [...new Set(catalog.courses.flatMap(c => c.o.map(x => x[i])))].filter(Boolean);
 
-  /** 使用者還沒自己選過時，課綱全文預設搜尋最新學期 */
+  /** 使用者還沒自己選過時，課綱全文預設跟著「開課期間」：本學期只搜最新學期，近 3 年／全部年度／自訂搜那些學期 */
   let syllabiChosen = false;
   function renderOptions() {
     const sy = syllabusSems();
-    if (!syllabiChosen && sy.length) select.value = sy[0].id;
+    if (!syllabiChosen && sy.length) select.value = 'period';
     fillSelect(select, [
+      ...(sy.length ? [['period', t.periodSyllabi] as [string, string]] : []),
       ...sy.map(s => [s.id, t.semesterOption(semNameById(s.id), s.count)] as [string, string]),
       ...(sy.length > 1 ? [['all', t.allSyllabi] as [string, string]] : []),
       ['none', t.noSyllabi],
@@ -494,9 +495,27 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     })()] : []));
   }
 
+  /** 課綱全文要搜尋的學期（新到舊） */
+  function syllabusScope(): SemesterInfo[] {
+    const sel = applied.syllabi;
+    if (sel === 'none') return [];
+    if (sel === 'all') return syllabusSems();
+    if (sel !== 'period') return syllabusSems().filter(s => s.id === sel);
+    const { years: ys, terms } = scopeFilter();
+    return syllabusSems().filter(s => (!ys || (academicYear(s.id) >= ys[0] && academicYear(s.id) <= ys[1]))
+      && (!terms?.length || terms.includes(s.id.slice(3, 4) as Term)));
+  }
+
+  /** 學期清單的簡短說明：3 個以內逐一列出，多的話寫「最舊–最新（共 n 個學期）」 */
+  function semListText(list: SemesterInfo[]): string {
+    if (list.length === 0) return t.noSyllabiInPeriod;
+    if (list.length <= 3) return list.map(s => semNameById(s.id)).join(lang === 'en' ? ', ' : '、');
+    return t.semRange(semNameById(list[list.length - 1].id), semNameById(list[0].id), list.length);
+  }
+
   function renderCoverage() {
     const sel = applied.syllabi;
-    const sy = sel === 'none' ? t.noSyllabi : sel === 'all' ? syllabusSems().map(s => semNameById(s.id)).join(lang === 'en' ? ', ' : '、') : semNameById(sel);
+    const sy = sel === 'none' ? t.noSyllabi : semListText(syllabusScope());
     const off = catalog.offeringSems.map(academicYear);
     coverage.textContent = off.length ? t.coverage(Math.min(...off), Math.max(...off), sy) : (sel ? t.coverageSyllabiOnly(sy) : '');
   }
@@ -652,7 +671,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     if (keywords.length === 0 && activeChips().length === 0) {
       rows = []; shown = 0; more.hidden = true;
       const n = active ? catalog.courses.filter(c => c.o.some(x => matchOffering(c.k, x, f, catalog.depts))).length : catalog.courses.length;
-      const sem = semesters.find(s => s.id === applied.syllabi);
+      const sem = syllabusScope()[0];
       idle = true;
       renderIdleTips();
       if (catalog.courses.length) setStatus(x => x.idle(label(x), n));
@@ -661,8 +680,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     }
 
     // 課綱全文：只在有關鍵字時搜尋（只用篩選時，課綱只用來顯示卡片上的連結）
-    const sel = applied.syllabi;
-    const scope = sel === 'none' ? [] : sel === 'all' ? syllabusSems() : syllabusSems().filter(s => s.id === sel);
+    const scope = syllabusScope();
     const missing = scope.filter(s => !cache.has(s.id)).length;
     if (missing) {
       if (scope.length === 1) setStatus(x => x.loadingSemester(semNameById(scope[0].id)));
@@ -670,13 +688,14 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     }
     let indexes: Indexed[][];
     try {
-      let done = scope.length - missing;
+      let done = scope.length - missing, failed = false;
       indexes = await Promise.all(scope.map(s => {
         const had = cache.has(s.id);
         return loadSemester(s).then(x => {
-          if (!had && scope.length > 1 && mine === run) { done++; setStatus(y => y.loadingRange(done, scope.length)); }
+          // 其中一個學期已失敗時不再更新進度，以免蓋掉錯誤訊息
+          if (!had && scope.length > 1 && mine === run && !failed) { done++; setStatus(y => y.loadingRange(done, scope.length)); }
           return x;
-        });
+        }, e => { failed = true; throw e; });
       }));
     } catch (e) {
       if (mine === run) setStatus(x => x.semesterFailed(errText(e)));
