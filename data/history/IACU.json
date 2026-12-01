@@ -1,5 +1,5 @@
 {"dept":"IACU","courses":{
-"IACU5001|亞裔美國文學專題":[{"sem":"11210","code":"11210IACU500100","teacher":"中央吳慧娟","time":"","credits":"","pdfUrl":"","text":false}],
+"IACU5001|亞裔美國文學專題":[{"sem":"11210","code":"11210IACU500100","teacher":"中央吳慧娟","time":"R5R6R7","credits":"3","pdfUrl":"","text":true}],
 "IACU5001|亞際文化研究導論":[{"sem":"11510","code":"11510IACU500100","teacher":"中央林建廷","time":"M6M7M8","credits":"","pdfUrl":"","text":true},{"sem":"11410","code":"11410IACU500100","teacher":"中央林建廷","time":"R6R7R8","credits":"","pdfUrl":"","text":true}],
 "IACU5001|女性主義專題":[{"sem":"11010","code":"11010IACU500100","teacher":"中央丁乃非","time":"R2R3R4","credits":"3","pdfUrl":"","text":true}],
 "IACU5001|後殖民飲食研究":[{"sem":"11420","code":"11420IACU500100","teacher":"NYCU邱德亮","time":"F5F6F7","credits":"","pdfUrl":"","text":true}],

@@ -1,6 +1,6 @@
 {"dept":"CHSS","courses":{
 "CHSS2001|經典學思行":[{"sem":"11120","code":"11120CHSS200100","teacher":"李卓穎","time":"M7M8M9","credits":"3","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11120CHSS200100.pdf","text":false}],
-"CHSS2002|探索與連結":[{"sem":"11210","code":"11210CHSS200200","teacher":"李卓穎","time":"","credits":"2","pdfUrl":"","text":false}],
-"CHSS2003|人文、社會與AI(一)":[{"sem":"11210","code":"11210CHSS200300","teacher":"李卓穎","time":"","credits":"1","pdfUrl":"","text":false}],
+"CHSS2002|探索與連結":[{"sem":"11210","code":"11210CHSS200200","teacher":"李卓穎","time":"M7M8","credits":"2","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11210CHSS200200.pdf","text":false}],
+"CHSS2003|人文、社會與AI(一)":[{"sem":"11210","code":"11210CHSS200300","teacher":"李卓穎","time":"M3M4","credits":"1","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11210CHSS200300.pdf","text":false}],
 "CHSS2005|深度閱讀及與生成式AI協作創作":[{"sem":"11320","code":"11320CHSS200500","teacher":"李卓穎","time":"","credits":"3","pdfUrl":"","text":false}]
 }}
