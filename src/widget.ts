@@ -509,15 +509,25 @@ export function mount(host: El, opts: string | MountOptions = {}) {
   /** 學期清單的簡短說明：3 個以內逐一列出，多的話寫「最舊–最新（共 n 個學期）」 */
   function semListText(list: SemesterInfo[]): string {
     if (list.length === 0) return t.noSyllabiInPeriod;
-    if (list.length <= 3) return list.map(s => semNameById(s.id)).join(lang === 'en' ? ', ' : '、');
-    return t.semRange(semNameById(list[list.length - 1].id), semNameById(list[0].id), list.length);
+    if (list.length <= 3) return list.map(s => t.semShort(s.id)).join(lang === 'en' ? ', ' : '、');
+    return t.semRange(t.semShort(list[list.length - 1].id), t.semShort(list[0].id), list.length);
   }
 
+  /** 資料涵蓋說明：一句講資料範圍（含缺課綱的學期），一句講這次關鍵字比對哪些學期的課綱 */
   function renderCoverage() {
     const sel = applied.syllabi;
-    const sy = sel === 'none' ? t.noSyllabi : semListText(syllabusScope());
-    const off = catalog.offeringSems.map(academicYear);
-    coverage.textContent = off.length ? t.coverage(Math.min(...off), Math.max(...off), sy) : (sel ? t.coverageSyllabiOnly(sy) : '');
+    const sySems = syllabusSems();
+    const scope = syllabusScope();
+    const all = [...new Set([...catalog.offeringSems, ...sySems.map(s => s.id)])].sort();
+    const has = new Set(sySems.map(s => s.id));
+    const noSyl = all.filter(id => !has.has(id));
+    const summer = noSyl.some(id => id[3] === '3');
+    const missing = noSyl.filter(id => id[3] !== '3').map(id => t.semShort(id)).join(lang === 'en' ? ', ' : '、');
+    const range = all.length ? t.coverage(t.semShort(all[0]), t.semShort(all[all.length - 1]), t.coverageGaps(summer, missing)) : '';
+    const which = sel === 'none' || !sySems.length ? t.syllabusScopeNone
+      : scope.length === sySems.length && scope.length > 1 ? t.syllabusScopeAll
+      : t.syllabusScope(semListText(scope));
+    coverage.textContent = [range, which].filter(Boolean).join(lang === 'en' ? ' ' : '');
   }
 
   function renderChrome() {
@@ -670,12 +680,13 @@ export function mount(host: El, opts: string | MountOptions = {}) {
 
     if (keywords.length === 0 && activeChips().length === 0) {
       rows = []; shown = 0; more.hidden = true;
-      const n = active ? catalog.courses.filter(c => c.o.some(x => matchOffering(c.k, x, f, catalog.depts))).length : catalog.courses.length;
+      const hit = active ? catalog.courses.map(c => c.o.filter(x => matchOffering(c.k, x, f, catalog.depts)).length).filter(Boolean) : catalog.courses.map(c => c.o.length);
+      const n = hit.length, m = hit.reduce((a, b) => a + b, 0);
       const sem = syllabusScope()[0];
       idle = true;
       renderIdleTips();
-      if (catalog.courses.length) setStatus(x => x.idle(label(x), n));
-      else if (sem) setStatus(x => x.idle(semNameById(sem.id), sem.count));
+      if (catalog.courses.length) setStatus(x => x.idle(label(x), n, m));
+      else if (sem) setStatus(x => x.idle(semNameById(sem.id), sem.count, sem.count));
       return;
     }
 
