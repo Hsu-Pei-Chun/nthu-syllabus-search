@@ -128,14 +128,17 @@
   {
     "id": "11010",
     "label": "110 學年度第 1 學期",
-    "sources": [],
-    "updatedAt": "2026-12-01T03:20:31.178Z",
-    "count": 2922,
-    "pdf": 0,
-    "textDocs": 0,
+    "sources": [
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11010all_syllabus_pdf.htm",
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11010all_syllabus.htm"
+    ],
+    "updatedAt": "2026-12-01T03:38:00.270Z",
+    "count": 2926,
+    "pdf": 1277,
+    "textDocs": 1649,
     "briefs": 2922,
     "briefSource": "file:110brief_sdg_tag.xlsx",
-    "noText": 0,
+    "noText": 42,
     "failed": 0,
     "failures": []
   }
