@@ -1,5 +1,5 @@
 {"dept":"AMEV","courses":{
-"AMEV5001|產學實務專題一":[{"sem":"11210","code":"11210AMEV500100","teacher":"指導教授","time":"","credits":"2","pdfUrl":"","text":false},{"sem":"11110","code":"11110AMEV500100","teacher":"指導教授","time":"","credits":"2","pdfUrl":"","text":false}],
+"AMEV5001|產學實務專題一":[{"sem":"11210","code":"11210AMEV500100","teacher":"指導教授","time":"","credits":"2","pdfUrl":"","text":false},{"sem":"11110","code":"11110AMEV500100","teacher":"指導教授","time":"","credits":"2","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11110AMEV500100.pdf","text":false}],
 "AMEV5001|產學實務專題二":[{"sem":"11220","code":"11220AMEV500100","teacher":"指導教授","time":"","credits":"2","pdfUrl":"","text":false},{"sem":"11120","code":"11120AMEV500100","teacher":"指導教授","time":"","credits":"2","pdfUrl":"","text":false}],
 "AMEV6000|論文研究":[{"sem":"11410","code":"11410AMEV600000","teacher":"指導教授","time":"","credits":"","pdfUrl":"","text":true},{"sem":"11320","code":"11320AMEV600000","teacher":"指導教授","time":"","credits":"0","pdfUrl":"","text":false},{"sem":"11310","code":"11310AMEV600000","teacher":"指導教授","time":"","credits":"0","pdfUrl":"","text":false},{"sem":"11220","code":"11220AMEV600000","teacher":"指導教授","time":"","credits":"0","pdfUrl":"","text":false},{"sem":"11210","code":"11210AMEV600000","teacher":"指導教授","time":"","credits":"0","pdfUrl":"","text":false}]
 }}
