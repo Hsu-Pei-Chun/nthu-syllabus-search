@@ -76,8 +76,8 @@ describe('嵌入小工具', () => {
     expect(w.root).toBeInstanceOf(ShadowRoot);
     expect(texts(w.sel('syllabi').options)).toEqual(['跟著開課期間', '114 學年度第 2 學期（2 門）', '114 學年度第 1 學期（1 門）', '所有有課綱的學期', '不搜尋課綱內容']);
     expect(w.sel('syllabi').value).toBe('period');
-    expect(w.$('.coverage').textContent).toBe('歷年開課資料：110 學年度（課務組提供）。課綱全文：114 學年度第 2 學期、114 學年度第 1 學期。');
-    expect(w.$('.status').textContent).toBe('110–114 學年度：共 6 門課程。輸入關鍵字，或用篩選列出課程。');
+    expect(w.$('.coverage').textContent).toBe('資料範圍：110上–114下，含開課紀錄、課綱、簡述與 TAG（110上、110下尚無課綱）。關鍵字比對所有學期的課綱。');
+    expect(w.$('.status').textContent).toBe('110–114 學年度：共 6 門課、8 個開課班次。輸入關鍵字，或用篩選列出課程。');
   });
 
   it('搜尋課綱全文：結果卡片有課名、科號、PDF 連結、命中標籤與 <mark>', async () => {
@@ -164,7 +164,7 @@ describe('新版搜尋介面', () => {
   it('預設只看本學期，還沒輸入條件時列出範例關鍵字', async () => {
     const w = await setup({}, 'now');
     expect(w.$('.seg button[aria-pressed="true"]').textContent).toBe('本學期 114下');
-    expect(w.$('.status').textContent).toBe('114 學年度第 2 學期：共 4 門課程。輸入關鍵字，或用篩選列出課程。');
+    expect(w.$('.status').textContent).toBe('114 學年度第 2 學期：共 4 門課、4 個開課班次。輸入關鍵字，或用篩選列出課程。');
     expect(w.$('.filters').hidden).toBe(true);
     const tips = w.$$('.tip');
     expect(texts(tips)).toEqual(['機器學習', '永續', '人工智慧', '通識']);
@@ -182,10 +182,10 @@ describe('新版搜尋介面', () => {
     const w = await setup({}, 'now');
     await w.search('AI');
     expect(w.titles()).toEqual(['人工智慧導論', '<img src=x onerror="window.__xss=1">']);
-    expect(w.$('.coverage').textContent).toContain('課綱全文：114 學年度第 2 學期。');
+    expect(w.$('.coverage').textContent).toContain('資料範圍：110上–114下，含開課紀錄、課綱、簡述與 TAG（110上、110下尚無課綱）。關鍵字比對的課綱：114下。');
     await w.setScope('all');
     expect(w.titles()).toEqual(['人工智慧導論', '<img src=x onerror="window.__xss=1">', '上學期的課']);
-    expect(w.$('.coverage').textContent).toContain('課綱全文：114 學年度第 2 學期、114 學年度第 1 學期。');
+    expect(w.$('.coverage').textContent).toContain('關鍵字比對所有學期的課綱。');
     w.sel('syllabi').value = '11420';
     w.sel('syllabi').dispatchEvent(new Event('change'));
     await w.search('AI');
@@ -418,7 +418,7 @@ describe('中英雙語', () => {
     expect(w.$('label').textContent).toBe('Keywords');
     expect(w.$('button.btn').textContent).toBe('Search');
     expect(texts(w.sel('syllabi').options)).toEqual(['Same as course period', 'Spring 2026 (2 courses)', 'Fall 2025 (1 course)', 'All semesters with syllabi', 'Do not search syllabi']);
-    expect(w.$('.coverage').textContent).toBe('Course history: academic years 2021–22 (from the Curriculum Division). Syllabus text: Spring 2026, Fall 2025.');
+    expect(w.$('.coverage').textContent).toBe('Data: Fall 2021 – Spring 2026, including course history, syllabi, descriptions and tags (no syllabi yet for Fall 2021, Spring 2022). Keywords match syllabi from all semesters.');
     expect(w.$('.status').textContent).toBe('2021–2026: 3 courses match');
     const [first, second] = w.$$('article');
     expect(first.querySelector('h3')!.textContent).toBe('Introduction to Artificial Intelligence');
@@ -453,7 +453,7 @@ describe('中英雙語', () => {
     (await setup()).setLang('en');
     const w = await setup();
     expect(w.lang).toBe('en');
-    expect(w.$('.status').textContent).toBe('2021–2026: 6 courses. Enter keywords or use filters.');
+    expect(w.$('.status').textContent).toBe('2021–2026: 6 courses, 8 class offerings. Enter keywords or use filters.');
   });
 
   it('CMS 可用 data-lang 指定預設語言，但使用者的選擇優先', async () => {
