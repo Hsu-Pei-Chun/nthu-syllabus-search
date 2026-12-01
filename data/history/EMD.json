@@ -18,8 +18,8 @@
 "EMD 8002|數據經營管理":[{"sem":"11010","code":"11010EMD 800200","teacher":"林世昌","time":"TaTbTc","credits":"3","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11010EMD%20800200.pdf","text":false}],
 "EMD 8005|策略與決策":[{"sem":"11010","code":"11010EMD 800500","teacher":"EMD雙聯專班","time":"MaMbMc","credits":"3","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11010EMD%20800500.pdf","text":false}],
 "EMD 8006|國際行銷":[{"sem":"11010","code":"11010EMD 800600","teacher":"EMD雙聯專班","time":"SaSbSc","credits":"3","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11010EMD%20800600.pdf","text":false}],
-"EMD 8007|公司法與公司治理":[{"sem":"11020","code":"11020EMD 800700","teacher":"蔡昌憲,邱婉茜","time":"","credits":"3","pdfUrl":"","text":false}],
-"EMD 8008|知識與組織行為管理":[{"sem":"11020","code":"11020EMD 800800","teacher":"林福仁,劉玉雯","time":"","credits":"3","pdfUrl":"","text":false}],
-"EMD 8009|策略性人力資源管理":[{"sem":"11020","code":"11020EMD 800900","teacher":"EMD雙聯專班","time":"","credits":"3","pdfUrl":"","text":false}],
-"EMD 8010|大數據分析":[{"sem":"11020","code":"11020EMD 801000","teacher":"EMD雙聯專班","time":"","credits":"3","pdfUrl":"","text":false}]
+"EMD 8007|公司法與公司治理":[{"sem":"11020","code":"11020EMD 800700","teacher":"蔡昌憲,邱婉茜","time":"SaSbSc","credits":"3","pdfUrl":"","text":true}],
+"EMD 8008|知識與組織行為管理":[{"sem":"11020","code":"11020EMD 800800","teacher":"林福仁,劉玉雯","time":"MaMbMc","credits":"3","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11020EMD%20800800.pdf","text":false}],
+"EMD 8009|策略性人力資源管理":[{"sem":"11020","code":"11020EMD 800900","teacher":"EMD雙聯專班","time":"S2S3S4","credits":"3","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11020EMD%20800900.pdf","text":false}],
+"EMD 8010|大數據分析":[{"sem":"11020","code":"11020EMD 801000","teacher":"EMD雙聯專班","time":"S5S6S7","credits":"3","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11020EMD%20801000.pdf","text":false}]
 }}

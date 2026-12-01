@@ -1,4 +1,4 @@
 {"dept":"IPIM","courses":{
-"IPIM6000|論文":[{"sem":"11020","code":"11020IPIM600000","teacher":"指導教授","time":"","credits":"2","pdfUrl":"","text":false},{"sem":"11010","code":"11010IPIM600000","teacher":"指導教授","time":"","credits":"2","pdfUrl":"","text":true}],
+"IPIM6000|論文":[{"sem":"11020","code":"11020IPIM600000","teacher":"指導教授","time":"","credits":"2","pdfUrl":"","text":true},{"sem":"11010","code":"11010IPIM600000","teacher":"指導教授","time":"","credits":"2","pdfUrl":"","text":true}],
 "IPIM6000|論文研究":[{"sem":"11110","code":"11110IPIM600000","teacher":"指導教授","time":"","credits":"0","pdfUrl":"","text":false}]
 }}

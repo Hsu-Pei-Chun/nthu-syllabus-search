@@ -1,6 +1,7 @@
 {"dept":"STAU","courses":{
 "STAU5001|":[{"sem":"11120","code":"11120STAU500100","teacher":"NYCU黃信誠","time":"","credits":"","pdfUrl":"","text":false},{"sem":"11110","code":"11110STAU500100","teacher":"NYCU陳志榮","time":"","credits":"","pdfUrl":"","text":false}],
 "STAU5001|高等倖存分析":[{"sem":"11010","code":"11010STAU500100","teacher":"交大王維菁","time":"R2R3R4","credits":"3","pdfUrl":"","text":true}],
+"STAU5001|高等機率論":[{"sem":"11020","code":"11020STAU500100","teacher":"交大陳志榮","time":"W5W6W7","credits":"3","pdfUrl":"","text":true}],
 "STAU5002|":[{"sem":"11120","code":"11120STAU500200","teacher":"NYCU洪慧念","time":"","credits":"","pdfUrl":"","text":false},{"sem":"11110","code":"11110STAU500200","teacher":"NYCU李育杰","time":"","credits":"","pdfUrl":"","text":false}],
 "STAU5003|":[{"sem":"11120","code":"11120STAU500300","teacher":"NYCU李育杰","time":"","credits":"","pdfUrl":"","text":false}],
 "STAU7001|高等倖存分析":[{"sem":"11410","code":"11410STAU700100","teacher":"NYCU王維菁","time":"R2R3R4","credits":"","pdfUrl":"","text":true}]
