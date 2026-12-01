@@ -143,6 +143,29 @@ describe('匯入簡述／TAG', () => {
     expect((await list())[0]).toMatchObject({ count: 2, textDocs: 1, briefs: 1, briefSource: URL_X });
   });
 
+  it('一個 Excel 含兩個學期（110–112 學年度的檔案）：分別存成各學期的簡述檔；零星的其他學期科號略過', async () => {
+    const file = path.join(dataDir, '110brief.xlsx');
+    const rows = [
+      ...Array.from({ length: 12 }, (_, i) => [`11010AAA ${100100 + i}`, '上', '', '3', '王', '中', '甲', '']),
+      ...Array.from({ length: 10 }, (_, i) => [`11020AAA ${200100 + i}`, '下', '', '3', '王', '中', '乙', '']),
+      ['10910ZZZ 100100', '舊', '', '3', '王', '中', '丙', ''],
+    ];
+    await writeFile(file, xlsx(rows));
+    const r = await importAny({ url: file, dataDir });
+    expect(r.kind === 'briefs' && r.result.semesters).toEqual(['11020', '11010']);
+    expect(r.kind === 'briefs' && r.result.count).toBe(22);
+    expect((await list()).map(s => [s.id, s.briefs])).toEqual([['11020', 10], ['11010', 12]]);
+  });
+
+  it('111 學年度的欄名（課程簡述、C_TAG_SEARCH）與 110 學年度 VLOOKUP 查無資料的 #N/A 都能處理', () => {
+    const b = parseBriefRows([
+      ['科號', '課名', '英文課名', '教師', '課程簡述', 'C_TAG_SEARCH', '授課語言'],
+      ['11110AAA 100100', '課', '', '王', '簡述內容', 'ecology\t conservation', '英'],
+      ['11110AAA 100200', '課', '', '王', '', '#N/A', ''],
+    ]);
+    expect(b.map(x => [x.tags, x.desc, x.lang])).toEqual([['ecology conservation', '簡述內容', '英'], ['', '', '']]);
+  });
+
   it('本機檔案不是 Excel 時報錯', async () => {
     const file = path.join(dataDir, 'x.htm');
     await writeFile(file, '<html></html>');

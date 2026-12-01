@@ -54,5 +54,141 @@
     "noText": 2,
     "failed": 0,
     "failures": []
+  },
+  {
+    "id": "11320",
+    "label": "113 學年度第 2 學期",
+    "sources": [
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11320all_syllabus_pdf.htm",
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11320all_syllabus.htm"
+    ],
+    "updatedAt": "2026-12-01T06:50:47.652Z",
+    "count": 2898,
+    "pdf": 1350,
+    "textDocs": 1548,
+    "briefs": 2896,
+    "briefSource": "file:11320_Brief_all.xlsx",
+    "noText": 6,
+    "failed": 0,
+    "failures": []
+  },
+  {
+    "id": "11310",
+    "label": "113 學年度第 1 學期",
+    "sources": [
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11310all_syllabus_pdf.htm",
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11310all_syllabus.htm"
+    ],
+    "updatedAt": "2026-12-01T06:50:35.799Z",
+    "count": 3034,
+    "pdf": 1415,
+    "textDocs": 1619,
+    "briefs": 3030,
+    "briefSource": "file:11310_all_TAG_BRFINTRO.xlsx",
+    "noText": 7,
+    "failed": 0,
+    "failures": []
+  },
+  {
+    "id": "11220",
+    "label": "112 學年度第 2 學期",
+    "sources": [
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11220all_syllabus_pdf.htm",
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11220all_syllabus.htm"
+    ],
+    "updatedAt": "2026-12-01T05:02:41.822Z",
+    "count": 2953,
+    "pdf": 1365,
+    "textDocs": 1580,
+    "briefs": 2951,
+    "briefSource": "file:112all_SDG_TAG_BRIEF_INTRO.xlsx",
+    "noText": 18,
+    "failed": 0,
+    "failures": []
+  },
+  {
+    "id": "11210",
+    "label": "112 學年度第 1 學期",
+    "sources": [
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11210all_syllabus_pdf.htm",
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11210all_syllabus.htm"
+    ],
+    "updatedAt": "2026-12-01T04:44:08.222Z",
+    "count": 3010,
+    "pdf": 1349,
+    "textDocs": 1661,
+    "briefs": 3009,
+    "briefSource": "file:112all_SDG_TAG_BRIEF_INTRO.xlsx",
+    "noText": 23,
+    "failed": 0,
+    "failures": []
+  },
+  {
+    "id": "11120",
+    "label": "111 學年度第 2 學期",
+    "sources": [
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11120all_syllabus_pdf.htm",
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11120all_syllabus.htm"
+    ],
+    "updatedAt": "2026-12-01T04:26:58.786Z",
+    "count": 2929,
+    "pdf": 1330,
+    "textDocs": 1599,
+    "briefs": 2929,
+    "briefSource": "file:111_ALL_brief_sdg_tag.xlsx",
+    "noText": 30,
+    "failed": 0,
+    "failures": []
+  },
+  {
+    "id": "11110",
+    "label": "111 學年度第 1 學期",
+    "sources": [
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11110all_syllabus_pdf.htm",
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11110all_syllabus.htm"
+    ],
+    "updatedAt": "2026-12-01T04:10:23.279Z",
+    "count": 3217,
+    "pdf": 1262,
+    "textDocs": 1701,
+    "briefs": 3214,
+    "briefSource": "file:111_ALL_brief_sdg_tag.xlsx",
+    "noText": 38,
+    "failed": 0,
+    "failures": []
+  },
+  {
+    "id": "11020",
+    "label": "110 學年度第 2 學期",
+    "sources": [
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11020all_syllabus_pdf.htm",
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11020all_syllabus.htm"
+    ],
+    "updatedAt": "2026-12-01T03:54:01.521Z",
+    "count": 2858,
+    "pdf": 1237,
+    "textDocs": 1616,
+    "briefs": 2855,
+    "briefSource": "file:110brief_sdg_tag.xlsx",
+    "noText": 36,
+    "failed": 0,
+    "failures": []
+  },
+  {
+    "id": "11010",
+    "label": "110 學年度第 1 學期",
+    "sources": [
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11010all_syllabus_pdf.htm",
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11010all_syllabus.htm"
+    ],
+    "updatedAt": "2026-12-01T03:38:00.270Z",
+    "count": 2926,
+    "pdf": 1277,
+    "textDocs": 1649,
+    "briefs": 2922,
+    "briefSource": "file:110brief_sdg_tag.xlsx",
+    "noText": 42,
+    "failed": 0,
+    "failures": []
   }
 ]

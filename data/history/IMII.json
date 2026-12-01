@@ -1,5 +1,5 @@
 {"dept":"IMII","courses":{
-"IMII5001|產學實務專題一":[{"sem":"11010","code":"11010IMII500100","teacher":"指導教授","time":"","credits":"2","pdfUrl":"","text":false}],
-"IMII5001|產學實務專題二":[{"sem":"11020","code":"11020IMII500100","teacher":"蔡宏營","time":"","credits":"2","pdfUrl":"","text":false}],
-"IMII6000|論文研究":[{"sem":"11210","code":"11210IMII600000","teacher":"指導教授","time":"","credits":"0","pdfUrl":"","text":false},{"sem":"11120","code":"11120IMII600000","teacher":"指導教授","time":"","credits":"0","pdfUrl":"","text":false},{"sem":"11110","code":"11110IMII600000","teacher":"指導教授","time":"","credits":"0","pdfUrl":"","text":false}]
+"IMII5001|產學實務專題一":[{"sem":"11010","code":"11010IMII500100","teacher":"指導教授","time":"","credits":"2","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11010IMII500100.pdf","text":false}],
+"IMII5001|產學實務專題二":[{"sem":"11020","code":"11020IMII500100","teacher":"蔡宏營","time":"","credits":"2","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11020IMII500100.pdf","text":false}],
+"IMII6000|論文研究":[{"sem":"11210","code":"11210IMII600000","teacher":"指導教授","time":"","credits":"0","pdfUrl":"","text":true},{"sem":"11120","code":"11120IMII600000","teacher":"指導教授","time":"","credits":"0","pdfUrl":"","text":true},{"sem":"11110","code":"11110IMII600000","teacher":"指導教授","time":"","credits":"0","pdfUrl":"","text":true}]
 }}

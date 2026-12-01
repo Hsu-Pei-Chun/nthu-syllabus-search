@@ -1,9 +1,9 @@
 {"dept":"VM","courses":{
 "VM  1001|大航海時代與基隆：歷史與考古的對話":[{"sem":"11120","code":"11120VM  100100","teacher":"通識教育中心","time":"","credits":"0.7","pdfUrl":"","text":false}],
-"VM  1001|空間動力：從動態中探索健康快樂":[{"sem":"11220","code":"11220VM  100100","teacher":"國際學士班","time":"","credits":"0.3","pdfUrl":"","text":false}],
+"VM  1001|空間動力：從動態中探索健康快樂":[{"sem":"11220","code":"11220VM  100100","teacher":"國際學士班","time":"","credits":"0.3","pdfUrl":"","text":true}],
 "VM  4001|國際氣候政策體系":[{"sem":"11420","code":"11420VM  400100","teacher":"永續學院","time":"","credits":"0.5","pdfUrl":"","text":false}],
 "VM  4001|智齡科技創新創業":[{"sem":"11410","code":"11410VM  400100","teacher":"電資院學士班","time":"","credits":"0.5","pdfUrl":"","text":false}],
 "VM  4002|健康福祉產業見習":[{"sem":"11410","code":"11410VM  400200","teacher":"運科系","time":"","credits":"0.5","pdfUrl":"","text":false}],
 "VM  4002|國際氣候政策--主要議題與政策工具":[{"sem":"11420","code":"11420VM  400200","teacher":"永續學院","time":"","credits":"0.5","pdfUrl":"","text":false}],
-"VM  5001|ESG永續發展策略":[{"sem":"11320","code":"11320VM  500100","teacher":"永續學院","time":"","credits":"0.5","pdfUrl":"","text":false}]
+"VM  5001|ESG永續發展策略":[{"sem":"11320","code":"11320VM  500100","teacher":"永續學院","time":"W5W6W7","credits":"0.5","pdfUrl":"","text":true}]
 }}

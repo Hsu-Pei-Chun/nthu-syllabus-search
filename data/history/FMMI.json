@@ -1,6 +1,6 @@
 {"dept":"FMMI","courses":{
-"FMMI5001|產學實務專題一":[{"sem":"11210","code":"11210FMMI500100","teacher":"指導教授","time":"","credits":"2","pdfUrl":"","text":false}],
-"FMMI5001|產學實務專題二":[{"sem":"11220","code":"11220FMMI500100","teacher":"指導教授","time":"","credits":"2","pdfUrl":"","text":false}],
+"FMMI5001|產學實務專題一":[{"sem":"11210","code":"11210FMMI500100","teacher":"指導教授","time":"","credits":"2","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11210FMMI500100.pdf","text":false}],
+"FMMI5001|產學實務專題二":[{"sem":"11220","code":"11220FMMI500100","teacher":"指導教授","time":"","credits":"2","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11220FMMI500100.pdf","text":false}],
 "FMMI5030|產學實習":[{"sem":"11230","code":"11230FMMI503000","teacher":"侯建良","time":"","credits":"2","pdfUrl":"","text":false}],
-"FMMI6000|論文研究":[{"sem":"11510","code":"11510FMMI600000","teacher":"指導教授","time":"","credits":"","pdfUrl":"","text":true},{"sem":"11420","code":"11420FMMI600000","teacher":"指導教授","time":"","credits":"0","pdfUrl":"","text":true},{"sem":"11410","code":"11410FMMI600000","teacher":"指導教授","time":"","credits":"0","pdfUrl":"","text":true},{"sem":"11320","code":"11320FMMI600000","teacher":"指導教授","time":"","credits":"0","pdfUrl":"","text":false},{"sem":"11310","code":"11310FMMI600000","teacher":"指導教授","time":"","credits":"0","pdfUrl":"","text":false}]
+"FMMI6000|論文研究":[{"sem":"11510","code":"11510FMMI600000","teacher":"指導教授","time":"","credits":"","pdfUrl":"","text":true},{"sem":"11420","code":"11420FMMI600000","teacher":"指導教授","time":"","credits":"0","pdfUrl":"","text":true},{"sem":"11410","code":"11410FMMI600000","teacher":"指導教授","time":"","credits":"0","pdfUrl":"","text":true},{"sem":"11320","code":"11320FMMI600000","teacher":"指導教授","time":"","credits":"0","pdfUrl":"","text":true},{"sem":"11310","code":"11310FMMI600000","teacher":"指導教授","time":"","credits":"0","pdfUrl":"","text":true}]
 }}
