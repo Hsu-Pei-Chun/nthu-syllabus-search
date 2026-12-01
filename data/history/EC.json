@@ -1,5 +1,5 @@
 {"dept":"EC","courses":{
-"EC  5490|人工智慧運算架構與系統":[{"sem":"11220","code":"11220EC  549000","teacher":"林偉棻","time":"","credits":"3","pdfUrl":"","text":false}],
+"EC  5490|人工智慧運算架構與系統":[{"sem":"11220","code":"11220EC  549000","teacher":"林偉棻","time":"M5M6M7","credits":"3","pdfUrl":"","text":true}],
 "EC  5491|人工智慧運算架構與系統一":[{"sem":"11510","code":"11510EC  549100","teacher":"林偉棻","time":"M5M6","credits":"","pdfUrl":"","text":true},{"sem":"11420","code":"11420EC  549100","teacher":"林偉棻","time":"M5M6","credits":"2","pdfUrl":"","text":true},{"sem":"11410","code":"11410EC  549100","teacher":"林偉棻","time":"M5M6","credits":"2","pdfUrl":"","text":true},{"sem":"11320","code":"11320EC  549100","teacher":"林偉棻","time":"","credits":"2","pdfUrl":"","text":false},{"sem":"11310","code":"11310EC  549100","teacher":"林偉棻","time":"","credits":"2","pdfUrl":"","text":false}],
 "EC  5492|人工智慧運算架構與系統二":[{"sem":"11410","code":"11410EC  549200","teacher":"林偉棻","time":"M7M8","credits":"2","pdfUrl":"","text":true},{"sem":"11320","code":"11320EC  549200","teacher":"林偉棻","time":"","credits":"2","pdfUrl":"","text":false}]
 }}
