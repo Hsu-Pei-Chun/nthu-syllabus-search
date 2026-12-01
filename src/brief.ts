@@ -10,14 +10,15 @@ const COLUMNS: Record<keyof Brief, RegExp> = {
   name: /^(中文)?課名$/,
   nameEn: /^英文課名$/,
   teacher: /^教師$/,
-  lang: /^語言$/,
-  tags: /^(TAG|關鍵字)$/i,
+  lang: /^(授課)?語言$/, // 11420 起是「語言」，110 學年度是「授課語言」
+  tags: /^(TAG|關鍵字|C_TAG_SEARCH)$/i, // 111 學年度的檔案用資料庫欄名 C_TAG_SEARCH
   desc: /^(課程)?簡述$/,
 };
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 
 export function cleanBriefText(s: string): string {
+  if (/^#(N\/A|REF!|VALUE!|NAME\?)$/.test(s.trim())) return ''; // Excel 公式（VLOOKUP）查無資料的錯誤值
   return s
     .replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (m, e: string) => {
       if (e[0] === '#') return String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : Number(e.slice(1)));

@@ -210,14 +210,41 @@ async function load(url: string, fetchImpl: typeof fetch): Promise<{ bytes: Uint
   return { bytes: new Uint8Array(await res.arrayBuffer()), contentType: res.headers.get('content-type') ?? '', finalUrl: res.url || url, source: url };
 }
 
-export type BriefResult = { info: SemesterInfo; count: number; matched: number; unchanged: boolean };
+export type BriefResult = { info: SemesterInfo; count: number; matched: number; unchanged: boolean; semesters: string[] };
 
+/** 一個 Excel 可能含多個學期（例：110 學年度上、下學期合在一個檔），依科號前 5 碼分別存成各學期的簡述檔。
+ *  數量不到最多那個學期一成的學期視為零星異常科號，略過。 */
 export async function importBriefs(bytes: Uint8Array, source: string, opts: Pick<Options, 'dataDir' | 'now' | 'log'>): Promise<BriefResult> {
   const log = opts.log ?? (() => {});
+  const all = parseBriefRows(readFirstSheet(bytes)).sort((a, b) => a.code.localeCompare(b.code));
+  if (all.length === 0) throw new Error('Excel 裡沒有任何課程');
+  const groups = new Map<string, Brief[]>();
+  for (const b of all) {
+    const id = b.code.slice(0, 5);
+    if (/^\d{5}$/.test(id)) groups.set(id, [...(groups.get(id) ?? []), b]);
+  }
+  const largest = Math.max(0, ...[...groups.values()].map(g => g.length));
+  if (largest === 0) semesterOf([]); // 丟出「無法判斷學期」
+  const ids = [...groups.keys()].filter(id => groups.get(id)!.length >= largest * 0.1).sort((a, b) => b.localeCompare(a));
+  const skipped = [...groups.keys()].filter(id => !ids.includes(id));
+  if (skipped.length) log(`略過零星科號：${skipped.map(id => `${id}（${groups.get(id)!.length} 門）`).join('、')}`);
+  if (ids.length > 1) log(`這個 Excel 含 ${ids.length} 個學期：${ids.map(semesterLabel).join('、')}`);
+
+  const results: Omit<BriefResult, 'semesters'>[] = [];
+  for (const id of ids) results.push(await importSemesterBriefs(id, groups.get(id)!, source, opts));
+  const main = results[ids.indexOf(semesterOf(all.map(b => b.code)))] ?? results[0];
+  return {
+    info: main.info,
+    count: results.reduce((n, r) => n + r.count, 0),
+    matched: results.reduce((n, r) => n + r.matched, 0),
+    unchanged: results.every(r => r.unchanged),
+    semesters: ids,
+  };
+}
+
+async function importSemesterBriefs(id: string, briefs: Brief[], source: string, opts: Pick<Options, 'dataDir' | 'now' | 'log'>): Promise<Omit<BriefResult, 'semesters'>> {
+  const log = opts.log ?? (() => {});
   const now = opts.now ?? (() => new Date());
-  const briefs = parseBriefRows(readFirstSheet(bytes)).sort((a, b) => a.code.localeCompare(b.code));
-  if (briefs.length === 0) throw new Error('Excel 裡沒有任何課程');
-  const id = semesterOf(briefs.map(b => b.code));
   const file = briefFile(opts.dataDir, id);
   const prev = await readJson<BriefFile | null>(file, null);
   const sem = await readSemester(semesterFile(opts.dataDir, id));
