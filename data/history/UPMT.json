@@ -1,10 +1,10 @@
 {"dept":"UPMT","courses":{
 "UPMT2002|商業簡報與溝通":[{"sem":"11110","code":"11110UPMT200200","teacher":"洪嘉駿","time":"R7R8R9","credits":"3","pdfUrl":"","text":true}],
 "UPMT3001|管理與科技專題":[{"sem":"11110","code":"11110UPMT300100","teacher":"洪嘉駿","time":"RbRc","credits":"2","pdfUrl":"","text":true},{"sem":"11010","code":"11010UPMT300100","teacher":"張東隆","time":"RbRc","credits":"2","pdfUrl":"","text":true}],
-"UPMT3003|組織行為":[{"sem":"11120","code":"11120UPMT300300","teacher":"林舒予","time":"","credits":"3","pdfUrl":"","text":false}],
+"UPMT3003|組織行為":[{"sem":"11120","code":"11120UPMT300300","teacher":"林舒予","time":"T5T6T7","credits":"3","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11120UPMT300300.pdf","text":false}],
 "UPMT3004|資訊管理導論":[{"sem":"11110","code":"11110UPMT300400","teacher":"廖秀玉","time":"R2R3R4","credits":"3","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11110UPMT300400.pdf","text":false},{"sem":"11010","code":"11010UPMT300400","teacher":"廖秀玉","time":"R2R3R4","credits":"3","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11010UPMT300400.pdf","text":false}],
-"UPMT3005|人力資源管理":[{"sem":"11120","code":"11120UPMT300500","teacher":"洪華薇","time":"","credits":"3","pdfUrl":"","text":false}],
-"UPMT3006|數位經濟新創事業導論":[{"sem":"11120","code":"11120UPMT300600","teacher":"郭展榮","time":"","credits":"3","pdfUrl":"","text":false}],
-"UPMT3007|領導者精神:理論與哈佛管理個案研討":[{"sem":"11120","code":"11120UPMT300700","teacher":"劉宛淯","time":"","credits":"3","pdfUrl":"","text":false}],
-"UPMT4003|企業架構流程與管理":[{"sem":"11120","code":"11120UPMT400300","teacher":"洪建儒","time":"","credits":"2","pdfUrl":"","text":false},{"sem":"11020","code":"11020UPMT400300","teacher":"洪建儒","time":"MaMbMc","credits":"2","pdfUrl":"","text":true}]
+"UPMT3005|人力資源管理":[{"sem":"11120","code":"11120UPMT300500","teacher":"洪華薇","time":"W5W6W7","credits":"3","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11120UPMT300500.pdf","text":false}],
+"UPMT3006|數位經濟新創事業導論":[{"sem":"11120","code":"11120UPMT300600","teacher":"郭展榮","time":"M5M6M7","credits":"3","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11120UPMT300600.pdf","text":false}],
+"UPMT3007|領導者精神:理論與哈佛管理個案研討":[{"sem":"11120","code":"11120UPMT300700","teacher":"劉宛淯","time":"MnM5M6","credits":"3","pdfUrl":"","text":true}],
+"UPMT4003|企業架構流程與管理":[{"sem":"11120","code":"11120UPMT400300","teacher":"洪建儒","time":"F5F6","credits":"2","pdfUrl":"","text":true},{"sem":"11020","code":"11020UPMT400300","teacher":"洪建儒","time":"MaMbMc","credits":"2","pdfUrl":"","text":true}]
 }}

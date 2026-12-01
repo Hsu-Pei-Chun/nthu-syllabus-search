@@ -86,14 +86,17 @@
   {
     "id": "11120",
     "label": "111 學年度第 2 學期",
-    "sources": [],
-    "updatedAt": "2026-12-01T03:20:31.762Z",
+    "sources": [
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11120all_syllabus_pdf.htm",
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11120all_syllabus.htm"
+    ],
+    "updatedAt": "2026-12-01T04:26:58.786Z",
     "count": 2929,
-    "pdf": 0,
-    "textDocs": 0,
+    "pdf": 1330,
+    "textDocs": 1599,
     "briefs": 2929,
     "briefSource": "file:111_ALL_brief_sdg_tag.xlsx",
-    "noText": 0,
+    "noText": 30,
     "failed": 0,
     "failures": []
   },
