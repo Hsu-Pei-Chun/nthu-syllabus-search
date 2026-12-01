@@ -56,6 +56,23 @@
     "failures": []
   },
   {
+    "id": "11320",
+    "label": "113 學年度第 2 學期",
+    "sources": [
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11320all_syllabus_pdf.htm",
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11320all_syllabus.htm"
+    ],
+    "updatedAt": "2026-12-01T05:31:04.506Z",
+    "count": 2898,
+    "pdf": 1350,
+    "textDocs": 1548,
+    "briefs": 0,
+    "briefSource": "",
+    "noText": 6,
+    "failed": 0,
+    "failures": []
+  },
+  {
     "id": "11310",
     "label": "113 學年度第 1 學期",
     "sources": [
