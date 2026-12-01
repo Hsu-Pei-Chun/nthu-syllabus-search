@@ -1,0 +1,18 @@
+# 暫時性：找 113 學年度課綱總表的網址。合併前刪除。
+name: 探測 113 課綱網址（暫時）
+on:
+  push:
+    branches: [claude/project-thread-lifepe]
+    paths: [.github/workflows/probe-113.yml]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          B=https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645
+          for s in 11310 11320 11330; do
+            for f in "${s}all_syllabus.htm" "${s}all_syllabus_pdf.htm" "${s}all_syllabus_PDF.htm" "${s}_all_syllabus.htm" "${s}_all_syllabus_pdf.htm" "${s}_all_syllabus_txt.htm" "${s}all_syllabus_txt.htm" "${s}_desc_tag.xlsx" "${s}_brief.xlsx" "${s}all_brief.xlsx"; do
+              echo "$(curl -s -o /dev/null -m 60 -w '%{http_code} %{size_download}' "$B/$f") $f"
+            done
+          done
+          curl -s -m 60 https://curricul.site.nthu.edu.tw/p/412-1208-16645.php | grep -o 'img/4645/[^"]*' | sort -u | head -80 || true
