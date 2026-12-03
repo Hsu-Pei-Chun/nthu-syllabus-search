@@ -1,6 +1,6 @@
 {"dept":"JPIA","courses":{
-"JPIA7001|方法論":[{"sem":"11510","code":"11510JPIA700100","teacher":"邱誌勇","time":"R5R6R7","credits":"","pdfUrl":"","text":true}],
-"JPIA7010|沉浸式美學專題研究":[{"sem":"11510","code":"11510JPIA701000","teacher":"陶亞倫","time":"W5W6W7","credits":"","pdfUrl":"","text":true}],
-"JPIA7011|主修":[{"sem":"11510","code":"11510JPIA701100","teacher":"授課教師","time":"S5","credits":"","pdfUrl":"","text":true}],
-"JPIA7012|當代音樂科技史專題":[{"sem":"11510","code":"11510JPIA701200","teacher":"周久渝","time":"TnT5T6","credits":"","pdfUrl":"","text":true}]
+"JPIA7001|方法論":[{"sem":"11510","code":"11510JPIA700100","teacher":"邱誌勇","time":"R5R6R7","credits":"3","pdfUrl":"","text":true}],
+"JPIA7010|沉浸式美學專題研究":[{"sem":"11510","code":"11510JPIA701000","teacher":"陶亞倫","time":"W5W6W7","credits":"3","pdfUrl":"","text":true}],
+"JPIA7011|主修":[{"sem":"11510","code":"11510JPIA701100","teacher":"授課教師","time":"S5","credits":"1","pdfUrl":"","text":true}],
+"JPIA7012|當代音樂科技史專題":[{"sem":"11510","code":"11510JPIA701200","teacher":"周久渝","time":"TnT5T6","credits":"3","pdfUrl":"","text":true}]
 }}

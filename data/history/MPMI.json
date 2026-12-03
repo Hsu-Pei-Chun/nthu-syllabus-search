@@ -7,11 +7,11 @@
 "MPMI5242|統合分析與證據整合：原理與應用":[{"sem":"11420","code":"11420MPMI524201","teacher":"施銘杰","time":"F5F6F7","credits":"3","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11420MPMI524201.pdf","text":false}],
 "MPMI5341|基礎醫學概論":[{"sem":"11510","code":"11510MPMI534100","teacher":"莊永仁","time":"F6F7F8","credits":"3","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11510MPMI534100.pdf","text":false},{"sem":"11410","code":"11410MPMI534100","teacher":"莊永仁,陳子福,施銘杰","time":"W2W3W4","credits":"3","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11410MPMI534100.pdf","text":false}],
 "MPMI5412|健康互聯網理論與實務":[{"sem":"11420","code":"11420MPMI541200","teacher":"劉德明","time":"W2W3W4","credits":"3","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11420MPMI541200.pdf","text":false}],
-"MPMI5431|運算思維與程式設計":[{"sem":"11510","code":"11510MPMI543100","teacher":"林敬恒","time":"M5M6M7","credits":"","pdfUrl":"","text":true}],
+"MPMI5431|運算思維與程式設計":[{"sem":"11510","code":"11510MPMI543100","teacher":"林敬恒","time":"M5M6M7","credits":"3","pdfUrl":"","text":true}],
 "MPMI5441|程式設計":[{"sem":"11410","code":"11410MPMI544100","teacher":"郭柏志","time":"F2F3F4","credits":"3","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11410MPMI544100.pdf","text":false}],
 "MPMI5911|醫學資訊專題討論":[{"sem":"11510","code":"11510MPMI591100","teacher":"劉德明","time":"W5W6","credits":"1","pdfUrl":"","text":true},{"sem":"11410","code":"11410MPMI591100","teacher":"劉德明","time":"T5T6","credits":"1","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11410MPMI591100.pdf","text":false}],
 "MPMI5912|醫學資訊專題討論":[{"sem":"11420","code":"11420MPMI591200","teacher":"趙恒勝","time":"T5T6","credits":"1","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11420MPMI591200.pdf","text":false}],
-"MPMI6002|論文研究":[{"sem":"11510","code":"11510MPMI600200","teacher":"指導教授","time":"","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11510MPMI600200.pdf","text":false}],
-"MPMI6441|生物分子模擬導論與實作":[{"sem":"11510","code":"11510MPMI644100","teacher":"竹村和浩","time":"R7R8","credits":"","pdfUrl":"","text":true}],
-"MPMI6521|醫療資訊產業實習":[{"sem":"11510","code":"11510MPMI652100","teacher":"劉德明","time":"W7","credits":"","pdfUrl":"","text":true}]
+"MPMI6002|論文研究":[{"sem":"11510","code":"11510MPMI600200","teacher":"指導教授","time":"","credits":"0","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11510MPMI600200.pdf","text":false}],
+"MPMI6441|生物分子模擬導論與實作":[{"sem":"11510","code":"11510MPMI644100","teacher":"竹村和浩","time":"R7R8","credits":"2","pdfUrl":"","text":true}],
+"MPMI6521|醫療資訊產業實習":[{"sem":"11510","code":"11510MPMI652100","teacher":"劉德明","time":"W7","credits":"1","pdfUrl":"","text":true}]
 }}
