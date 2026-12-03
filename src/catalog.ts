@@ -165,6 +165,13 @@ export function buildCatalog(semesters: SemesterDocs[], data: OfferingData = { o
       if (known) for (const x of c.o) if (!x[i]) x[i] = known;
     }
   }
+  // 各學期明細的學分也一併補上（與上面彙整的規則一致，否則明細會出現空白學分）
+  for (const byKey of history.values()) {
+    for (const [k, list] of byKey) {
+      const known = summaries.get(k)?.o.find(x => x[3])?.[3];
+      if (known) for (const x of list) if (!x.credits) x.credits = known;
+    }
+  }
   const courses = [...summaries.values()].sort((a, b) => a.k.localeCompare(b.k));
   return {
     courses: {
