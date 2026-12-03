@@ -320,7 +320,7 @@ describe('歷年開課紀錄', () => {
     expect(fetchMock.mock.calls.filter(c => String(c[0]).includes('history/')).length).toBe(before + 1);
     expect([...box.querySelectorAll('tbody tr')].map(tr => texts(tr.querySelectorAll('td')))).toEqual([
       ['114 學年度第 2 學期', 'AAA 100100', '王老師', 'M3M4', '3', 'PDF'],
-      ['114 學年度第 1 學期', 'AAA 100100', '陳老師', 'T3T4', '', 'PDF'],
+      ['114 學年度第 1 學期', 'AAA 100100', '陳老師', 'T3T4', '3', 'PDF'],
       ['110 學年度第 1 學期', 'AAA 100100', '王老師', '', '3', '—'],
     ]);
     expect(box.querySelector('.hint')!.textContent).toContain('不代表未來一定會開設');

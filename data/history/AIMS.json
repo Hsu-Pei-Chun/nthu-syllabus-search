@@ -1,15 +1,15 @@
 {"dept":"AIMS","courses":{
-"AIMS5001|人工智慧程式基礎訓練":[{"sem":"11410","code":"11410AIMS500100","teacher":"周志遠","time":"U1","credits":"","pdfUrl":"","text":true}],
-"AIMS5002|統計分析軟體基礎訓練":[{"sem":"11410","code":"11410AIMS500200","teacher":"吳建瑋","time":"U2","credits":"","pdfUrl":"","text":true}],
-"AIMS5003|大數據決策分析一":[{"sem":"11410","code":"11410AIMS500300","teacher":"張國浩","time":"S4","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11410AIMS500300.pdf","text":false}],
-"AIMS5004|大數據決策分析二":[{"sem":"11410","code":"11410AIMS500400","teacher":"林東盈","time":"S5","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11410AIMS500400.pdf","text":false}],
-"AIMS5005|智慧製造與營運管理一":[{"sem":"11410","code":"11410AIMS500500","teacher":"陳建良","time":"S6","credits":"","pdfUrl":"","text":true}],
-"AIMS5006|智慧製造與營運管理二":[{"sem":"11410","code":"11410AIMS500600","teacher":"陳建良","time":"S7","credits":"","pdfUrl":"","text":true}],
-"AIMS5007|深度學習概論一":[{"sem":"11410","code":"11410AIMS500700","teacher":"陳煥宗","time":"S8","credits":"","pdfUrl":"","text":true}],
-"AIMS5008|工業統計與資料科學一":[{"sem":"11410","code":"11410AIMS500800","teacher":"姚遠","time":"U3","credits":"","pdfUrl":"","text":true}],
-"AIMS5009|人工智慧與大數據技術概論一":[{"sem":"11410","code":"11410AIMS500900","teacher":"周志遠","time":"U4","credits":"","pdfUrl":"","text":true}],
-"AIMS5010|人工智慧與大數據技術概論二":[{"sem":"11410","code":"11410AIMS501000","teacher":"丁川康","time":"U5","credits":"","pdfUrl":"","text":true}],
-"AIMS5011|人工智慧與大數據技術概論三":[{"sem":"11410","code":"11410AIMS501100","teacher":"蘇豐文 Von-Wun Soo","time":"U6","credits":"","pdfUrl":"","text":true}],
-"AIMS5012|智慧型製造系統一":[{"sem":"11410","code":"11410AIMS501200","teacher":"王宏鍇","time":"U7","credits":"","pdfUrl":"","text":true}],
-"AIMS5013|人本AI設計一":[{"sem":"11410","code":"11410AIMS501300","teacher":"曾元琦","time":"U8","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11410AIMS501300.pdf","text":false}]
+"AIMS5001|人工智慧程式基礎訓練":[{"sem":"11410","code":"11410AIMS500100","teacher":"周志遠","time":"U1","credits":"1","pdfUrl":"","text":true}],
+"AIMS5002|統計分析軟體基礎訓練":[{"sem":"11410","code":"11410AIMS500200","teacher":"吳建瑋","time":"U2","credits":"1","pdfUrl":"","text":true}],
+"AIMS5003|大數據決策分析一":[{"sem":"11410","code":"11410AIMS500300","teacher":"張國浩","time":"S4","credits":"1","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11410AIMS500300.pdf","text":false}],
+"AIMS5004|大數據決策分析二":[{"sem":"11410","code":"11410AIMS500400","teacher":"林東盈","time":"S5","credits":"1","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11410AIMS500400.pdf","text":false}],
+"AIMS5005|智慧製造與營運管理一":[{"sem":"11410","code":"11410AIMS500500","teacher":"陳建良","time":"S6","credits":"1","pdfUrl":"","text":true}],
+"AIMS5006|智慧製造與營運管理二":[{"sem":"11410","code":"11410AIMS500600","teacher":"陳建良","time":"S7","credits":"1","pdfUrl":"","text":true}],
+"AIMS5007|深度學習概論一":[{"sem":"11410","code":"11410AIMS500700","teacher":"陳煥宗","time":"S8","credits":"1","pdfUrl":"","text":true}],
+"AIMS5008|工業統計與資料科學一":[{"sem":"11410","code":"11410AIMS500800","teacher":"姚遠","time":"U3","credits":"1","pdfUrl":"","text":true}],
+"AIMS5009|人工智慧與大數據技術概論一":[{"sem":"11410","code":"11410AIMS500900","teacher":"周志遠","time":"U4","credits":"1","pdfUrl":"","text":true}],
+"AIMS5010|人工智慧與大數據技術概論二":[{"sem":"11410","code":"11410AIMS501000","teacher":"丁川康","time":"U5","credits":"1","pdfUrl":"","text":true}],
+"AIMS5011|人工智慧與大數據技術概論三":[{"sem":"11410","code":"11410AIMS501100","teacher":"蘇豐文 Von-Wun Soo","time":"U6","credits":"1","pdfUrl":"","text":true}],
+"AIMS5012|智慧型製造系統一":[{"sem":"11410","code":"11410AIMS501200","teacher":"王宏鍇","time":"U7","credits":"1","pdfUrl":"","text":true}],
+"AIMS5013|人本AI設計一":[{"sem":"11410","code":"11410AIMS501300","teacher":"曾元琦","time":"U8","credits":"1","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11410AIMS501300.pdf","text":false}]
 }}

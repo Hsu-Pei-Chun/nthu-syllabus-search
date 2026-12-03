@@ -1,7 +1,7 @@
 {"dept":"ISDC","courses":{
-"ISDC5000|書報討論一":[{"sem":"11510","code":"11510ISDC500000","teacher":"曾琬鈴","time":"W6","credits":"","pdfUrl":"","text":true}],
-"ISDC5001|永續發展與政策":[{"sem":"11510","code":"11510ISDC500100","teacher":"鄭國泰","time":"F5F6F7","credits":"","pdfUrl":"","text":true}],
-"ISDC5003|氣候變遷風險與情境分析":[{"sem":"11510","code":"11510ISDC500300","teacher":"曾琬鈴","time":"F2F3F4","credits":"","pdfUrl":"","text":true}],
-"ISDC5005|永續性評估與生命週期思維":[{"sem":"11510","code":"11510ISDC500500","teacher":"李恩","time":"W2W3W4","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11510ISDC500500.pdf","text":false}],
-"ISDC5006|導向性實踐：設計驅動永續":[{"sem":"11510","code":"11510ISDC500600","teacher":"林凱元","time":"S1S2S3S4S5S6","credits":"","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11510ISDC500600.pdf","text":false}]
+"ISDC5000|書報討論一":[{"sem":"11510","code":"11510ISDC500000","teacher":"曾琬鈴","time":"W6","credits":"1","pdfUrl":"","text":true}],
+"ISDC5001|永續發展與政策":[{"sem":"11510","code":"11510ISDC500100","teacher":"鄭國泰","time":"F5F6F7","credits":"3","pdfUrl":"","text":true}],
+"ISDC5003|氣候變遷風險與情境分析":[{"sem":"11510","code":"11510ISDC500300","teacher":"曾琬鈴","time":"F2F3F4","credits":"3","pdfUrl":"","text":true}],
+"ISDC5005|永續性評估與生命週期思維":[{"sem":"11510","code":"11510ISDC500500","teacher":"李恩","time":"W2W3W4","credits":"3","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11510ISDC500500.pdf","text":false}],
+"ISDC5006|導向性實踐：設計驅動永續":[{"sem":"11510","code":"11510ISDC500600","teacher":"林凱元","time":"S1S2S3S4S5S6","credits":"3","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11510ISDC500600.pdf","text":false}]
 }}

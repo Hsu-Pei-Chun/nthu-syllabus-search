@@ -78,11 +78,11 @@ describe('跨學期彙整', () => {
     expect(semsOf(courses.courses[0])).toEqual(['11510', '11420']);
   });
 
-  it('各系所一個歷年明細檔，每次開課一筆（新到舊）', () => {
+  it('各系所一個歷年明細檔，每次開課一筆（新到舊）；缺學分時同樣以其他學期補上', () => {
     expect(history.map(h => h.dept)).toEqual(['CS', 'EE']);
     expect(history[0].courses['CS  1355|程式設計']).toEqual([
-      { sem: '11510', code: '11510CS  135501', teacher: '甲', time: 'M3M4', credits: '', pdfUrl: 'https://p/1.pdf', text: false },
-      { sem: '11510', code: '11510CS  135502', teacher: '乙', time: 'M3M4', credits: '', pdfUrl: '', text: true },
+      { sem: '11510', code: '11510CS  135501', teacher: '甲', time: 'M3M4', credits: '3', pdfUrl: 'https://p/1.pdf', text: false },
+      { sem: '11510', code: '11510CS  135502', teacher: '乙', time: 'M3M4', credits: '3', pdfUrl: '', text: true },
       { sem: '11420', code: '11420CS  135500', teacher: '甲,丁', time: 'T5T6', credits: '3', pdfUrl: '', text: false },
     ]);
   });
