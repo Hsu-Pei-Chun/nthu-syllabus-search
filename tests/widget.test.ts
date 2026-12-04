@@ -167,9 +167,9 @@ describe('新版搜尋介面', () => {
     expect(w.$('.status').textContent).toBe('114 學年度第 2 學期：共 4 門課、4 個開課班次。輸入關鍵字，或用篩選列出課程。');
     expect(w.$('.filters').hidden).toBe(true);
     const tips = w.$$('.tip');
-    expect(texts(tips)).toEqual(['機器學習', '永續', '人工智慧', '通識']);
-    tips[0].click();
-    await vi.waitFor(() => expect(w.titles()).toEqual(['人工智慧導論']));
+    expect(texts(tips)).toEqual(['生成式AI', '永續發展', '半導體']);
+    tips[1].click();
+    await vi.waitFor(() => expect(w.titles()).toEqual(['文字檔的課']));
     expect(w.$('.status').textContent).toBe('114 學年度第 2 學期：共 1 門課程符合');
     // 本學期沒開的歷年課程不會列出
     await w.search('古典');
