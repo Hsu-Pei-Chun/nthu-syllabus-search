@@ -659,8 +659,9 @@ export function mount(host: El, opts: string | MountOptions = {}) {
   let idle = false;
   function renderIdleTips() {
     if (!idle) return;
-    const tips = h('li', { class: 'tips' }, h('span', {}, t.tryLabel), ...t.tryWords.map(w => {
-      const b = h('button', { type: 'button', class: 'tip' }, w);
+    const tips = h('li', { class: 'tips' }, h('span', {}, t.tryLabel), ...t.tryWords.map(word => {
+      const [label, w] = typeof word === 'string' ? [word, word] : word;
+      const b = h('button', { type: 'button', class: 'tip' }, label);
       b.addEventListener('click', () => { input.value = w; query = w; doSearch(); });
       return b;
     }));
