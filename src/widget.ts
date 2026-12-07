@@ -600,7 +600,8 @@ export function mount(host: El, opts: string | MountOptions = {}) {
   function searchableOf(c: CourseSummary) {
     let s = searchable.get(c.k);
     if (!s) {
-      const text = [nameOfKey(c.k), c.nameEn, codeText(courseNoOfKey(c.k)), courseNoOfKey(c.k), ...new Set(c.o.map(x => x[2]))].join('\n');
+      // 教師不放這裡：教師是每次開課各自的，要在符合開課期間等條件的那幾次開課裡比對（見 doSearch）
+      const text = [nameOfKey(c.k), c.nameEn, codeText(courseNoOfKey(c.k)), courseNoOfKey(c.k)].join('\n');
       s = { text, compact: compactText(text) };
       searchable.set(c.k, s);
     }
@@ -701,14 +702,15 @@ export function mount(host: El, opts: string | MountOptions = {}) {
           if (!cur || res.total > cur.total || (res.total === cur.total && s.id > cur.sem)) row.doc = { ...res, sem: s.id };
         }
       });
-      // 2) 課名、英文課名、課號、教師
+      // 2) 課名、英文課名、課號（整門課共用），以及教師（只看符合條件的那幾次開課，
+      //    例如選「本學期」時只比對本學期的授課教師，不會因為以前教過這門課的老師而列出）
       const needles = keywords.map(compactText);
+      const hit = (text: string, compact: string) => needles.some(n => compact.includes(n)) && keywords.some(k => findHits(text, k, 0).count > 0);
       for (const c of catalog.courses) {
+        const offers = c.o.filter(x => pass(c.k, x));
+        if (offers.length === 0) continue;
         const s = searchableOf(c);
-        if (!needles.some(n => s.compact.includes(n))) continue;
-        if (!keywords.some(k => findHits(s.text, k, 0).count > 0)) continue;
-        if (!c.o.some(x => pass(c.k, x))) continue;
-        rowOf(c).nameHit = true;
+        if (hit(s.text, s.compact) || offers.some(x => hit(x[2], compactText(x[2])))) rowOf(c).nameHit = true;
       }
     } else {
       for (const c of catalog.courses) if (c.o.some(x => pass(c.k, x))) rowOf(c);
