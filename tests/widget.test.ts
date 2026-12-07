@@ -199,6 +199,22 @@ describe('新版搜尋介面', () => {
     expect(w.titles()).toEqual(['人工智慧導論', '<img src=x onerror="window.__xss=1">']);
   });
 
+  it('用教師姓名搜尋只比對開課期間內的授課教師：本學期換人教就不列出', async () => {
+    // 人工智慧導論：114下 王老師、114上 陳老師、110上 王老師
+    const w = await setup({}, 'now');
+    await w.search('陳老師');
+    expect(w.titles()).toEqual([]);
+    await w.search('王老師');
+    expect(w.titles()).toContain('人工智慧導論');
+    await w.setScope('all');
+    await w.search('陳老師');
+    expect(w.titles()).toEqual(['人工智慧導論']);
+    // 課名不受影響：不論誰教，課名符合就列出
+    await w.setScope('now');
+    await w.search('人工智慧導論');
+    expect(w.titles()).toEqual(['人工智慧導論']);
+  });
+
   const tick = () => new Promise(r => setTimeout(r, 400));
   const submit = (w: Awaited<ReturnType<typeof setup>>) => (w.$('form') as HTMLFormElement).dispatchEvent(new Event('submit', { cancelable: true }));
 
