@@ -672,7 +672,12 @@ export function mount(host: El, opts: string | MountOptions = {}) {
 
     byCode = new Map(indexes.flatMap(index => index.map(x => [x.doc.code, x.doc] as [string, Doc])));
     const semOfDoc = new Map(scope.flatMap((s, i) => indexes[i].map(x => [x.doc.code, s.id] as [string, string])));
-    for (const [code, doc] of byCode) ensureCourse(doc, semOfDoc.get(code)!);
+    // 彙整檔涵蓋的學期以彙整檔為準：不在裡面的課（例：查無開課資料、已被排除的科號）不補回
+    const covered = new Set(catalog.semesters);
+    for (const [code, doc] of byCode) {
+      const sem = semOfDoc.get(code)!;
+      if (!covered.has(sem)) ensureCourse(doc, sem);
+    }
 
     const pass = (k: string, x: OfferTuple) => !active || matchOffering(k, x, f, catalog.depts);
     const found = new Map<string, CourseRow>();

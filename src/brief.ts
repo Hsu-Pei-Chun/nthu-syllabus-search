@@ -3,9 +3,16 @@
 // 內容帶有前綴 <TAG:>／<DESC:>、HTML 跳脫（&lt;x&gt;）與 Excel 控制字元，這裡一併清掉。
 // 內容過長時 Excel 會溢出到最後一欄之後的無標題欄位，接回最後一個有標題的欄位。
 
-export type Brief = { code: string; name: string; nameEn: string; teacher: string; lang: string; tags: string; desc: string };
+export type Brief = {
+  code: string; name: string; nameEn: string; teacher: string; lang: string; tags: string; desc: string;
+  /** 語言欄是 Excel 查無資料的錯誤值（#N/A）：校方開課資料裡找不到這個科號（外校課程或已停開的空殼科號） */
+  missing?: true;
+};
 
-const COLUMNS: Record<keyof Brief, RegExp> = {
+/** Excel 公式（VLOOKUP）查無資料的錯誤值 */
+export const isExcelError = (s: string) => /^#(N\/A|REF!|VALUE!|NAME\?)$/.test(s.trim());
+
+const COLUMNS: Record<Exclude<keyof Brief, 'missing'>, RegExp> = {
   code: /^科號$/,
   name: /^(中文)?課名$/,
   nameEn: /^英文課名$/,
@@ -18,7 +25,7 @@ const COLUMNS: Record<keyof Brief, RegExp> = {
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 
 export function cleanBriefText(s: string): string {
-  if (/^#(N\/A|REF!|VALUE!|NAME\?)$/.test(s.trim())) return ''; // Excel 公式（VLOOKUP）查無資料的錯誤值
+  if (isExcelError(s)) return '';
   return s
     .replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (m, e: string) => {
       if (e[0] === '#') return String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : Number(e.slice(1)));
@@ -54,6 +61,7 @@ export function parseBriefRows(rows: string[][]): Brief[] {
       if (k === lastKey) v = [v, ...row.slice(lastNamed + 1)].filter(Boolean).join(', ');
       b[k] = cleanBriefText(v);
     }
+    if (col.lang >= 0 && isExcelError(get('lang'))) b.missing = true;
     out.push(b);
   }
   return out;

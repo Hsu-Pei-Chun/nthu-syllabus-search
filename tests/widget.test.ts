@@ -22,6 +22,8 @@ const docs10: Doc[] = [doc('11410CCC 300300', '上學期的課', 'AI'), { ...doc
 const briefs20: BriefLike[] = [
   { code: '11420AAA 100100', name: '人工智慧導論', nameEn: '', teacher: '王老師', lang: '中', tags: '機器學習, 深度學習', desc: '簡'.repeat(150) },
   { code: '11420DDD 400400', name: '只有簡述的課', nameEn: '', teacher: '李老師', lang: '中', tags: '量子計算', desc: '介紹量子位元' },
+  // 簡述 Excel 查無此科號（#N/A）、歷年開課資料也沒有：不列入
+  { code: '11420FFF 500100', name: '外校課程', nameEn: '', teacher: '', lang: '', tags: '後殖民飲食', desc: '', missing: true },
 ];
 // 課務組的歷年開課資料（沒有上課時間、沒有課綱）
 const offerings = {
@@ -137,6 +139,14 @@ describe('嵌入小工具', () => {
     expect(card.querySelector('h3')!.textContent).toBe('只有簡述的課');
     expect(card.querySelector('.kind')!.textContent).toBe('尚無課綱');
     expect(card.querySelector('.desc')!.textContent).toBe('簡述介紹量子位元');
+  });
+
+  it('簡述查無資料（#N/A）的科號不會出現在搜尋結果', async () => {
+    const w = await setup();
+    await w.search('後殖民飲食');
+    expect(w.titles()).toEqual([]);
+    await w.search('外校課程');
+    expect(w.titles()).toEqual([]);
   });
 
   it('切換課綱學期只搜尋那個學期的課綱；也可以不搜尋課綱', async () => {
