@@ -97,11 +97,7 @@ label { font-size: 14px; font-weight: 600; }
 /* ---- 結果 ---- */
 .status-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; margin-top: 8px; }
 .status { margin: 0; font-size: 17px; font-weight: 700; }
-.coverage { margin: 0; font-size: 13px; color: var(--muted); }
 .results { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.tips { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 24px; border: 1px dashed var(--border); border-radius: 12px; background: var(--surface); color: var(--muted); font-size: 14px; }
-.tip { min-height: 36px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--primary); font: inherit; font-size: 14px; cursor: pointer; }
-.tip:hover { border-color: var(--primary); }
 .card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 24px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; }
 .card-main { min-width: 0; }
 .card-side { grid-row: span 2; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
