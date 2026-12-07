@@ -76,6 +76,16 @@ describe('簡述／TAG 解析', () => {
     expect(rows.map(r => [r.code, r.tags, r.desc])).toEqual([['11510GE  167200', '智慧醫療, 醫療物聯網, 精準醫療', '簡述'], ['11510AAA 100100', '', '']]);
   });
 
+  it('語言欄是 #N/A（校方開課資料查無此科號）時標記 missing，欄位清成空字串', () => {
+    const rows = parseBriefRows([
+      ['科號', '課名', '英文課名', '教師', '語言', 'TAG'],
+      ['11420MATU500100', '#N/A', '#N/A', '#N/A', '#N/A', ''],
+      ['11420CS  100100', '程式', 'Programming', '甲', '中', 'x'],
+    ]);
+    expect(rows[0]).toEqual({ code: '11420MATU500100', name: '', nameEn: '', teacher: '', lang: '', tags: '', desc: '', missing: true });
+    expect(rows[1].missing).toBeUndefined();
+  });
+
   it('找不到科號欄時說明原因', () => {
     expect(() => parseBriefRows([['a', 'b']])).toThrow('科號');
   });

@@ -94,6 +94,20 @@ describe('跨學期彙整', () => {
   });
 });
 
+describe('簡述查無資料（#N/A）的科號', () => {
+  it('歷年開課資料也沒有就不列入；有開課資料的照常列入', () => {
+    const sems = [{ id: '11420', docs: [
+      doc('11420IACU500100', '後殖民飲食研究', { teacher: 'NYCU邱德亮', missing: true }),
+      doc('11420KMS 541100', '課', { missing: true }),
+      doc('11420CS  100100', '程式', {}),
+    ] }];
+    const offerings = { offerings: [{ code: '11420KMS 541100', name: '課', nameEn: '', credits: '3', lang: '英', level: 'G', teacher: '甲' }], depts: {} };
+    const { courses, history } = buildCatalog(sems, offerings);
+    expect(courses.courses.map(c => c.k)).toEqual(['CS  1001|程式', 'KMS 5411|課']);
+    expect(history.map(h => h.dept)).toEqual(['CS', 'KMS']);
+  });
+});
+
 describe('篩選（每一次開課）', () => {
   const k = 'CS  1355|程式設計';
   const t: OfferTuple = ['11410', '01', '胡敏君,羅婈', '3', '英', 'U', 'M7M8R6'];

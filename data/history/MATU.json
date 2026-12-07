@@ -1,12 +1,10 @@
 {"dept":"MATU","courses":{
-"MATU5001|#N/A":[{"sem":"11420","code":"11420MATU500100","teacher":"#N/A","time":"","credits":"","pdfUrl":"","text":false}],
 "MATU5001|主題式數學建模與科學計算(一)":[{"sem":"11510","code":"11510MATU500100","teacher":"NYCU蘇承芳","time":"M8T3T4","credits":"3","pdfUrl":"","text":true}],
 "MATU5001|主題式數學建模與計算二":[{"sem":"11320","code":"11320MATU500100","teacher":"交大吳金典","time":"R7R8R9","credits":"3","pdfUrl":"","text":true}],
 "MATU5001|演算法":[{"sem":"11410","code":"11410MATU500100","teacher":"NYCU陳秋媛","time":"M3M4W1W2","credits":"3","pdfUrl":"","text":true}],
 "MATU5002|密碼學":[{"sem":"11320","code":"11320MATU500200","teacher":"NYCU官大智","time":"W2W3W4","credits":"3","pdfUrl":"","text":true}],
 "MATU5002|拓樸圖論":[{"sem":"11510","code":"11510MATU500200","teacher":"NYCU傅恒霖","time":"R5R6R7","credits":"3","pdfUrl":"","text":true}],
 "MATU5002|機器學習":[{"sem":"11410","code":"11410MATU500200","teacher":"NYCU林得勝","time":"W3W4F2","credits":"3","pdfUrl":"","text":true}],
-"MATU5003|#N/A":[{"sem":"11420","code":"11420MATU500300","teacher":"#N/A","time":"","credits":"","pdfUrl":"","text":false}],
 "MATU5003|有限元素法":[{"sem":"11510","code":"11510MATU500300","teacher":"NYCU吳金典","time":"M7R3R4","credits":"3","pdfUrl":"","text":true}],
 "MATU5003|機器學習之數學理論專題(一)":[{"sem":"11410","code":"11410MATU500300","teacher":"NYCU賴明治","time":"F3F4F5","credits":"3","pdfUrl":"","text":true}],
 "MATU5004|主題式數學建模與科學計算(一)":[{"sem":"11410","code":"11410MATU500400","teacher":"NYCU吳金典","time":"R7R8R9","credits":"3","pdfUrl":"","text":true}],

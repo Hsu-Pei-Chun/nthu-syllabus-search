@@ -115,6 +115,7 @@ export type OfferingData = { offerings: OfferingRow[]; depts: Record<string, Dep
 
 /**
  * 合併課綱／簡述（每學期）與課務組的歷年開課資料。同一學期同一科號兩邊都有時：
+ * 簡述標為查無資料（#N/A）且歷年開課資料沒有的科號不列入。
  * 課名、學分、語言、學制、教師以歷年開課資料為準（校方正式資料，也讓各學期課名一致），上課時間與課綱連結取自課綱。
  */
 export function buildCatalog(semesters: SemesterDocs[], data: OfferingData = { offerings: [], depts: {} }): { courses: CoursesFile; history: HistoryFile[] } {
@@ -140,6 +141,8 @@ export function buildCatalog(semesters: SemesterDocs[], data: OfferingData = { o
     const codes = [...new Set([...docs.keys(), ...offs.keys()])].sort();
     for (const code of codes) {
       const d = docs.get(code), o = offs.get(code);
+      // 簡述 Excel 查無此科號（語言等欄位是 #N/A），歷年開課資料也沒有：不是本校正式開課（外校課程或空殼科號），不列入
+      if (d?.missing && !o) continue;
       const name = (o?.name || d?.name || '').trim();
       const k = courseKey(code, name);
       const courseNo = courseNoOf(code);

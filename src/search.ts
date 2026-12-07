@@ -68,11 +68,13 @@ export function findHits(text: string, keyword: string, maxSnippets = 3): Keywor
  * tags／desc／lang：課程 TAG、簡述與授課語言（來自另一份 Excel，載入時依科號合併；沒有時不存在）。
  * credits：學分（總表欄位；舊資料檔沒有）。
  */
-export type Doc = { code: string; name: string; nameEn: string; teacher: string; time: string; pdfUrl: string; text: string; credits?: string; tags?: string; desc?: string; lang?: string };
+export type Doc = { code: string; name: string; nameEn: string; teacher: string; time: string; pdfUrl: string; text: string; credits?: string; tags?: string; desc?: string; lang?: string;
+  /** 簡述 Excel 查不到這個科號（見 Brief.missing） */
+  missing?: boolean };
 export type Result = Omit<Doc, 'text'> & { total: number; hits: KeywordHits[] };
 export type Indexed = { doc: Doc; searchable: string; compact: string };
 
-export type BriefLike = { code: string; name: string; nameEn: string; teacher: string; tags: string; desc: string; lang?: string };
+export type BriefLike = { code: string; name: string; nameEn: string; teacher: string; tags: string; desc: string; lang?: string; missing?: boolean };
 
 /**
  * 把簡述／TAG 依科號併進課綱。只有簡述、沒有課綱的課也列入（pdfUrl、text 皆為空），
@@ -84,10 +86,10 @@ export function withBriefs(docs: Doc[], briefs: BriefLike[]): Doc[] {
     const b = map.get(d.code);
     if (!b) return d;
     map.delete(d.code);
-    return { ...d, nameEn: d.nameEn || b.nameEn, teacher: d.teacher || b.teacher, tags: b.tags, desc: b.desc, ...(b.lang ? { lang: b.lang } : {}) };
+    return { ...d, nameEn: d.nameEn || b.nameEn, teacher: d.teacher || b.teacher, tags: b.tags, desc: b.desc, ...(b.lang ? { lang: b.lang } : {}), ...(b.missing ? { missing: true } : {}) };
   });
   for (const b of map.values()) {
-    out.push({ code: b.code, name: b.name, nameEn: b.nameEn, teacher: b.teacher, time: '', pdfUrl: '', text: '', tags: b.tags, desc: b.desc, ...(b.lang ? { lang: b.lang } : {}) });
+    out.push({ code: b.code, name: b.name, nameEn: b.nameEn, teacher: b.teacher, time: '', pdfUrl: '', text: '', tags: b.tags, desc: b.desc, ...(b.lang ? { lang: b.lang } : {}), ...(b.missing ? { missing: true } : {}) });
   }
   return out;
 }
