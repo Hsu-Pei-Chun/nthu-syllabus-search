@@ -236,7 +236,6 @@ export function mount(host: El, opts: string | MountOptions = {}) {
   const note = h('p', { class: 'hint note' });
   const help = h('div', { class: 'help', id: `help-${uid}`, hidden: '' }, hint, note);
   const helpBtn = h('button', { type: 'button', class: 'linkish help-toggle', 'aria-expanded': 'false', 'aria-controls': help.id });
-  const coverage = h('p', { class: 'coverage' });
   const langBtn = h('button', { type: 'button', class: 'lang-toggle' });
 
   // ---- 開課期間（第一層）：本學期／近 3 年／全部年度／自訂 ----
@@ -304,7 +303,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     h('div', { class: 'bar' }, h('div', { class: 'scope' }, scopeLabel, scopeSeg), filterBtn, helpBtn),
     help, chipBar, panel);
   const wrap = h('div', { class: 'wrap' }, h('div', { class: 'lang-bar' }, langBtn), form,
-    h('div', { class: 'status-row' }, status, coverage), list, more);
+    h('div', { class: 'status-row' }, status), list, more);
   root.append(wrap);
 
   let semesters: SemesterInfo[] = [];
@@ -345,7 +344,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     if (!syllabiChosen && sy.length) select.value = 'period';
     fillSelect(select, [
       ...(sy.length ? [['period', t.periodSyllabi] as [string, string]] : []),
-      ...sy.map(s => [s.id, t.semesterOption(semNameById(s.id), s.count)] as [string, string]),
+      ...sy.map(s => [s.id, t.semesterOption(semNameById(s.id))] as [string, string]),
       ...(sy.length > 1 ? [['all', t.allSyllabi] as [string, string]] : []),
       ['none', t.noSyllabi],
     ]);
@@ -506,30 +505,6 @@ export function mount(host: El, opts: string | MountOptions = {}) {
       && (!terms?.length || terms.includes(s.id.slice(3, 4) as Term)));
   }
 
-  /** 學期清單的簡短說明：3 個以內逐一列出，多的話寫「最舊–最新（共 n 個學期）」 */
-  function semListText(list: SemesterInfo[]): string {
-    if (list.length === 0) return t.noSyllabiInPeriod;
-    if (list.length <= 3) return list.map(s => t.semShort(s.id)).join(lang === 'en' ? ', ' : '、');
-    return t.semRange(t.semShort(list[list.length - 1].id), t.semShort(list[0].id), list.length);
-  }
-
-  /** 資料涵蓋說明：一句講資料範圍（含缺課綱的學期），一句講這次關鍵字比對哪些學期的課綱 */
-  function renderCoverage() {
-    const sel = applied.syllabi;
-    const sySems = syllabusSems();
-    const scope = syllabusScope();
-    const all = [...new Set([...catalog.offeringSems, ...sySems.map(s => s.id)])].sort();
-    const has = new Set(sySems.map(s => s.id));
-    const noSyl = all.filter(id => !has.has(id));
-    const summer = noSyl.some(id => id[3] === '3');
-    const missing = noSyl.filter(id => id[3] !== '3').map(id => t.semShort(id)).join(lang === 'en' ? ', ' : '、');
-    const range = all.length ? t.coverage(t.semShort(all[0]), t.semShort(all[all.length - 1]), t.coverageGaps(summer, missing)) : '';
-    const which = sel === 'none' || !sySems.length ? t.syllabusScopeNone
-      : scope.length === sySems.length && scope.length > 1 ? t.syllabusScopeAll
-      : t.syllabusScope(semListText(scope));
-    coverage.textContent = [range, which].filter(Boolean).join(lang === 'en' ? ' ' : '');
-  }
-
   function renderChrome() {
     wrap.setAttribute('lang', t.htmlLang);
     langBtn.textContent = t.switchTo;
@@ -575,9 +550,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     clearBtn.textContent = t.clearFilters;
     renderOptions();
     renderFilterState();
-    renderCoverage();
     renderApply();
-    renderIdleTips();
     status.textContent = statusMsg(t);
   }
 
@@ -655,39 +628,21 @@ export function mount(host: El, opts: string | MountOptions = {}) {
 
   const renderApply = () => { applyBtn.textContent = t.apply; };
 
-  /** 還沒有搜尋條件時，在結果區列出幾個範例關鍵字 */
-  let idle = false;
-  function renderIdleTips() {
-    if (!idle) return;
-    const tips = h('li', { class: 'tips' }, h('span', {}, t.tryLabel), ...t.tryWords.map(word => {
-      const [label, w] = typeof word === 'string' ? [word, word] : word;
-      const b = h('button', { type: 'button', class: 'tip' }, label);
-      b.addEventListener('click', () => { input.value = w; query = w; doSearch(); });
-      return b;
-    }));
-    list.replaceChildren(tips);
-  }
-
   async function doSearch() {
     const q = query;
     const mine = ++run;
     renderFilterState();
-    renderCoverage();
     const keywords = parseKeywords(q);
     const f = readFilter();
     const active = isActive(f);
     const label = (x: Messages) => scopeText(x);
-    idle = false;
 
     if (keywords.length === 0 && activeChips().length === 0) {
       rows = []; shown = 0; more.hidden = true;
-      const hit = active ? catalog.courses.map(c => c.o.filter(x => matchOffering(c.k, x, f, catalog.depts)).length).filter(Boolean) : catalog.courses.map(c => c.o.length);
-      const n = hit.length, m = hit.reduce((a, b) => a + b, 0);
       const sem = syllabusScope()[0];
-      idle = true;
-      renderIdleTips();
-      if (catalog.courses.length) setStatus(x => x.idle(label(x), n, m));
-      else if (sem) setStatus(x => x.idle(semNameById(sem.id), sem.count, sem.count));
+      list.replaceChildren();
+      if (catalog.courses.length) setStatus(x => x.idle(label(x)));
+      else if (sem) setStatus(x => x.idle(semNameById(sem.id)));
       return;
     }
 
@@ -781,8 +736,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     saveLang(lang);
     renderChrome();
     // 保留目前已展開的筆數，以新語言重畫結果
-    if (idle) renderIdleTips();
-    else list.replaceChildren(...rows.slice(0, shown).map(cardOf));
+    list.replaceChildren(...rows.slice(0, shown).map(cardOf));
     updateMore();
     host.dispatchEvent(new CustomEvent('nss-langchange', { detail: { lang }, bubbles: true }));
   }
