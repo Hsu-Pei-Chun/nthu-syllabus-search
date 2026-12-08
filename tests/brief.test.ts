@@ -96,6 +96,14 @@ describe('簡述／TAG 解析', () => {
     expect('teacherEn' in rows[1]).toBe(false);
   });
 
+  it('暑期檔案的英文欄名（course_no、course_title、tag、description）', () => {
+    const rows = parseBriefRows([
+      ['course_no', 'course_title', 'tag', 'description'],
+      ['11330EE  415000', '光電實驗', ' 光電實驗、兆赫波', '此課程 &quot;密集&quot;'],
+    ]);
+    expect(rows).toEqual([{ code: '11330EE  415000', name: '光電實驗', nameEn: '', teacher: '', lang: '', tags: '光電實驗、兆赫波', desc: '此課程 "密集"' }]);
+  });
+
   it('找不到科號欄時說明原因', () => {
     expect(() => parseBriefRows([['a', 'b']])).toThrow('科號');
   });
