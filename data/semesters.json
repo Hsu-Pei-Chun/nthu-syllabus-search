@@ -24,10 +24,12 @@
   {
     "id": "11430",
     "label": "114 學年度暑期",
-    "sources": [],
-    "updatedAt": "2026-12-08T16:28:45.836Z",
+    "sources": [
+      "https://www.ccxp.nthu.edu.tw/ccxp/UPDATE/JH/output/all_syllabus.htm"
+    ],
+    "updatedAt": "2026-12-08T16:33:02.868Z",
     "count": 58,
-    "pdf": 0,
+    "pdf": 24,
     "textDocs": 0,
     "briefs": 58,
     "briefSource": "file:110_114_summer_tag_description.xlsx",
