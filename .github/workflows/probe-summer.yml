@@ -9,11 +9,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          B=https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645
-          echo "$(curl -s -o /dev/null -m 60 -w '%{http_code} %{size_download}' "$B/11420_all_syllabus_txt.htm") control"
-          for u in https://www.ccxp.nthu.edu.tw/ccxp/UPDATE/JH/output/all_syllabus.htm https://www.ccxp.nthu.edu.tw/ccxp/UPDATE/JH/output/ ; do
-            curl -s -m 90 -o /tmp/c.htm -w "%{http_code} %{size_download} %{redirect_url} $u\n" "$u" || echo "fail $u"
-            iconv -f big5 -t utf-8 -c /tmp/c.htm | sed 's/<[^>]*>/ /g' | tr -s ' \n' | head -c 1500; echo
-            grep -o '1[01][0-9]30[A-Z ]\{4\}[0-9]\{6\}' /tmp/c.htm | head -3
-            grep -o 'href="[^"]*"' /tmp/c.htm | head -5
+          mkdir out
+          O=https://www.ccxp.nthu.edu.tw/ccxp/UPDATE/JH/output
+          curl -s -m 90 -o out/all_syllabus.htm "$O/all_syllabus.htm"
+          for f in all_syllabus_pdf.htm all_syllabus_PDF.htm all_syllabus_txt.htm 11430all_syllabus.htm 11330all_syllabus.htm 11330_all_syllabus.htm all_syllabus_11330.htm all_syllabus.htm?sem=11330 syllabus.htm index.htm; do
+            echo "$(curl -s -o /dev/null -m 60 -w '%{http_code} %{size_download}' "$O/$f") $f"
           done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ccxp
+          path: out
