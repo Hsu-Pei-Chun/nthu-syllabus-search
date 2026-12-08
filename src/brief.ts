@@ -7,12 +7,15 @@ export type Brief = {
   code: string; name: string; nameEn: string; teacher: string; lang: string; tags: string; desc: string;
   /** 語言欄是 Excel 查無資料的錯誤值（#N/A）：校方開課資料裡找不到這個科號（外校課程或已停開的空殼科號） */
   missing?: true;
+  /** 教師英文名欄（多位教師時順序不一定與中文相同）；沒有這欄或空白時不列 */
+  teacherEn?: string;
 };
 
 /** Excel 公式（VLOOKUP）查無資料的錯誤值 */
 export const isExcelError = (s: string) => /^#(N\/A|REF!|VALUE!|NAME\?)$/.test(s.trim());
 
 const COLUMNS: Record<Exclude<keyof Brief, 'missing'>, RegExp> = {
+  teacherEn: /^(教師英文名?|TEA_NAME_EN|Instructor)$/i,
   code: /^科號$/,
   name: /^(中文)?課名$/,
   nameEn: /^英文課名$/,
@@ -62,6 +65,8 @@ export function parseBriefRows(rows: string[][]): Brief[] {
       b[k] = cleanBriefText(v);
     }
     if (col.lang >= 0 && isExcelError(get('lang'))) b.missing = true;
+    const en = cleanBriefText(get('teacherEn'));
+    if (en) b.teacherEn = en;
     out.push(b);
   }
   return out;

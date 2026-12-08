@@ -70,26 +70,30 @@ export function findHits(text: string, keyword: string, maxSnippets = 3): Keywor
  */
 export type Doc = { code: string; name: string; nameEn: string; teacher: string; time: string; pdfUrl: string; text: string; credits?: string; tags?: string; desc?: string; lang?: string;
   /** 簡述 Excel 查不到這個科號（見 Brief.missing） */
-  missing?: boolean };
+  missing?: boolean;
+  /** 簡述 Excel 的教師欄（全部教師）與教師英文名欄；英文名順序不一定與中文相同 */
+  briefTeacher?: string; briefTeacherEn?: string };
 export type Result = Omit<Doc, 'text'> & { total: number; hits: KeywordHits[] };
 export type Indexed = { doc: Doc; searchable: string; compact: string };
 
-export type BriefLike = { code: string; name: string; nameEn: string; teacher: string; tags: string; desc: string; lang?: string; missing?: boolean };
+export type BriefLike = { code: string; name: string; nameEn: string; teacher: string; tags: string; desc: string; lang?: string; missing?: boolean; teacherEn?: string };
 
 /**
  * 把簡述／TAG 依科號併進課綱。只有簡述、沒有課綱的課也列入（pdfUrl、text 皆為空），
  * 這樣用 TAG 或簡述搜尋時也找得到。
  */
+const teachersOf = (b: BriefLike) => (b.teacherEn ? { briefTeacher: b.teacher, briefTeacherEn: b.teacherEn } : b.teacher ? { briefTeacher: b.teacher } : {});
+
 export function withBriefs(docs: Doc[], briefs: BriefLike[]): Doc[] {
   const map = new Map(briefs.map(b => [b.code, b]));
   const out: Doc[] = docs.map(d => {
     const b = map.get(d.code);
     if (!b) return d;
     map.delete(d.code);
-    return { ...d, nameEn: d.nameEn || b.nameEn, teacher: d.teacher || b.teacher, tags: b.tags, desc: b.desc, ...(b.lang ? { lang: b.lang } : {}), ...(b.missing ? { missing: true } : {}) };
+    return { ...d, nameEn: d.nameEn || b.nameEn, teacher: d.teacher || b.teacher, tags: b.tags, desc: b.desc, ...(b.lang ? { lang: b.lang } : {}), ...(b.missing ? { missing: true } : {}), ...teachersOf(b) };
   });
   for (const b of map.values()) {
-    out.push({ code: b.code, name: b.name, nameEn: b.nameEn, teacher: b.teacher, time: '', pdfUrl: '', text: '', tags: b.tags, desc: b.desc, ...(b.lang ? { lang: b.lang } : {}), ...(b.missing ? { missing: true } : {}) });
+    out.push({ code: b.code, name: b.name, nameEn: b.nameEn, teacher: b.teacher, time: '', pdfUrl: '', text: '', tags: b.tags, desc: b.desc, ...(b.lang ? { lang: b.lang } : {}), ...(b.missing ? { missing: true } : {}), ...teachersOf(b) });
   }
   return out;
 }

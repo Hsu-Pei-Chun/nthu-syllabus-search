@@ -10,6 +10,8 @@ export type OfferingRow = {
   level: string;
   /** 多位教師以逗號分隔（Excel 中同一科號每位教師一列） */
   teacher: string;
+  /** 與 teacher 順序一一對應的英文名（Instructor 欄）；Excel 沒有這欄時不列 */
+  teacherEn?: string[];
 };
 export type DeptInfo = { zh: string; en: string; college: string; collegeEn: string };
 
@@ -20,6 +22,7 @@ const COLUMNS = {
   credits: /^Credit$/i,
   lang: /^授課語言$/,
   teacher: /^教師$/,
+  teacherEn: /^(Instructor|TEA_NAME_EN|教師英文名?)$/i,
   level: /^Program Level$/i,
   dept: /^系所代碼$/,
   deptZh: /^開課系所全名$/,
@@ -44,7 +47,7 @@ export function parseOfferingRows(rows: string[][]): { offerings: OfferingRow[];
   const col = Object.fromEntries(Object.entries(COLUMNS).map(([k, re]) => [k, header.findIndex(h => re.test(h))])) as Record<Col, number>;
   for (const k of ['name', 'teacher'] as const) if (col[k] < 0) throw new Error(`Excel 裡找不到「${k === 'name' ? '課程名稱' : '教師'}」欄`);
 
-  const byCode = new Map<string, OfferingRow & { teachers: string[] }>();
+  const byCode = new Map<string, OfferingRow & { teachers: string[]; ens: string[] }>();
   const depts: Record<string, DeptInfo> = {};
   for (const row of rows.slice(headerAt + 1)) {
     if (!row) continue;
@@ -52,12 +55,13 @@ export function parseOfferingRows(rows: string[][]): { offerings: OfferingRow[];
     const code = (row[col.code] ?? '').replace(/ /g, ' ').trimEnd(); // 科號內的補位空格要保留
     if (!/^\d{5}[A-Z]/i.test(code)) continue;
     const teacher = get('teacher');
+    const en = get('teacherEn').replace(/^#.*/, '').replace(/\s+/g, ' ');
     const prev = byCode.get(code);
-    if (prev) { if (teacher && !prev.teachers.includes(teacher)) prev.teachers.push(teacher); continue; }
+    if (prev) { if (teacher && !prev.teachers.includes(teacher)) { prev.teachers.push(teacher); prev.ens.push(en); } continue; }
     byCode.set(code, {
       code, name: get('name').replace(/\s+/g, ' '), nameEn: get('nameEn').replace(/\s+/g, ' '),
       credits: get('credits'), lang: langOf(get('lang')), level: levelOf(get('level')),
-      teacher: '', teachers: teacher ? [teacher] : [],
+      teacher: '', teachers: teacher ? [teacher] : [], ens: teacher ? [en] : [],
     });
     const dept = (get('dept') || code.slice(5, 9)).trim();
     if (dept && !depts[dept] && get('deptZh')) {
@@ -65,7 +69,7 @@ export function parseOfferingRows(rows: string[][]): { offerings: OfferingRow[];
     }
   }
   const offerings = [...byCode.values()]
-    .map(({ teachers, ...o }) => ({ ...o, teacher: teachers.join(',') }))
+    .map(({ teachers, ens, ...o }) => ({ ...o, teacher: teachers.join(','), ...(ens.some(Boolean) ? { teacherEn: ens } : {}) }))
     .sort((a, b) => a.code.localeCompare(b.code));
   return { offerings, depts };
 }

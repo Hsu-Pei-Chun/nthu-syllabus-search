@@ -101,7 +101,7 @@ function historyBlock(row: CourseRow, c: CardCtx) {
       const rows = list.map(o => h('tr', {},
         h('td', {}, c.semName(o.sem)),
         h('td', { class: 'mono pre' }, codeText(o.code.slice(5))),
-        h('td', {}, teacherText(o.teacher, c.catalog.teacherEn)),
+        h('td', {}, teacherText(o.teacher, c.catalog, o.code)),
         h('td', { class: 'mono' }, o.time),
         h('td', {}, o.credits),
         h('td', {}, o.pdfUrl
@@ -178,7 +178,7 @@ function card(row: CourseRow, c: CardCtx) {
   const meta = h('p', { class: 'meta' },
     deptName ? h('span', {}, deptName) : null,
     h('span', { class: 'mono pre' }, row.doc ? row.doc.code : codeText(courseNoOfKey(k))),
-    shown[2] ? h('span', {}, teacherText(shown[2], catalog.teacherEn)) : null,
+    shown[2] ? h('span', {}, teacherText(shown[2], catalog, codeOf(k, shown))) : null,
     shown[3] ? h('span', {}, t.creditsShort(shown[3])) : null,
     shown[4] ? h('span', {}, t.langOption(shown[4])) : null,
     shown[5] ? h('span', {}, t.levelNames[shown[5]] ?? shown[5]) : null,
@@ -708,7 +708,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
       if (!covered.has(sem)) ensureCourse(doc, sem);
     }
 
-    const pass = (k: string, x: OfferTuple) => !active || matchOffering(k, x, f, catalog.depts, catalog.teacherEn);
+    const pass = (k: string, x: OfferTuple) => !active || matchOffering(k, x, f, catalog.depts, catalog);
     const found = new Map<string, CourseRow>();
     const rowOf = (course: CourseSummary) => {
       let row = found.get(course.k);
@@ -738,7 +738,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
         const offers = c.o.filter(x => pass(c.k, x));
         if (offers.length === 0) continue;
         const s = searchableOf(c);
-        if (hit(s.text, s.compact) || offers.some(x => { const tt = teacherText(x[2], catalog.teacherEn); return hit(tt, compactText(tt)); })) rowOf(c).nameHit = true;
+        if (hit(s.text, s.compact) || offers.some(x => { const tt = teacherText(x[2], catalog, codeOf(c.k, x)); return hit(tt, compactText(tt)); })) rowOf(c).nameHit = true;
       }
     } else {
       for (const c of catalog.courses) if (c.o.some(x => pass(c.k, x))) rowOf(c);
