@@ -10,10 +10,10 @@ jobs:
     steps:
       - run: |
           B=https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645
-          for s in 11030 11130 11230 11330 11430; do
-            for f in "${s}all_syllabus.htm" "${s}all_syllabus_pdf.htm" "${s}all_syllabus_PDF.htm" "${s}_all_syllabus.htm" "${s}_all_syllabus_pdf.htm" "${s}_all_syllabus_txt.htm" "${s}all_syllabus_txt.htm"; do
-              echo "$(curl -s -o /dev/null -m 60 -w '%{http_code} %{size_download}' "$B/$f") $f"
-            done
+          echo "$(curl -s -o /dev/null -m 60 -w '%{http_code} %{size_download}' "$B/11420_all_syllabus_txt.htm") control"
+          for u in https://www.ccxp.nthu.edu.tw/ccxp/UPDATE/JH/output/all_syllabus.htm https://www.ccxp.nthu.edu.tw/ccxp/UPDATE/JH/output/ ; do
+            curl -s -m 90 -o /tmp/c.htm -w "%{http_code} %{size_download} %{redirect_url} $u\n" "$u" || echo "fail $u"
+            iconv -f big5 -t utf-8 -c /tmp/c.htm | sed 's/<[^>]*>/ /g' | tr -s ' \n' | head -c 1500; echo
+            grep -o '1[01][0-9]30[A-Z ]\{4\}[0-9]\{6\}' /tmp/c.htm | head -3
+            grep -o 'href="[^"]*"' /tmp/c.htm | head -5
           done
-          echo "--- listing"
-          curl -s -m 60 https://curricul.site.nthu.edu.tw/p/412-1208-16645.php | grep -o 'img/4645/[^"]*' | sort -u | head -120 || true

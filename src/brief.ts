@@ -16,13 +16,13 @@ export const isExcelError = (s: string) => /^#(N\/A|REF!|VALUE!|NAME\?)$/.test(s
 
 const COLUMNS: Record<Exclude<keyof Brief, 'missing'>, RegExp> = {
   teacherEn: /^(教師英文名?|TEA_NAME_EN|Instructor)$/i,
-  code: /^科號$/,
-  name: /^(中文)?課名$/,
+  code: /^(科號|course_no)$/i, // 暑期的檔案用英文欄名 course_no、course_title、tag、description
+  name: /^((中文)?課名|course_title)$/i,
   nameEn: /^英文課名$/,
   teacher: /^教師(中文名)?$/, // 11320 的檔案是「教師中文名」
   lang: /^(授課)?語言$/, // 11420 起是「語言」，110 學年度是「授課語言」
   tags: /^(TAG|關鍵字|C_TAG_SEARCH)$/i, // 111 學年度的檔案用資料庫欄名 C_TAG_SEARCH
-  desc: /^(課程)?簡述$/,
+  desc: /^((課程)?簡述|description)$/i,
 };
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };

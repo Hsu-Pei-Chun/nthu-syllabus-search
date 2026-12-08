@@ -22,6 +22,20 @@
     ]
   },
   {
+    "id": "11430",
+    "label": "114 學年度暑期",
+    "sources": [],
+    "updatedAt": "2026-12-08T16:28:45.836Z",
+    "count": 58,
+    "pdf": 0,
+    "textDocs": 0,
+    "briefs": 58,
+    "briefSource": "file:110_114_summer_tag_description.xlsx",
+    "noText": 0,
+    "failed": 0,
+    "failures": []
+  },
+  {
     "id": "11420",
     "label": "114 學年度第 2 學期",
     "sources": [
@@ -52,6 +66,20 @@
     "briefs": 3010,
     "briefSource": "file:11410_brief.xlsx",
     "noText": 2,
+    "failed": 0,
+    "failures": []
+  },
+  {
+    "id": "11330",
+    "label": "113 學年度暑期",
+    "sources": [],
+    "updatedAt": "2026-12-08T16:28:45.846Z",
+    "count": 47,
+    "pdf": 0,
+    "textDocs": 0,
+    "briefs": 47,
+    "briefSource": "file:110_114_summer_tag_description.xlsx",
+    "noText": 0,
     "failed": 0,
     "failures": []
   },
@@ -90,6 +118,20 @@
     "failures": []
   },
   {
+    "id": "11230",
+    "label": "112 學年度暑期",
+    "sources": [],
+    "updatedAt": "2026-12-08T16:28:45.851Z",
+    "count": 54,
+    "pdf": 0,
+    "textDocs": 0,
+    "briefs": 54,
+    "briefSource": "file:110_114_summer_tag_description.xlsx",
+    "noText": 0,
+    "failed": 0,
+    "failures": []
+  },
+  {
     "id": "11220",
     "label": "112 學年度第 2 學期",
     "sources": [
@@ -124,6 +166,20 @@
     "failures": []
   },
   {
+    "id": "11130",
+    "label": "111 學年度暑期",
+    "sources": [],
+    "updatedAt": "2026-12-08T16:28:45.855Z",
+    "count": 55,
+    "pdf": 0,
+    "textDocs": 0,
+    "briefs": 55,
+    "briefSource": "file:110_114_summer_tag_description.xlsx",
+    "noText": 0,
+    "failed": 0,
+    "failures": []
+  },
+  {
     "id": "11120",
     "label": "111 學年度第 2 學期",
     "sources": [
@@ -154,6 +210,20 @@
     "briefs": 3214,
     "briefSource": "file:111_ALL_brief_sdg_tag.xlsx",
     "noText": 38,
+    "failed": 0,
+    "failures": []
+  },
+  {
+    "id": "11030",
+    "label": "110 學年度暑期",
+    "sources": [],
+    "updatedAt": "2026-12-08T16:28:45.859Z",
+    "count": 49,
+    "pdf": 0,
+    "textDocs": 0,
+    "briefs": 49,
+    "briefSource": "file:110_114_summer_tag_description.xlsx",
+    "noText": 0,
     "failed": 0,
     "failures": []
   },
