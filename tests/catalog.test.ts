@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildCatalog, codeOf, courseKey, courseNoOf, deptOf, isActive, matchOffering, parseTime, semsOf, statusOf, timeGroups, type OfferTuple } from '../src/catalog.ts';
+import { buildCatalog, codeOf, courseKey, courseNoOf, deptOf, isActive, matchOffering, parseTime, semsOf, splitTeacher, statusOf, teacherText, timeGroups, type OfferTuple } from '../src/catalog.ts';
 import { isOfferingSheet, parseOfferingRows } from '../src/offerings.ts';
 import type { Doc } from '../src/search.ts';
 
@@ -91,6 +91,33 @@ describe('跨學期彙整', () => {
     expect(statusOf(courses.courses[0], courses)).toEqual({ latest: '11510', times: 2, recent: true });
     expect(statusOf(courses.courses[1], courses)).toEqual({ latest: '11210', times: 1, recent: false });
     expect(statusOf(undefined, courses)).toBeNull();
+  });
+});
+
+describe('教師英文名', () => {
+  it('課綱的「中文名 英文名」拆開；歷年開課資料只有中文名時，各學期都補上同一個英文名', () => {
+    expect(splitTeacher('焦傳金 Chiao Chuan-Chin')).toEqual({ zh: '焦傳金', en: 'Chiao Chuan-Chin' });
+    expect(splitTeacher('王家祥 Wang, Jia-Shung')).toEqual({ zh: '王家祥', en: 'Wang, Jia-Shung' });
+    expect(splitTeacher('指導教授')).toEqual({ zh: '指導教授', en: '' });
+    expect(splitTeacher('NYCU邱德亮')).toEqual({ zh: 'NYCU邱德亮', en: '' });
+    const sems = [
+      { id: '11510', docs: [doc('11510LS  114300', '腦與心智', { teacher: '焦傳金 Chiao Chuan-Chin' })] },
+      { id: '11410', docs: [doc('11410LS  114300', '腦與心智', { teacher: '焦傳金 Chiao Chuan-Chin' })] },
+    ];
+    const offerings = { offerings: [
+      { code: '11410LS  114300', name: '腦與心智', nameEn: '', credits: '3', lang: '中', level: 'U', teacher: '焦傳金,黃貞祥' },
+      { code: '11310LS  114300', name: '腦與心智', nameEn: '', credits: '3', lang: '中', level: 'U', teacher: '焦傳金' },
+    ], depts: {} };
+    const { courses, history } = buildCatalog(sems, offerings);
+    // 資料只存中文名，英文名另列一份對照表
+    expect(courses.courses[0].o.map(x => x[2])).toEqual(['焦傳金', '焦傳金,黃貞祥', '焦傳金']);
+    expect(history[0].courses['LS  1143|腦與心智'].map(x => x.teacher)).toEqual(['焦傳金', '焦傳金,黃貞祥', '焦傳金']);
+    expect(courses.teacherEn).toEqual({ 焦傳金: 'Chiao Chuan-Chin' });
+    expect(teacherText('焦傳金,黃貞祥', courses.teacherEn)).toBe('焦傳金 Chiao Chuan-Chin、黃貞祥');
+    // 教師篩選也比對英文名
+    const t = courses.courses[0].o[2];
+    expect(matchOffering(courses.courses[0].k, t, { teacher: 'chiao' }, {}, courses.teacherEn)).toBe(true);
+    expect(matchOffering(courses.courses[0].k, t, { teacher: '焦傳金' }, {}, courses.teacherEn)).toBe(true);
   });
 });
 

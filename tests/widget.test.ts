@@ -117,6 +117,27 @@ describe('嵌入小工具', () => {
     expect(card.querySelector('.fulltext b')).toBeNull();
   });
 
+  it('各學期明細的「文字檔課綱」可點開，在該列下方顯示全文（純文字）', async () => {
+    const w = await setup();
+    await w.search('永續');
+    const box = w.$$('article')[0].querySelector('details.history') as HTMLDetailsElement;
+    box.open = true;
+    box.dispatchEvent(new Event('toggle'));
+    await vi.waitFor(() => expect(box.querySelector('tbody button.linkish')).not.toBeNull());
+    const btn = box.querySelector('tbody button.linkish') as HTMLButtonElement;
+    expect(btn.textContent).toBe('文字檔課綱');
+    expect(btn.getAttribute('aria-expanded')).toBe('false');
+    btn.click();
+    const row = btn.closest('tr')!.nextElementSibling as HTMLElement;
+    expect(row.classList.contains('text-row')).toBe(true);
+    await vi.waitFor(() => expect(row.querySelector('.fulltext')!.textContent).toBe('一、課程說明\n永續發展<b>概論</b>'));
+    expect(row.querySelector('b')).toBeNull();
+    expect(btn.getAttribute('aria-expanded')).toBe('true');
+    btn.click();
+    expect(row.hidden).toBe(true);
+    expect(btn.getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('卡片顯示 TAG 與簡述；簡述過長先收合，可展開', async () => {
     const w = await setup();
     await w.search('深度學習');

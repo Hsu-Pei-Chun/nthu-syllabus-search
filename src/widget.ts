@@ -12,7 +12,7 @@ import { combobox } from './combobox.ts';
 import { semesterLabel, semesterLabelEn } from './semester.ts';
 import { MESSAGES, isLang, loadLang, saveLang, type Lang, type Messages } from './i18n.ts';
 import {
-  DAYS, PARTS, TERMS, academicYear, codeOf, timeGroups, courseKey, courseNoOfKey, deptOfKey, historyFileName, isActive, matchOffering, nameOfKey, semsOf, statusOf,
+  DAYS, PARTS, TERMS, academicYear, codeOf, timeGroups, courseKey, courseNoOfKey, deptOfKey, historyFileName, isActive, matchOffering, nameOfKey, splitTeacher, teacherText, semsOf, statusOf,
   type CourseSummary, type CoursesFile, type Day, type Filter, type HistoryFile, type OfferTuple, type Offering, type Part, type Term,
 } from './catalog.ts';
 
@@ -80,6 +80,8 @@ type CardCtx = {
   catalog: CoursesFile;
   semName: (id: string) => string;
   loadHistory: (dept: string) => Promise<HistoryFile>;
+  /** 某學期某科號的文字檔課綱全文（載入該學期課綱檔，與搜尋共用快取） */
+  loadText: (sem: string, code: string) => Promise<string | undefined>;
 };
 
 const codeText = (code: string) => code.replace(/\s+/g, ' ');
@@ -99,12 +101,32 @@ function historyBlock(row: CourseRow, c: CardCtx) {
       const rows = list.map(o => h('tr', {},
         h('td', {}, c.semName(o.sem)),
         h('td', { class: 'mono pre' }, codeText(o.code.slice(5))),
-        h('td', {}, o.teacher),
+        h('td', {}, teacherText(o.teacher, c.catalog.teacherEn)),
         h('td', { class: 'mono' }, o.time),
         h('td', {}, o.credits),
         h('td', {}, o.pdfUrl
           ? h('a', { href: o.pdfUrl, target: '_blank', rel: 'noopener noreferrer' }, 'PDF')
-          : (o.text ? t.textSyllabus : '—'))));
+          : (o.text ? textToggle(o) : '—'))));
+      // 文字檔課綱沒有檔案可連：按下後在該列下方展開全文
+      function textToggle(o: Offering) {
+        const btn = h('button', { type: 'button', class: 'linkish', 'aria-expanded': 'false' }, t.textSyllabus) as HTMLButtonElement;
+        const box = h('div', { class: 'fulltext' });
+        const panel = h('tr', { class: 'text-row', hidden: '' }, h('td', { colspan: String(t.historyCols.length) }, box));
+        let state: 'idle' | 'loading' | 'done' = 'idle';
+        btn.addEventListener('click', () => {
+          if (!panel.isConnected) btn.closest('tr')!.after(panel);
+          const open = panel.hidden;
+          panel.hidden = !open;
+          btn.setAttribute('aria-expanded', String(open));
+          if (!open || state !== 'idle') return;
+          state = 'loading';
+          box.textContent = t.historyLoading;
+          c.loadText(o.sem, o.code).then(
+            text => { state = 'done'; box.textContent = text || t.textMissing; },
+            () => { state = 'idle'; box.textContent = t.textFailed; }); // 失敗時收合再展開可重試
+        });
+        return btn;
+      }
       body.replaceChildren(
         h('div', { class: 'table-wrap' }, h('table', {}, h('thead', {}, head), h('tbody', {}, ...rows))),
         h('p', { class: 'hint' }, t.historyNote));
@@ -156,7 +178,7 @@ function card(row: CourseRow, c: CardCtx) {
   const meta = h('p', { class: 'meta' },
     deptName ? h('span', {}, deptName) : null,
     h('span', { class: 'mono pre' }, row.doc ? row.doc.code : codeText(courseNoOfKey(k))),
-    shown[2] ? h('span', {}, shown[2]) : null,
+    shown[2] ? h('span', {}, teacherText(shown[2], catalog.teacherEn)) : null,
     shown[3] ? h('span', {}, t.creditsShort(shown[3])) : null,
     shown[4] ? h('span', {}, t.langOption(shown[4])) : null,
     shown[5] ? h('span', {}, t.levelNames[shown[5]] ?? shown[5]) : null,
@@ -581,6 +603,12 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     return historyCache.get(dept)!;
   };
 
+  const loadText = (sem: string, code: string) => {
+    const info = semesters.find(s => s.id === sem);
+    if (!info) return Promise.resolve(undefined);
+    return loadSemester(info).then(index => index.find(x => x.doc.code === code)?.doc.text || undefined);
+  };
+
   /** 彙整檔沒有的課（例如彙整檔載入失敗）：用課綱本身補一筆 */
   function ensureCourse(doc: Doc, sem: string) {
     const hit = byOffer.get(doc.code);
@@ -588,7 +616,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     const k = courseKey(doc.code, doc.name);
     let course = catalog.courses.find(c => c.k === k);
     if (!course) { course = { k, nameEn: doc.nameEn, o: [] }; catalog.courses.push(course); }
-    const tuple: OfferTuple = [sem, doc.code.slice(5 + courseNoOfKey(k).length), doc.teacher, doc.credits ?? '', doc.lang ?? '', '', doc.time];
+    const tuple: OfferTuple = [sem, doc.code.slice(5 + courseNoOfKey(k).length), splitTeacher(doc.teacher).zh, doc.credits ?? '', doc.lang ?? '', '', doc.time];
     course.o.push(tuple);
     course.o.sort((a, b) => b[0].localeCompare(a[0]));
     const entry = { course, t: tuple };
@@ -609,7 +637,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
   }
 
   const cardOf = (row: CourseRow) => card(row, {
-    t, lang, catalog, loadHistory,
+    t, lang, catalog, loadHistory, loadText,
     semName: semNameById,
     fullText: row.doc && !row.doc.pdfUrl ? byCode.get(row.doc.code)?.text : undefined,
   });
@@ -680,7 +708,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
       if (!covered.has(sem)) ensureCourse(doc, sem);
     }
 
-    const pass = (k: string, x: OfferTuple) => !active || matchOffering(k, x, f, catalog.depts);
+    const pass = (k: string, x: OfferTuple) => !active || matchOffering(k, x, f, catalog.depts, catalog.teacherEn);
     const found = new Map<string, CourseRow>();
     const rowOf = (course: CourseSummary) => {
       let row = found.get(course.k);
@@ -710,7 +738,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
         const offers = c.o.filter(x => pass(c.k, x));
         if (offers.length === 0) continue;
         const s = searchableOf(c);
-        if (hit(s.text, s.compact) || offers.some(x => hit(x[2], compactText(x[2])))) rowOf(c).nameHit = true;
+        if (hit(s.text, s.compact) || offers.some(x => { const tt = teacherText(x[2], catalog.teacherEn); return hit(tt, compactText(tt)); })) rowOf(c).nameHit = true;
       }
     } else {
       for (const c of catalog.courses) if (c.o.some(x => pass(c.k, x))) rowOf(c);

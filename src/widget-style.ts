@@ -149,6 +149,8 @@ th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--bor
 th { background: var(--bg); font-weight: 600; color: var(--muted); }
 tbody tr:last-child td { border-bottom: 0; }
 td a { color: var(--link); }
+.text-row td { white-space: normal; padding-top: 0; }
+td .linkish { min-height: 0; text-align: left; }
 .more { align-self: center; }
 
 @media (max-width: 820px) {

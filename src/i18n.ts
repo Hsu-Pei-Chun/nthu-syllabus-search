@@ -113,6 +113,8 @@ const zh = {
   history: '各學期明細',
   historyLoading: '載入中…',
   historyFailed: '開課紀錄載入失敗，請稍後再試。',
+  textMissing: '找不到這份課綱的內容。',
+  textFailed: '課綱載入失敗，請收合後再試一次。',
   historyCols: ['學期', '科號', '教師', '時間', '學分', '課綱'],
   historyNote: '歷年開課紀錄供參，未來實際開設情形仍以各學期公告為準。',
 };
@@ -219,6 +221,8 @@ const en: Messages = {
   history: 'Details by semester',
   historyLoading: 'Loading…',
   historyFailed: 'Could not load past offerings. Please try again later.',
+  textMissing: 'The text of this syllabus could not be found.',
+  textFailed: 'Could not load the syllabus. Close it and try again.',
   historyCols: ['Semester', 'Course no.', 'Instructor', 'Time', 'Credits', 'Syllabus'],
   historyNote: 'Historical course records are for reference only; future course offerings are subject to each semester’s announcements.',
 };
