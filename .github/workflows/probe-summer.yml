@@ -1,0 +1,19 @@
+# 暫時性：找暑期課綱總表的網址。合併前刪除。
+name: 探測暑期課綱網址（暫時）
+on:
+  push:
+    branches: [claude/project-thread-1d085u]
+    paths: [.github/workflows/probe-summer.yml]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          B=https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645
+          for s in 11030 11130 11230 11330 11430; do
+            for f in "${s}all_syllabus.htm" "${s}all_syllabus_pdf.htm" "${s}all_syllabus_PDF.htm" "${s}_all_syllabus.htm" "${s}_all_syllabus_pdf.htm" "${s}_all_syllabus_txt.htm" "${s}all_syllabus_txt.htm"; do
+              echo "$(curl -s -o /dev/null -m 60 -w '%{http_code} %{size_download}' "$B/$f") $f"
+            done
+          done
+          echo "--- listing"
+          curl -s -m 60 https://curricul.site.nthu.edu.tw/p/412-1208-16645.php | grep -o 'img/4645/[^"]*' | sort -u | head -120 || true
