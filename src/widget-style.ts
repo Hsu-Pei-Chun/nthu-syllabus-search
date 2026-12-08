@@ -143,13 +143,15 @@ details > .snippet + .snippet, details > summary + .snippet { margin-top: 6px; }
 summary { display: inline-flex; align-items: center; min-height: 40px; cursor: pointer; color: var(--link); font-size: 14px; }
 summary:hover { text-decoration: underline; }
 .history-body { display: flex; flex-direction: column; gap: 8px; }
-.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); container-type: inline-size; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
 th { background: var(--bg); font-weight: 600; color: var(--muted); }
 tbody tr:last-child td { border-bottom: 0; }
 td a { color: var(--link); }
-.text-row td { white-space: normal; padding-top: 0; }
+.text-row td { white-space: normal; padding: 0 0 10px; }
+/* 表格在手機上可左右捲動：全文固定在可見範圍內，不跟著表格寬度被裁切 */
+.text-row .fulltext { position: sticky; left: 10px; width: calc(100cqw - 20px); box-sizing: border-box; }
 td .linkish { min-height: 0; text-align: left; }
 .more { align-self: center; }
 
