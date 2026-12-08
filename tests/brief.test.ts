@@ -86,6 +86,16 @@ describe('簡述／TAG 解析', () => {
     expect(rows[1].missing).toBeUndefined();
   });
 
+  it('有「教師英文名」欄時記下英文名（原樣保留，多位教師的順序之後再配對）', () => {
+    const rows = parseBriefRows([
+      ['科號', '中文課名', '教師', '教師英文名', 'TAG'],
+      ['11310LS  220400', '分子', '林郁婷, 傅化文', 'FU, HUA-WEN; LIN, YU-TING', 'x'],
+      ['11310LS  100100', '課', '甲', '', 'x'],
+    ]);
+    expect(rows[0].teacherEn).toBe('FU, HUA-WEN; LIN, YU-TING');
+    expect('teacherEn' in rows[1]).toBe(false);
+  });
+
   it('找不到科號欄時說明原因', () => {
     expect(() => parseBriefRows([['a', 'b']])).toThrow('科號');
   });

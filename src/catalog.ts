@@ -5,6 +5,9 @@
 // 課號相同但課名不同（例如每學期主題不同的專題課）則分開。
 import { compactText, type Doc } from './search.ts';
 import type { DeptInfo, OfferingRow } from './offerings.ts';
+import { resolveTeacherNames, splitEn, splitTeacher, splitZh, teacherText, type TeacherEvidence, type TeacherNames } from './teachers.ts';
+
+export { splitTeacher, teacherText };
 
 /** 最多保留幾個學年度的開課紀錄（含最新學年度） */
 export const KEEP_YEARS = 10;
@@ -103,22 +106,11 @@ export type CoursesFile = {
   offeringSems: string[];
   /** 系所代碼 → 中英文名稱與所屬學院（來自歷年開課資料） */
   depts: Record<string, DeptInfo>;
-  /** 教師中文名 → 英文名（取自課綱總表；歷年開課資料只有中文名，顯示時補上英文名） */
+  /** 教師中文名 → 英文名；個別科號的例外在 teacherEnAt（見 teachers.ts） */
   teacherEn?: Record<string, string>;
+  teacherEnAt?: Record<string, Record<string, string>>;
   courses: CourseSummary[];
 };
-
-/** 課綱總表的教師欄是「中文名 英文名」（例：焦傳金 Chiao Chuan-Chin），拆成中文名與英文名；不是這種格式時 en 為空 */
-export function splitTeacher(s: string): { zh: string; en: string } {
-  const m = s.trim().match(/^(\p{Script=Han}[\p{Script=Han}·．‧]*)\s+(.*[A-Za-z].*)$/u);
-  return m ? { zh: m[1], en: m[2].trim() } : { zh: s.trim(), en: '' };
-}
-
-/** 一次開課的教師（可能多位，以逗號分隔）補上已知的英文名，例：「焦傳金,黃貞祥」→「焦傳金 Chiao Chuan-Chin、黃貞祥 Huang Chen-Hsiang」 */
-export function teacherText(teacher: string, en: Record<string, string> = {}): string {
-  const names = teacher.split(/\s*[,，、]\s*/).filter(Boolean);
-  return names.map(n => (en[n] ? `${n} ${en[n]}` : n)).join('、');
-}
 
 /** data/history/<系所>.json：每次開課的明細，展開某門課時才載入 */
 export type Offering = { sem: string; code: string; teacher: string; time: string; credits: string; pdfUrl: string; text: boolean };
@@ -147,15 +139,19 @@ export function buildCatalog(semesters: SemesterDocs[], data: OfferingData = { o
   const recentFrom = latestYear - RECENT_YEARS + 1;
   const kept = all.filter(id => academicYear(id) >= keepFrom);
 
-  // 教師英文名：課綱總表每學期都有「中文名 英文名」，以最近一學期為準；
-  // 歷年開課資料與明細只存中文名，顯示時再補上英文名，各學期才會一致
-  const teacherEn: Record<string, string> = {};
+  // 教師英文名：收集開課資料、簡述、課綱三種來源，整理成對照表（見 teachers.ts）
+  const evidence: TeacherEvidence[] = [];
   for (const sem of kept) {
+    for (const o of offSems.get(sem)?.values() ?? []) {
+      if (o.teacherEn?.some(Boolean)) evidence.push({ code: o.code, zh: splitZh(o.teacher), en: o.teacherEn, aligned: true, level: 1 });
+    }
     for (const d of docSems.get(sem)?.values() ?? []) {
+      if (d.briefTeacherEn) evidence.push({ code: d.code, zh: splitZh(d.briefTeacher ?? ''), en: splitEn(d.briefTeacherEn), aligned: false, level: 2 });
       const { zh, en } = splitTeacher(d.teacher);
-      if (en && !teacherEn[zh]) teacherEn[zh] = en;
+      if (en) evidence.push({ code: d.code, zh: [zh], en: [en], aligned: true, level: 3 });
     }
   }
+  const names = resolveTeacherNames(evidence);
 
   const summaries = new Map<string, CourseSummary>();
   const history = new Map<string, Map<string, Offering[]>>();
@@ -175,7 +171,8 @@ export function buildCatalog(semesters: SemesterDocs[], data: OfferingData = { o
       // 學期由新到舊處理：英文課名以最近一次為準
       if (!s) { s = { k, nameEn: o?.nameEn || d?.nameEn || '', o: [] }; summaries.set(k, s); }
       if (!s.nameEn) s.nameEn = o?.nameEn || d?.nameEn || '';
-      const teacher = o?.teacher || splitTeacher(d?.teacher ?? '').zh;
+      // 沒有開課資料時：簡述的教師欄列出全部教師，課綱只有主授教師
+      const teacher = o?.teacher || splitZh(d?.briefTeacher ?? '').join(',') || splitTeacher(d?.teacher ?? '').zh;
       const credits = o?.credits || d?.credits || '';
       const time = d?.time ?? '';
       s.o.push([sem, code.slice(5 + courseNo.length), teacher, credits, o?.lang || d?.lang || '', o?.level ?? '', time]);
@@ -206,7 +203,7 @@ export function buildCatalog(semesters: SemesterDocs[], data: OfferingData = { o
       syllabusSems: kept.filter(id => docSems.get(id)?.size),
       offeringSems: kept.filter(id => offSems.has(id)),
       depts: data.depts,
-      teacherEn: Object.fromEntries(Object.entries(teacherEn).sort((a, b) => a[0].localeCompare(b[0]))),
+      ...names,
       courses,
     },
     history: [...history].sort((a, b) => a[0].localeCompare(b[0])).map(([dept, byKey]) => ({
@@ -258,7 +255,7 @@ export type Filter = {
 export const isActive = (f: Filter) =>
   !!(f.years || f.terms?.length || f.college || f.dept || f.level || f.teacher?.trim() || f.credits || f.lang || f.days?.length || f.parts?.length);
 
-export function matchOffering(k: string, t: OfferTuple, f: Filter, depts: Record<string, DeptInfo> = {}, teacherEn: Record<string, string> = {}): boolean {
+export function matchOffering(k: string, t: OfferTuple, f: Filter, depts: Record<string, DeptInfo> = {}, names: TeacherNames = {}): boolean {
   const [sem, , teacher, credits, lang, level, time] = t;
   if (f.years) { const y = academicYear(sem); if (y < f.years[0] || y > f.years[1]) return false; }
   if (f.terms?.length && !f.terms.includes(sem.slice(3, 4) as Term)) return false;
@@ -266,7 +263,7 @@ export function matchOffering(k: string, t: OfferTuple, f: Filter, depts: Record
   if (f.dept && dept !== f.dept) return false;
   if (f.college && depts[dept]?.college !== f.college) return false;
   if (f.level && level !== f.level) return false;
-  if (f.teacher?.trim() && !compactText(teacherText(teacher, teacherEn)).includes(compactText(f.teacher))) return false;
+  if (f.teacher?.trim() && !compactText(teacherText(teacher, names, codeOf(k, t))).includes(compactText(f.teacher))) return false;
   if (f.credits && credits !== f.credits) return false;
   if (f.lang && lang !== f.lang) return false;
   if (f.days?.length || f.parts?.length) {
