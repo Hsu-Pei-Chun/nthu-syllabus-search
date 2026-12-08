@@ -85,6 +85,7 @@ npx tsx src/build-index.ts 給培鈞_近5年課程.xlsx
 | 簡述／TAG | 「各類資料提供--所系專用」頁（需登入）的「TAG / SDGS / 簡述」表格 | Excel |
 
 老師上傳課綱時可選 PDF 或文字，所以課綱分在兩個總表；簡述／TAG 是另一份 Excel，載入時依科號併進課綱，只有簡述、沒有課綱的課也搜得到（卡片標示「尚無課綱」）。簡述 Excel 的語言欄是 `#N/A`（校方以公式查不到這個科號，多半是外校課程或空殼科號）且歷年開課資料也沒有的課，不列入開課紀錄與搜尋結果。一個 Excel 含多個學期時（例如 110–112 學年度的檔案一檔一學年），依科號前 5 碼分別存成各學期的簡述檔；SDG 欄位不匯入。
+暑期的簡述 Excel 用英文欄名（`course_no`、`course_title`、`tag`、`description`），同樣可匯入。暑期課綱不在課務組網站，總表在校務資訊系統 `https://www.ccxp.nthu.edu.tw/ccxp/UPDATE/JH/output/all_syllabus.htm`（不需登入，但只有當下這一個暑期，且只列已上傳課綱的課），要在暑期結束前匯入。
 簡述／TAG 的頁面要登入，但 Excel 檔本身是公開網址：登入後在連結上按右鍵「複製連結網址」即可。
 
 1. 到 GitHub repo 的 **Actions → 更新課綱並發布 → Run workflow**
