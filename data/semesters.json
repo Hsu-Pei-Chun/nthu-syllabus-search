@@ -25,15 +25,17 @@
     "id": "11430",
     "label": "114 學年度暑期",
     "sources": [
-      "https://www.ccxp.nthu.edu.tw/ccxp/UPDATE/JH/output/all_syllabus.htm"
+      "https://www.ccxp.nthu.edu.tw/ccxp/UPDATE/JH/output/all_syllabus.htm",
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11430_all_pdf_syllabus.htm",
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11430_all_txt_syllabus.htm"
     ],
-    "updatedAt": "2026-12-08T16:33:02.868Z",
+    "updatedAt": "2026-12-09T02:15:21.683Z",
     "count": 58,
     "pdf": 24,
-    "textDocs": 0,
+    "textDocs": 34,
     "briefs": 58,
     "briefSource": "file:110_114_summer_tag_description.xlsx",
-    "noText": 0,
+    "noText": 1,
     "failed": 0,
     "failures": []
   },
@@ -74,14 +76,17 @@
   {
     "id": "11330",
     "label": "113 學年度暑期",
-    "sources": [],
-    "updatedAt": "2026-12-08T16:28:45.846Z",
+    "sources": [
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11330_all_pdf_syllabus.htm",
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11330_all_txt_syllabus.htm"
+    ],
+    "updatedAt": "2026-12-09T02:15:09.779Z",
     "count": 47,
-    "pdf": 0,
-    "textDocs": 0,
+    "pdf": 26,
+    "textDocs": 21,
     "briefs": 47,
     "briefSource": "file:110_114_summer_tag_description.xlsx",
-    "noText": 0,
+    "noText": 1,
     "failed": 0,
     "failures": []
   },
@@ -122,14 +127,17 @@
   {
     "id": "11230",
     "label": "112 學年度暑期",
-    "sources": [],
-    "updatedAt": "2026-12-08T16:28:45.851Z",
+    "sources": [
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11230_all_pdf_syllabus.htm",
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11230_all_txt_syllabus.htm"
+    ],
+    "updatedAt": "2026-12-09T02:14:40.125Z",
     "count": 54,
-    "pdf": 0,
-    "textDocs": 0,
+    "pdf": 26,
+    "textDocs": 28,
     "briefs": 54,
     "briefSource": "file:110_114_summer_tag_description.xlsx",
-    "noText": 0,
+    "noText": 1,
     "failed": 0,
     "failures": []
   },
@@ -170,14 +178,17 @@
   {
     "id": "11130",
     "label": "111 學年度暑期",
-    "sources": [],
-    "updatedAt": "2026-12-08T16:28:45.855Z",
+    "sources": [
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11130_all_pdf_syllabus.htm",
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11130_all_txt_syllabus.htm"
+    ],
+    "updatedAt": "2026-12-09T02:14:13.685Z",
     "count": 55,
-    "pdf": 0,
-    "textDocs": 0,
+    "pdf": 38,
+    "textDocs": 17,
     "briefs": 55,
     "briefSource": "file:110_114_summer_tag_description.xlsx",
-    "noText": 0,
+    "noText": 1,
     "failed": 0,
     "failures": []
   },
@@ -218,14 +229,17 @@
   {
     "id": "11030",
     "label": "110 學年度暑期",
-    "sources": [],
-    "updatedAt": "2026-12-08T16:28:45.859Z",
+    "sources": [
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11030_all_pdf_syllabus.htm",
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11030_all_txt_syllabus.htm"
+    ],
+    "updatedAt": "2026-12-09T02:13:35.900Z",
     "count": 49,
-    "pdf": 0,
-    "textDocs": 0,
+    "pdf": 28,
+    "textDocs": 21,
     "briefs": 49,
     "briefSource": "file:110_114_summer_tag_description.xlsx",
-    "noText": 0,
+    "noText": 2,
     "failed": 0,
     "failures": []
   },
