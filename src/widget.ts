@@ -372,6 +372,8 @@ export function mount(host: El, opts: string | MountOptions = {}) {
   let byCode = new Map<string, Doc>();
   let rows: CourseRow[] = [];
   let shown = 0;
+  /** 逐學期顯示時，使用者在中途已展開的筆數 */
+  let partialShown = 0;
   let run = 0;
   // 狀態列的內容記成函式，切換語言時可以用新語言重畫
   let statusMsg: (t: Messages) => string = x => x.loadingList;
@@ -612,13 +614,23 @@ export function mount(host: El, opts: string | MountOptions = {}) {
   const getJson = <T,>(file: string): Promise<T> => fetch(new URL(`data/${file}`, base))
     .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json() as Promise<T>; });
 
+  // 課綱檔（每學期約 5 MB）一次只下載一份、依要求順序（新到舊）：
+  // 同時下載會平分頻寬，最新學期反而要等全部下載完才出得來；排隊下載可以先搜尋最新學期。
+  let syllabusQueue: Promise<unknown> = Promise.resolve();
+  const getQueued = <T,>(file: string): Promise<T> => {
+    const body = syllabusQueue.then(() => fetch(new URL(`data/${file}`, base)))
+      .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.text(); });
+    syllabusQueue = body.catch(() => undefined);
+    return body.then(text => JSON.parse(text) as T);
+  };
+
   const loadSemester = (sem: SemesterInfo) => {
     const id = sem.id;
     if (!cache.has(id)) {
       // 只有簡述、還沒有課綱的學期不會有課綱檔
       const hasSyllabi = sem.pdf === undefined || sem.pdf + (sem.textDocs ?? 0) > 0;
       const p = Promise.all([
-        hasSyllabi ? getJson<{ docs: Doc[] }>(`syllabi-${id}.json`).then(f => f.docs) : Promise.resolve([] as Doc[]),
+        hasSyllabi ? getQueued<{ docs: Doc[] }>(`syllabi-${id}.json`).then(f => f.docs) : Promise.resolve([] as Doc[]),
         sem.briefs ? getJson<{ briefs: BriefLike[] }>(`briefs-${id}.json`).then(f => f.briefs) : Promise.resolve([] as BriefLike[]),
       ]).then(([docs, briefs]) => prepare(withBriefs(docs, briefs)));
       p.catch(() => cache.delete(id)); // 失敗時下次可重試
@@ -693,6 +705,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
   async function doSearch() {
     const q = query;
     const mine = ++run;
+    partialShown = 0;
     renderFilterState();
     const keywords = parseKeywords(q);
     const f = readFilter();
@@ -715,17 +728,35 @@ export function mount(host: El, opts: string | MountOptions = {}) {
       if (scope.length === 1) setStatus(x => x.loadingSemester(semNameById(scope[0].id)));
       else setStatus(x => x.loadingRange); // 不顯示學期數，以免被誤會成搜尋結果
     }
-    let indexes: Indexed[][];
-    try {
-      indexes = await Promise.all(scope.map(s => loadSemester(s)));
-    } catch (e) {
+    // 逐學期顯示：每載入完一個學期就先用已載入的學期算一次結果，最後一個學期載完才是最終結果
+    const indexes: (Indexed[] | undefined)[] = scope.map(() => undefined);
+    let left = scope.length;
+    let failed = false;
+    let wake: () => void = () => {};
+    scope.forEach((s, i) => loadSemester(s).then(ix => { indexes[i] = ix; left--; wake(); }, e => {
+      if (failed) return;
+      failed = true;
       if (mine === run) setStatus(x => x.semesterFailed(errText(e)));
-      return;
+      wake();
+    }));
+    for (;;) {
+      if (left > 0 && !failed) await new Promise<void>(r => { wake = r; });
+      if (mine !== run || failed) return; // 使用者已經改了條件，或載入失敗
+      const done = left === 0;
+      // 第一次搜尋時先等最新學期（scope[0]）載完再顯示，之後每多一個學期更新一次
+      if (!done && !indexes[0]) continue;
+      render(scope, indexes, keywords, f, active, !done);
+      if (done) return;
     }
-    if (mine !== run) return; // 使用者已經改了條件
+  }
 
+  function render(scope: SemesterInfo[], all: (Indexed[] | undefined)[], keywords: string[], f: ReturnType<typeof readFilter>, active: boolean, partial: boolean) {
+    const q = query;
+    const label = (x: Messages) => scopeText(x);
+    const loadedScope = scope.filter((_, i) => all[i]);
+    const indexes = all.filter((x): x is Indexed[] => !!x);
     byCode = new Map(indexes.flatMap(index => index.map(x => [x.doc.code, x.doc] as [string, Doc])));
-    const semOfDoc = new Map(scope.flatMap((s, i) => indexes[i].map(x => [x.doc.code, s.id] as [string, string])));
+    const semOfDoc = new Map(loadedScope.flatMap((s, i) => indexes[i].map(x => [x.doc.code, s.id] as [string, string])));
     // 彙整檔涵蓋的學期以彙整檔為準：不在裡面的課（例：查無開課資料、已被排除的科號）不補回
     const covered = new Set(catalog.semesters);
     for (const [code, doc] of byCode) {
@@ -746,7 +777,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
 
     if (keywords.length) {
       // 1) 課綱、簡述、TAG 全文
-      scope.forEach((s, i) => {
+      loadedScope.forEach((s, i) => {
         const r = search(indexes[i], q, doc => { const e = byOffer.get(doc.code); return !!e && pass(e.course.k, e.t); });
         for (const res of r.results) {
           const e = byOffer.get(res.code)!;
@@ -783,11 +814,16 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     rows = [...found.values()].sort(keywords.length
       ? (a, b) => Number(b.nameHit) - Number(a.nameHit) || (b.doc?.total ?? 0) - (a.doc?.total ?? 0) || latestOf(b).localeCompare(latestOf(a)) || a.key.localeCompare(b.key)
       : (a, b) => a.key.localeCompare(b.key));
+    // 載入中途更新時保留使用者已展開的筆數
+    const keep = partialShown;
     shown = 0; list.replaceChildren();
     const n = rows.length;
 
-    setStatus(x => (n ? x.found(label(x), n) : keywords.length ? x.none(label(x)) : x.noneFilter(label(x))));
+    if (partial) setStatus(x => (n ? x.foundSoFar(label(x), n) : x.loadingRange));
+    else setStatus(x => (n ? x.found(label(x), n) : keywords.length ? x.none(label(x)) : x.noneFilter(label(x))));
     renderMore();
+    while (shown < keep && shown < rows.length) renderMore();
+    partialShown = partial ? Math.max(shown, keep) : 0;
   }
 
   function setLang(next: Lang) {
