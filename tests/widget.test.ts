@@ -30,6 +30,10 @@ const offerings = {
   offerings: [
     { code: '11010AAA 100100', name: '人工智慧導論', nameEn: 'Introduction to Artificial Intelligence', credits: '3', lang: '英', level: 'U', teacher: '王老師' },
     { code: '11020EEE 500000', name: '古典課程', nameEn: 'Classics', credits: '2', lang: '中', level: 'G', teacher: '林老師' },
+    // 新版（110–115）開課資料：有上課時間與備註欄
+    { code: '11020GGG 600000', name: '希臘文選讀', nameEn: 'Greek Readings', credits: '2', lang: '中', level: 'G', teacher: '蘇老師', time: 'R7R8',
+      xclass: true as const, remote: '面授+同步', remoteEn: 'In-person / Sync', ge: '*7:人文歷史類 Humane Studies、Historical Studies',
+      prereq: '擋修對象：全校；先修科目：希臘文一-成績需C-以上；上述條件一定要有，則不擋修。' },
   ],
   depts: {
     AAA: { zh: '人工智慧學系', en: 'Department of AI', college: '電機資訊學院', collegeEn: 'College of EECS' },
@@ -368,6 +372,34 @@ describe('歷年開課紀錄', () => {
       ['110 學年度第 1 學期', 'AAA 100100', '王老師', '', '3', '—'],
     ]);
     expect(box.querySelector('.hint')!.textContent).toBe('歷年開課紀錄供參，未來實際開設情形仍以各學期公告為準。');
+  });
+});
+
+describe('新版開課資料的備註', () => {
+  it('卡片列出 X-Class、遠距、通識類別與「有擋修」；各學期明細在該學期下方列出擋修條件', async () => {
+    const w = await setup();
+    await w.search('希臘文選讀');
+    const card = w.$$('article')[0];
+    expect(texts(card.querySelectorAll('.meta .tag'))).toEqual(['X-Class', '遠距：面授+同步', '通識：人文歷史類', '有擋修']);
+    expect(card.querySelector('.time')!.textContent).toBe('週四 7–8');
+    const box = card.querySelector('details.history') as HTMLDetailsElement;
+    box.open = true;
+    box.dispatchEvent(new Event('toggle'));
+    await vi.waitFor(() => expect(box.querySelector('.note-row')).not.toBeNull());
+    expect(box.querySelector('.note-row')!.textContent).toBe('X-Class · 遠距：面授+同步 · 通識：人文歷史類擋修：擋修對象：全校；先修科目：希臘文一-成績需C-以上；上述條件一定要有，則不擋修。');
+  });
+
+  it('英文模式用英文的遠距與通識類別，擋修條件註明只有中文', async () => {
+    const w = await setup({ 'data-lang': 'en' });
+    await w.search('希臘文選讀');
+    const card = w.$$('article')[0];
+    expect(texts(card.querySelectorAll('.meta .tag'))).toEqual(['X-Class', 'Distance learning: In-person / Sync', 'GE: Humane Studies、Historical Studies', 'Has prerequisites']);
+    const box = card.querySelector('details.history') as HTMLDetailsElement;
+    box.open = true;
+    box.dispatchEvent(new Event('toggle'));
+    await vi.waitFor(() => expect(box.querySelector('.note-row')).not.toBeNull());
+    expect(box.querySelector('.note-row strong')!.textContent).toBe('Prerequisites (in Chinese only): ');
+    expect(box.querySelector('.note-row span')!.getAttribute('lang')).toBe('zh-Hant');
   });
 });
 

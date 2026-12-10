@@ -1,10 +1,12 @@
 {"dept":"IOSE","courses":{
-"IOSE5001|太空船設計理論和實務":[{"sem":"11420","code":"11420IOSE500100","teacher":"羅之愷","time":"T2T3T4","credits":"3","pdfUrl":"","text":true}],
+"IOSE5001|太空船設計理論和實務":[{"sem":"11520","code":"11520IOSE500100","teacher":"羅之愷","time":"T2T3T4","credits":"3","pdfUrl":"","text":false},{"sem":"11420","code":"11420IOSE500100","teacher":"羅之愷","time":"T2T3T4","credits":"3","pdfUrl":"","text":true}],
 "IOSE5003|立方衛星設計與實作":[{"sem":"11510","code":"11510IOSE500300","teacher":"羅之愷","time":"T2T3T4","credits":"3","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11510IOSE500300.pdf","text":false}],
-"IOSE5004|衛星任務與系統設計":[{"sem":"11420","code":"11420IOSE500400","teacher":"郭添全","time":"RaRbRc","credits":"3","pdfUrl":"","text":true}],
-"IOSE5005|書報討論":[{"sem":"11510","code":"11510IOSE500500","teacher":"蕭棟元","time":"M2M3","credits":"1","pdfUrl":"","text":true},{"sem":"11420","code":"11420IOSE500500","teacher":"張敬,林昭安","time":"T7T8","credits":"1","pdfUrl":"","text":true}],
+"IOSE5004|衛星任務與系統設計":[{"sem":"11520","code":"11520IOSE500400","teacher":"郭添全","time":"RaRbRc","credits":"3","pdfUrl":"","text":false},{"sem":"11420","code":"11420IOSE500400","teacher":"郭添全","time":"RaRbRc","credits":"3","pdfUrl":"","text":true}],
+"IOSE5005|書報討論":[{"sem":"11520","code":"11520IOSE500500","teacher":"林洸銓","time":"T7T8","credits":"1","pdfUrl":"","text":false},{"sem":"11510","code":"11510IOSE500500","teacher":"蕭棟元","time":"M2M3","credits":"1","pdfUrl":"","text":true},{"sem":"11420","code":"11420IOSE500500","teacher":"林昭安,張敬","time":"T7T8","credits":"1","pdfUrl":"","text":true}],
 "IOSE5006|太空輻射與電子元件測試":[{"sem":"11420","code":"11420IOSE500600","teacher":"蕭棟元","time":"R2R3R4","credits":"3","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11420IOSE500600.pdf","text":false}],
 "IOSE5007|衛星系統導論":[{"sem":"11510","code":"11510IOSE500700","teacher":"林新發","time":"WaWbWc","credits":"3","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11510IOSE500700.pdf","text":false}],
 "IOSE5008|太空動力與熱系統":[{"sem":"11510","code":"11510IOSE500800","teacher":"胡相宸","time":"MaMbMc","credits":"3","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11510IOSE500800.pdf","text":false}],
-"IOSE6001|論文研究":[{"sem":"11510","code":"11510IOSE600100","teacher":"指導教授","time":"","credits":"0","pdfUrl":"","text":true}]
+"IOSE5009|衛星訊號接收實作與分析":[{"sem":"11520","code":"11520IOSE500900","teacher":"蕭棟元","time":"M3M4Mn","credits":"3","pdfUrl":"","text":false}],
+"IOSE5010|微重力流體力學與熱管理":[{"sem":"11520","code":"11520IOSE501000","teacher":"胡相宸","time":"MaMbMc","credits":"3","pdfUrl":"","text":false}],
+"IOSE6001|論文研究":[{"sem":"11520","code":"11520IOSE600100","teacher":"指導教授","time":"","credits":"0","pdfUrl":"","text":false},{"sem":"11510","code":"11510IOSE600100","teacher":"指導教授","time":"","credits":"0","pdfUrl":"","text":true}]
 }}

@@ -90,7 +90,7 @@ const zh = {
   dayNames: { M: '一', T: '二', W: '三', R: '四', F: '五', S: '六', U: '日' } as Record<string, string>,
   parts: '時段',
   partNames: { morning: '上午', noon: '中午', afternoon: '下午', evening: '晚上' } as Record<string, string>,
-  timeHint: '勾選星期或時段時，只列出上課時間「全部」落在所選範圍內的課。只有已公告課綱的學期有上課時間，歷年開課資料沒有。',
+  timeHint: '勾選星期或時段時，只列出上課時間「全部」落在所選範圍內的課。沒有上課時間的課（例如論文、實習）不會列出。',
   years: '學年度',
   yearFrom: '起',
   yearTo: '迄',
@@ -117,6 +117,11 @@ const zh = {
   textFailed: '課綱載入失敗，請收合後再試一次。',
   historyCols: ['學期', '科號', '教師', '時間', '學分', '課綱'],
   historyNote: '歷年開課紀錄供參，未來實際開設情形仍以各學期公告為準。',
+  tagRemote: (r: string) => `遠距：${r}`,
+  tagGe: (g: string) => `通識：${g}`,
+  tagPrereq: '有擋修',
+  tagPrereqTitle: '擋修條件見「各學期明細」',
+  notePrereq: '擋修',
 };
 
 export type Messages = typeof zh;
@@ -199,7 +204,7 @@ const en: Messages = {
   dayNames: { M: 'Mon', T: 'Tue', W: 'Wed', R: 'Thu', F: 'Fri', S: 'Sat', U: 'Sun' },
   parts: 'Time of day',
   partNames: { morning: 'Morning', noon: 'Noon', afternoon: 'Afternoon', evening: 'Evening' },
-  timeHint: 'When days or times are selected, only courses that meet entirely within them are listed. Class times are only known for semesters with published syllabi.',
+  timeHint: 'When days or times are selected, only courses that meet entirely within them are listed. Courses without a class time (such as theses and internships) are not listed.',
   years: 'Academic years',
   yearFrom: 'From',
   yearTo: 'To',
@@ -225,6 +230,11 @@ const en: Messages = {
   textFailed: 'Could not load the syllabus. Close it and try again.',
   historyCols: ['Semester', 'Course no.', 'Instructor', 'Time', 'Credits', 'Syllabus'],
   historyNote: 'Historical course records are for reference only; future course offerings are subject to each semester’s announcements.',
+  tagRemote: r => `Distance learning: ${r}`,
+  tagGe: g => `GE: ${g}`,
+  tagPrereq: 'Has prerequisites',
+  tagPrereqTitle: 'See “Details by semester” for the prerequisite rules (in Chinese only)',
+  notePrereq: 'Prerequisites (in Chinese only)',
 };
 
 export const MESSAGES: Record<Lang, Messages> = { zh, en };

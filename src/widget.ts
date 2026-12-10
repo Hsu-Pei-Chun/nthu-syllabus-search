@@ -13,7 +13,7 @@ import { semesterLabel, semesterLabelEn } from './semester.ts';
 import { MESSAGES, isLang, loadLang, saveLang, type Lang, type Messages } from './i18n.ts';
 import {
   DAYS, PARTS, TERMS, academicYear, codeOf, timeGroups, courseKey, courseNoOfKey, deptOfKey, historyFileName, isActive, matchOffering, nameOfKey, splitTeacher, teacherText, semsOf, statusOf,
-  type CourseSummary, type CoursesFile, type Day, type Filter, type HistoryFile, type OfferTuple, type Offering, type Part, type Term,
+  type CourseSummary, type CoursesFile, type Day, type Filter, type HistoryFile, type OfferTuple, type OfferNotes, type Offering, type Part, type Term,
 } from './catalog.ts';
 
 const PAGE = 50;
@@ -98,7 +98,7 @@ function historyBlock(row: CourseRow, c: CardCtx) {
     c.loadHistory(deptOfKey(row.key)).then(file => {
       const list: Offering[] = file.courses[row.key] ?? [];
       const head = h('tr', {}, ...t.historyCols.map(x => h('th', { scope: 'col' }, x)));
-      const rows = list.map(o => h('tr', {},
+      const rows = list.flatMap(o => [h('tr', {},
         h('td', {}, c.semName(o.sem)),
         h('td', { class: 'mono pre' }, codeText(o.code.slice(5))),
         h('td', {}, teacherText(o.teacher, c.catalog, o.code)),
@@ -106,7 +106,20 @@ function historyBlock(row: CourseRow, c: CardCtx) {
         h('td', {}, o.credits),
         h('td', {}, o.pdfUrl
           ? h('a', { href: o.pdfUrl, target: '_blank', rel: 'noopener noreferrer' }, 'PDF')
-          : (o.text ? textToggle(o) : '—'))));
+          : (o.text ? textToggle(o) : '—'))), ...noteRow(o)]);
+      // 新版歷年開課資料的備註（X-Class、遠距課、通識類別、擋修）列在該學期下方
+      function noteRow(o: Offering) {
+        const en = c.lang === 'en';
+        const tags = [
+          o.xclass ? 'X-Class' : '',
+          o.remote ? t.tagRemote(en ? o.remoteEn || o.remote : o.remote) : '',
+          o.ge ? t.tagGe(en ? o.geEn || o.ge : o.ge) : '',
+        ].filter(Boolean);
+        if (!tags.length && !o.prereq) return [];
+        return [h('tr', { class: 'note-row' }, h('td', { colspan: String(t.historyCols.length) },
+          tags.length ? h('p', {}, tags.join(' · ')) : null,
+          o.prereq ? h('p', {}, h('strong', {}, t.notePrereq + (en ? ': ' : '：')), h('span', { lang: 'zh-Hant' }, o.prereq)) : null))];
+      }
       // 文字檔課綱沒有檔案可連：按下後在該列下方展開全文
       function textToggle(o: Offering) {
         const btn = h('button', { type: 'button', class: 'linkish', 'aria-expanded': 'false' }, t.textSyllabus) as HTMLButtonElement;
@@ -133,6 +146,18 @@ function historyBlock(row: CourseRow, c: CardCtx) {
     }).catch(() => { loaded = false; body.replaceChildren(h('p', { class: 'hint' }, t.historyFailed)); });
   });
   return box;
+}
+
+/** 卡片上的備註標籤：X-Class、遠距課、通識類別、有擋修（條件全文在各學期明細） */
+function noteTags(n: OfferNotes | undefined, t: Messages, lang: Lang) {
+  if (!n) return [];
+  const en = lang === 'en';
+  return [
+    n.x ? h('span', { class: 'tag' }, 'X-Class') : null,
+    n.r ? h('span', { class: 'tag' }, t.tagRemote(en ? n.re || n.r : n.r)) : null,
+    n.g ? h('span', { class: 'tag' }, t.tagGe(en ? n.ge || n.g : n.g)) : null,
+    n.p ? h('span', { class: 'tag prereq', title: t.tagPrereqTitle }, t.tagPrereq) : null,
+  ].filter(Boolean);
 }
 
 /** 易讀的上課時間，例如「週三 2–4」；原始代碼放在 title */
@@ -182,7 +207,8 @@ function card(row: CourseRow, c: CardCtx) {
     shown[3] ? h('span', {}, t.creditsShort(shown[3])) : null,
     shown[4] ? h('span', {}, t.langOption(shown[4])) : null,
     shown[5] ? h('span', {}, t.levelNames[shown[5]] ?? shown[5]) : null,
-    shown[6] ? timeEl(shown[6], t) : null);
+    shown[6] ? timeEl(shown[6], t) : null,
+    ...noteTags(shown[7], t, lang));
 
   const r = row.doc;
   const link = r
@@ -357,7 +383,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     combos.get(sel)?.sync();
   }
 
-  const distinct = (i: number) => [...new Set(catalog.courses.flatMap(c => c.o.map(x => x[i])))].filter(Boolean);
+  const distinct = (i: 3 | 4 | 5) => [...new Set(catalog.courses.flatMap(c => c.o.map(x => x[i])))].filter(Boolean);
 
   /** 使用者還沒自己選過時，課綱全文預設跟著「開課期間」：本學期只搜最新學期，近 3 年／全部年度／自訂搜那些學期 */
   let syllabiChosen = false;

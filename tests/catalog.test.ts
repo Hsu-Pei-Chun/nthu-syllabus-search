@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { buildCatalog, codeOf, courseKey, courseNoOf, deptOf, isActive, matchOffering, parseTime, semsOf, splitTeacher, statusOf, teacherText, timeGroups, type OfferTuple } from '../src/catalog.ts';
-import { isOfferingSheet, parseOfferingRows } from '../src/offerings.ts';
+import { buildCatalog, codeOf, geNames, courseKey, courseNoOf, deptOf, isActive, matchOffering, parseTime, semsOf, splitTeacher, statusOf, teacherText, timeGroups, type OfferTuple } from '../src/catalog.ts';
+import { isOfferingSheet, parseOfferingRows, prereqText } from '../src/offerings.ts';
 import type { Doc } from '../src/search.ts';
 
 const doc = (code: string, name: string, extra: Partial<Doc> = {}): Doc =>
@@ -44,6 +44,61 @@ describe('歷年開課資料 Excel', () => {
   it('Instructor 欄的英文名與教師一一對應（一列一位教師）', () => {
     const withEn = rows.map((r, i) => (i === 0 ? r : r.map((c, j) => (j === 7 ? `EN-${r[6]}` : c))));
     expect(parseOfferingRows(withEn).offerings.map(o => [o.teacher, o.teacherEn])).toEqual([['甲,乙', ['EN-甲', 'EN-乙']], ['丙', ['EN-丙']]]);
+  });
+});
+
+describe('新版歷年開課資料 Excel（110–115，含上課時間與備註欄）', () => {
+  const header = ['C_KEY', '課名', 'C_NAME_EN', '學分', '授課語言', 'Language of Instruction', '教師', 'TEA_NAME_EN', '上課時間', '開課代碼', 'Program Level',
+    'NOTE:X-Class', '備註:遠距課', 'Note:Distance Learning', '備註:通識相關課General Education–Related Courses', '系所全名', '院全名', '學年Academic Year', '學期別 Semester',
+    'Offering Department', 'Offering College', '是否有擋修'];
+  const rows = [header,
+    ['11520CS  135501', '程式設計', 'Programming', 3, '中', 'Taught in Chinese', '甲', 'JIA', 'T3T4R3R4', 'CS', '大學部 Undergraduate', 'X-Class', '遠距課:面授＋同步', 'Distance Learning:In-person / Sync',
+      '*7:人文歷史類 Humane Studies、Historical Studies', '資訊工程學系', '電機資訊學院', '115', '11520', 'Department of Computer Science', 'College of EECS',
+      '\n  擋修對象 : 全校 \n  先修科目 : 排球一-成績需C-以上排球二-成績需C-以上上述條件一定要有，則不擋修。'],
+    ['11520CS  135501', '程式設計', 'Programming', 3, '中', 'Taught in Chinese', '乙', 'YI', 'T3T4R3R4', 'CS', '大學部 Undergraduate', 'X-Class', '遠距課:面授＋同步', 'Distance Learning:In-person / Sync',
+      '*7:人文歷史類 Humane Studies、Historical Studies', '資訊工程學系', '電機資訊學院', '115', '11520', 'Department of Computer Science', 'College of EECS', ''],
+    ['11520CS  540000', '機器學習', 'ML', 3, '英', 'Offered in English', '丙', 'BING', '', 'CS', '研究所 Graduate', '', '', '', '', '資訊工程學系', '電機資訊學院', '115', '11520', 'Department of Computer Science', 'College of EECS', ''],
+  ].map(r => r.map(String));
+
+  it('新標題（課名、學分、系所全名…）也認得；讀出上課時間、X-Class、遠距、通識、擋修', () => {
+    expect(isOfferingSheet(rows)).toBe(true);
+    const { offerings, depts } = parseOfferingRows(rows);
+    expect(offerings).toEqual([
+      { code: '11520CS  135501', name: '程式設計', nameEn: 'Programming', credits: '3', lang: '中', level: 'U', teacher: '甲,乙', teacherEn: ['JIA', 'YI'],
+        time: 'T3T4R3R4', xclass: true, remote: '面授+同步', remoteEn: 'In-person / Sync', ge: '*7:人文歷史類 Humane Studies、Historical Studies',
+        prereq: '擋修對象：全校；先修科目：排球一-成績需C-以上、排球二-成績需C-以上；上述條件一定要有，則不擋修。' },
+      { code: '11520CS  540000', name: '機器學習', nameEn: 'ML', credits: '3', lang: '英', level: 'G', teacher: '丙', teacherEn: ['BING'] },
+    ]);
+    expect(depts.CS).toEqual({ zh: '資訊工程學系', en: 'Department of Computer Science', college: '電機資訊學院', collegeEn: 'College of EECS' });
+  });
+
+  it('擋修條件整理成易讀格式', () => {
+    expect(prereqText('擋修對象 : 全校   先修科目 : 微積分一-成績需D以上曾修微積分一(AP先修課程)上述條件任選一科，而且未修過微積分二(數學系)上述條件一定要有，則不擋修。'))
+      .toBe('擋修對象：全校；先修科目：微積分一-成績需D以上、曾修微積分一(AP先修課程)；上述條件任選一科，而且未修過微積分二(數學系)；上述條件一定要有，則不擋修。');
+    expect(prereqText('擋修對象 : 數學系   先修科目 : 未修過微積分一(數學系)未修過微積分二(數學系)上述條件一定要有，則不擋修。'))
+      .toBe('擋修對象：數學系；先修科目：未修過微積分一(數學系)、未修過微積分二(數學系)；上述條件一定要有，則不擋修。');
+  });
+
+  it('通識類別拆成中英文', () => {
+    expect(geNames('*7:人文歷史類 Humane Studies、Historical Studies')).toEqual({ zh: '人文歷史類', en: 'Humane Studies、Historical Studies' });
+    expect(geNames('*3:向度四：公民、社會與世界 Dimension IV  (109學年度起適用)')).toEqual({ zh: '向度四：公民、社會與世界', en: 'Dimension IV' });
+    expect(geNames('*1:向度二：生命、自然與科技 Dimension II  (109學年度起適用')).toEqual({ zh: '向度二：生命、自然與科技', en: 'Dimension II' });
+  });
+
+  it('彙整：上課時間以開課資料為準（沒有才用課綱），備註進卡片與各學期明細', () => {
+    const { offerings, depts } = parseOfferingRows(rows);
+    const sems = [{ id: '11520', docs: [doc('11520CS  135501', '程式設計', { time: 'T3' }), doc('11520CS  540000', '機器學習', { time: 'F5F6' })] }];
+    const { courses, history } = buildCatalog(sems, { offerings, depts });
+    expect(courses.latest).toBe('11520');
+    expect(courses.courses.map(c => c.o[0])).toEqual([
+      ['11520', '01', '甲,乙', '3', '中', 'U', 'T3T4R3R4', { x: 1, r: '面授+同步', re: 'In-person / Sync', g: '人文歷史類', ge: 'Humane Studies、Historical Studies', p: 1 }],
+      ['11520', '00', '丙', '3', '英', 'G', 'F5F6'],
+    ]);
+    expect(history[0].courses['CS  1355|程式設計'][0]).toMatchObject({
+      time: 'T3T4R3R4', xclass: true, remote: '面授+同步', remoteEn: 'In-person / Sync', ge: '人文歷史類', geEn: 'Humane Studies、Historical Studies',
+      prereq: '擋修對象：全校；先修科目：排球一-成績需C-以上、排球二-成績需C-以上；上述條件一定要有，則不擋修。',
+    });
+    expect(history[0].courses['CS  5400|機器學習'][0]).not.toHaveProperty('prereq');
   });
 });
 
@@ -201,7 +256,7 @@ describe('篩選（每一次開課）', () => {
     expect(m({ days: ['M'] })).toBe(false);
     expect(m({ parts: ['afternoon'] })).toBe(true);
     expect(m({ parts: ['morning'] })).toBe(false);
-    expect(m({ days: ['M'] }, [...t.slice(0, 6), ''] as OfferTuple)).toBe(false);
+    expect(m({ days: ['M'] }, [...t.slice(0, 6), ''] as unknown as OfferTuple)).toBe(false);
   });
 
   it('沒有任何條件時不算啟用', () => {
