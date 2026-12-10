@@ -86,6 +86,14 @@ type CardCtx = {
 
 const codeText = (code: string) => code.replace(/\s+/g, ' ');
 
+/** 載入中：一條來回滑動的細進度條加一行短文字。課程清單、課綱、歷年開課紀錄共用。
+ *  系統設定「減少動態效果」時進度條停住（見 widget-style.ts），只留文字。 */
+function loader(text = '') {
+  const label = h('span', { class: 'loader-text' }, text);
+  const el = h('div', { class: 'loader' }, h('span', { class: 'loader-bar', 'aria-hidden': 'true' }), label);
+  return { el, set(next: string | null) { el.hidden = next === null; if (next !== null) label.textContent = next; } };
+}
+
 function historyBlock(row: CourseRow, c: CardCtx) {
   const { t } = c;
   const body = h('div', { class: 'history-body' });
@@ -94,7 +102,7 @@ function historyBlock(row: CourseRow, c: CardCtx) {
   box.addEventListener('toggle', () => {
     if (!box.open || loaded) return;
     loaded = true;
-    body.replaceChildren(h('p', { class: 'hint' }, t.historyLoading));
+    body.replaceChildren(h('div', { role: 'status' }, loader(t.historyLoading).el));
     c.loadHistory(deptOfKey(row.key)).then(file => {
       const list: Offering[] = file.courses[row.key] ?? [];
       const head = h('tr', {}, ...t.historyCols.map(x => h('th', { scope: 'col' }, x)));
@@ -134,7 +142,7 @@ function historyBlock(row: CourseRow, c: CardCtx) {
           btn.setAttribute('aria-expanded', String(open));
           if (!open || state !== 'idle') return;
           state = 'loading';
-          box.textContent = t.historyLoading;
+          box.replaceChildren(h('div', { role: 'status' }, loader(t.historyLoading).el));
           c.loadText(o.sem, o.code).then(
             text => { state = 'done'; box.textContent = text || t.textMissing; },
             () => { state = 'idle'; box.textContent = t.textFailed; }); // 失敗時收合再展開可重試
@@ -284,7 +292,8 @@ export function mount(host: El, opts: string | MountOptions = {}) {
   const input = h('input', { id: `q-${uid}`, class: 'input with-icon q', type: 'search', autocomplete: 'off', enterkeyhint: 'search', name: 'q' });
   const buttonText = h('span', { class: 'btn-text' });
   const button = h('button', { type: 'submit', class: 'btn search-btn' }, icon(ICON_SEARCH), buttonText);
-  const status = h('p', { class: 'status', role: 'status' });
+  const status = h('p', { class: 'status' });
+  const busy = loader();
   const list = h('ul', { class: 'results' });
   const more = h('button', { type: 'button', class: 'btn secondary more', hidden: '' });
   const semLabel = h('label', { for: select.id });
@@ -360,7 +369,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     h('div', { class: 'bar' }, h('div', { class: 'scope' }, scopeLabel, scopeSeg), filterBtn, helpBtn),
     help, chipBar, panel);
   const wrap = h('div', { class: 'wrap' }, h('div', { class: 'lang-bar' }, langBtn), form,
-    h('div', { class: 'status-row' }, status), list, more);
+    h('div', { class: 'status-row', role: 'status' }, status, busy.el), list, more);
   root.append(wrap);
 
   let semesters: SemesterInfo[] = [];
@@ -378,8 +387,14 @@ export function mount(host: El, opts: string | MountOptions = {}) {
   let partialShown = 0;
   let run = 0;
   // 狀態列的內容記成函式，切換語言時可以用新語言重畫
-  let statusMsg: (t: Messages) => string = x => x.loadingList;
-  const setStatus = (f: (t: Messages) => string) => { statusMsg = f; status.textContent = f(t); };
+  let statusMsg: (t: Messages) => string = () => '';
+  /** 載入中時進度條下方的短文字；null 表示沒在載入，進度條收起來 */
+  let busyMsg: ((t: Messages) => string) | null = x => x.loadingList;
+  const setStatus = (f: (t: Messages) => string, loading: ((t: Messages) => string) | null = null) => {
+    statusMsg = f; busyMsg = loading;
+    status.textContent = f(t);
+    busy.set(loading && loading(t));
+  };
 
   const semNameById = (id: string) => (lang === 'en' ? semesterLabelEn(id) : (semesters.find(s => s.id === id)?.label ?? semesterLabel(id)));
   const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -611,6 +626,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     renderFilterState();
     renderApply();
     status.textContent = statusMsg(t);
+    busy.set(busyMsg && busyMsg(t));
   }
 
   const getJson = <T,>(file: string): Promise<T> => fetch(new URL(`data/${file}`, base))
@@ -727,8 +743,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     const scope = syllabusScope();
     const missing = scope.filter(s => !cache.has(s.id)).length;
     if (missing) {
-      if (scope.length === 1) setStatus(x => x.loadingSemester(semNameById(scope[0].id)));
-      else setStatus(x => x.loadingRange); // 不顯示學期數，以免被誤會成搜尋結果
+      setStatus(label, x => x.loadingSyllabi); // 不顯示學期數，以免被誤會成搜尋結果
     }
     // 逐學期顯示：每載入完一個學期就先用已載入的學期算一次結果，最後一個學期載完才是最終結果
     const indexes: (Indexed[] | undefined)[] = scope.map(() => undefined);
@@ -821,7 +836,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     shown = 0; list.replaceChildren();
     const n = rows.length;
 
-    if (partial) setStatus(x => (n ? x.foundSoFar(label(x), n) : x.loadingRange));
+    if (partial) setStatus(x => (n ? x.foundSoFar(label(x), n) : label(x)), x => (n ? x.loadingEarlier : x.loadingSyllabi));
     else setStatus(x => (n ? x.found(label(x), n) : keywords.length ? x.none(label(x)) : x.noneFilter(label(x))));
     renderMore();
     while (shown < keep && shown < rows.length) renderMore();
@@ -897,7 +912,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
   langBtn.addEventListener('click', () => setLang(lang === 'zh' ? 'en' : 'zh'));
 
   renderChrome();
-  setStatus(x => x.loadingList);
+  setStatus(() => '', x => x.loadingList);
   // 跨學期彙整檔載入失敗時，仍可搜尋課綱，只是沒有歷年開課紀錄
   const coursesReady = getJson<CoursesFile>('courses.json').catch(() => null);
   const ready = getJson<SemesterInfo[]>('semesters.json')

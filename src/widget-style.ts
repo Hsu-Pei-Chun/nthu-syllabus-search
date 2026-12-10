@@ -97,6 +97,15 @@ label { font-size: 14px; font-weight: 600; }
 /* ---- 結果 ---- */
 .status-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; margin-top: 8px; }
 .status { margin: 0; font-size: 17px; font-weight: 700; }
+.status:empty { display: none; }
+/* ---- 載入中（細進度條） ---- */
+.loader { flex-basis: 100%; display: flex; flex-direction: column; gap: 6px; padding: 4px 0; }
+.loader[hidden] { display: none; }
+.loader-bar { position: relative; display: block; height: 4px; border-radius: 2px; background: rgb(114 31 110 / .12); overflow: hidden; }
+.loader-bar::after { content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 40%; border-radius: 2px; background: var(--primary); animation: loader-slide 1.3s ease-in-out infinite; }
+.loader-text { font-size: 14px; color: var(--muted); }
+@keyframes loader-slide { to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .loader-bar::after { animation: none; left: 0; width: 100%; opacity: .35; } }
 .results { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 24px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; }
 .card-main { min-width: 0; }

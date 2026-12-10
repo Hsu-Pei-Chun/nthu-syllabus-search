@@ -194,17 +194,21 @@ describe('嵌入小工具', () => {
     try {
       const w = await setup({}, 'now');
       const status = () => w.$('.status').textContent ?? '';
+      const busy = () => (w.$('.loader') as HTMLElement);
       const done = w.search('人工智慧');
       await done;
       // 本學期只要最新學期，不受較早學期影響
       expect(status()).toContain('符合');
+      expect(busy().hidden).toBe(true);
       const all = w.setScope('all');
-      await vi.waitFor(() => expect(status()).toContain('還在載入'));
+      await vi.waitFor(() => expect(busy().textContent).toBe('還在載入較早學期'));
+      expect(busy().hidden).toBe(false);
+      expect(status()).toMatch(/目前 \d+ 門課程符合$/);
       expect(w.titles().length).toBeGreaterThan(0);
       release();
       await all;
-      expect(status()).not.toContain('還在載入');
-      expect(status()).toContain('符合');
+      expect(busy().hidden).toBe(true);
+      expect(status()).toContain('共');
     } finally {
       gates.clear();
     }
