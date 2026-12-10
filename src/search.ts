@@ -39,10 +39,10 @@ const CONTEXT = 40;
  * 在原文中找出關鍵字出現次數與前後文片段（每個關鍵字最多 maxSnippets 段）。
  * 片段切成 { text, hit } 陣列，交給畫面用 <mark> 標出，不必用 dangerouslySetInnerHTML。
  */
-export function findHits(text: string, keyword: string, maxSnippets = 3): KeywordHits {
+export function findHits(text: string, keyword: string, maxSnippets = 3, re = keywordRegex(keyword), normalized = false): KeywordHits {
   // NFKC 可能改變字串長度，所以在正規化後的文字上找、也從它切片段（只用來顯示）
-  const source = text.normalize('NFKC');
-  const re = keywordRegex(keyword);
+  const source = normalized ? text : text.normalize('NFKC');
+  re.lastIndex = 0;
   const snippets: Segment[][] = [];
   let count = 0;
   let lastEnd = -1;
@@ -74,7 +74,11 @@ export type Doc = { code: string; name: string; nameEn: string; teacher: string;
   /** 簡述 Excel 的教師欄（全部教師）與教師英文名欄；英文名順序不一定與中文相同 */
   briefTeacher?: string; briefTeacherEn?: string };
 export type Result = Omit<Doc, 'text'> & { total: number; hits: KeywordHits[] };
-export type Indexed = { doc: Doc; searchable: string; compact: string };
+/**
+ * norm：搜尋用字串（科號、課名、教師、TAG、簡述、課綱全文）先做好 NFKC 正規化，搜尋時不必每次重算。
+ * 記憶體裡每份課綱只留這一份；doc.text 只保留文字檔課綱（畫面要展開全文），PDF 課綱的原文不再另存。
+ */
+export type Indexed = { doc: Doc; norm: string };
 
 export type BriefLike = { code: string; name: string; nameEn: string; teacher: string; tags: string; desc: string; lang?: string; missing?: boolean; teacherEn?: string };
 
@@ -101,14 +105,14 @@ export function withBriefs(docs: Doc[], briefs: BriefLike[]): Doc[] {
 /** 預先算好每份課綱的搜尋用字串（載入資料檔後做一次） */
 export function prepare(docs: Doc[]): Indexed[] {
   return docs.map(doc => {
-    const searchable = [doc.code, doc.name, doc.nameEn, doc.teacher, doc.tags ?? '', doc.desc ?? '', doc.text].join('\n');
-    return { doc, searchable, compact: compactText(searchable) };
+    const norm = [doc.code, doc.name, doc.nameEn, doc.teacher, doc.tags ?? '', doc.desc ?? '', doc.text].join('\n').normalize('NFKC');
+    return { doc: doc.pdfUrl && doc.text ? { ...doc, text: '' } : doc, norm };
   });
 }
 
 /**
  * 找出包含任一關鍵字的課綱，依命中次數多到少排序。
- * 先以去空白後的子字串初篩（快），再用 findHits 精算；英數關鍵字只算完整單字，只出現在單字中間的不列出。
+ * 先用關鍵字的 regex 初篩，再用 findHits 精算；英數關鍵字只算完整單字，只出現在單字中間的不列出。
  * filter：只看符合條件（系所、教師、時段…）的課。沒有關鍵字但有 filter 時，列出所有符合條件的課（依科號排序）。
  */
 export function search(index: Indexed[], q: string, filter?: (doc: Doc) => boolean): { keywords: string[]; results: Result[] } {
@@ -124,11 +128,12 @@ export function search(index: Indexed[], q: string, filter?: (doc: Doc) => boole
     results.sort((a, b) => a.code.localeCompare(b.code));
     return { keywords, results };
   }
-  const needles = keywords.map(compactText);
-  for (const { doc, searchable, compact } of index) {
+  const res = keywords.map(keywordRegex);
+  for (const { doc, norm } of index) {
     if (filter && !filter(doc)) continue;
-    if (!needles.some(n => compact.includes(n))) continue;
-    const hits = keywords.map(k => findHits(searchable, k));
+    // 初篩：任一關鍵字出現就精算（regex 本身已忽略空白與大小寫，英數只算完整單字）
+    if (!res.some(re => { re.lastIndex = 0; return re.test(norm); })) continue;
+    const hits = keywords.map((k, i) => findHits(norm, k, 3, res[i], true));
     const total = hits.reduce((n, h) => n + h.count, 0);
     if (total === 0) continue;
     const { text: _text, ...meta } = doc;

@@ -1,6 +1,6 @@
 // 產生 GitHub Pages 網站：site/widget.js（打包的小工具）、site/data/（資料檔）、site/index.html（示範與嵌入說明）
 import { build } from 'esbuild';
-import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 
 await rm('site', { recursive: true, force: true });
 await mkdir('site', { recursive: true });
@@ -10,6 +10,15 @@ await build({
 });
 // offerings.json 是匯入用的原始資料，小工具只讀 courses.json，不必發布
 await cp('data', 'site/data', { recursive: true, filter: src => !src.endsWith('.tmp') && !src.endsWith('offerings.json') });
+// 課綱檔裡匯入用的欄位（etag、lastModified、pages、error、source）小工具用不到，發布時拿掉以減少下載量
+const UNUSED = ['etag', 'lastModified', 'pages', 'error', 'source'];
+for (const name of await readdir('site/data')) {
+  if (!/^syllabi-\d+\.json$/.test(name)) continue;
+  const file = `site/data/${name}`;
+  const data = JSON.parse(await readFile(file, 'utf8'));
+  const docs = data.docs.map(d => Object.fromEntries(Object.entries(d).filter(([k]) => !UNUSED.includes(k))));
+  await writeFile(file, JSON.stringify({ id: data.id, label: data.label, docs }));
+}
 
 await writeFile('site/index.html', `<!doctype html>
 <html lang="zh-Hant">

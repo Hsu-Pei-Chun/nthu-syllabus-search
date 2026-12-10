@@ -151,6 +151,14 @@ describe('搜尋', () => {
   it('結果不含全文（只帶片段），避免畫面拿到整份文字', () => {
     expect(search(index, '永續').results[0]).not.toHaveProperty('text');
   });
+
+  it('記憶體只留一份搜尋用字串：PDF 課綱不另存原文，文字檔課綱保留原文供展開', () => {
+    const [pdf, txt] = prepare([doc('P', '全形ＡＩ課程'), doc('T', '文字檔\n內容', { pdfUrl: '' })]);
+    expect(pdf.doc.text).toBe('');
+    expect(pdf.norm).toContain('全形AI課程');
+    expect(txt.doc.text).toBe('文字檔\n內容');
+    expect(search([pdf, txt], 'ai').results.map(r => r.code)).toEqual(['P']);
+  });
 });
 
 describe('英文學期名稱', () => {

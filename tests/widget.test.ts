@@ -50,9 +50,12 @@ const files: Record<string, unknown> = {
   ...Object.fromEntries(catalog.history.map(h => [`data/history/${h.dept}.json`, h])),
 };
 
+/** 測試可暫停某個檔案的下載（模擬慢網路） */
+const gates = new Map<string, Promise<void>>();
 beforeAll(() => {
   vi.stubGlobal('fetch', vi.fn(async (u: URL | string) => {
     const key = String(u).replace(BASE, '');
+    await gates.get(key);
     return key in files ? new Response(JSON.stringify(files[key])) : new Response('', { status: 404 });
   }));
 });
@@ -183,6 +186,28 @@ describe('嵌入小工具', () => {
     await w.search('AI');
     expect(w.titles()).toEqual([]);
     expect(w.$('.status').textContent).toBe('110–114 學年度：沒有課程符合這些關鍵字。');
+  });
+
+  it('多學期時逐學期顯示：先出最新學期的結果，較早學期載完再更新', async () => {
+    let release!: () => void;
+    gates.set('data/syllabi-11410.json', new Promise<void>(r => { release = r; }));
+    try {
+      const w = await setup({}, 'now');
+      const status = () => w.$('.status').textContent ?? '';
+      const done = w.search('人工智慧');
+      await done;
+      // 本學期只要最新學期，不受較早學期影響
+      expect(status()).toContain('符合');
+      const all = w.setScope('all');
+      await vi.waitFor(() => expect(status()).toContain('還在載入'));
+      expect(w.titles().length).toBeGreaterThan(0);
+      release();
+      await all;
+      expect(status()).not.toContain('還在載入');
+      expect(status()).toContain('符合');
+    } finally {
+      gates.clear();
+    }
   });
 
   it('資料檔載入失敗時顯示錯誤訊息', async () => {
