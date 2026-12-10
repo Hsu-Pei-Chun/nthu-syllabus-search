@@ -713,19 +713,11 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     const missing = scope.filter(s => !cache.has(s.id)).length;
     if (missing) {
       if (scope.length === 1) setStatus(x => x.loadingSemester(semNameById(scope[0].id)));
-      else setStatus(x => x.loadingRange(scope.length - missing, scope.length));
+      else setStatus(x => x.loadingRange); // 不顯示學期數，以免被誤會成搜尋結果
     }
     let indexes: Indexed[][];
     try {
-      let done = scope.length - missing, failed = false;
-      indexes = await Promise.all(scope.map(s => {
-        const had = cache.has(s.id);
-        return loadSemester(s).then(x => {
-          // 其中一個學期已失敗時不再更新進度，以免蓋掉錯誤訊息
-          if (!had && scope.length > 1 && mine === run && !failed) { done++; setStatus(y => y.loadingRange(done, scope.length)); }
-          return x;
-        }, e => { failed = true; throw e; });
-      }));
+      indexes = await Promise.all(scope.map(s => loadSemester(s)));
     } catch (e) {
       if (mine === run) setStatus(x => x.semesterFailed(errText(e)));
       return;
