@@ -115,10 +115,11 @@ function historyBlock(row: CourseRow, c: CardCtx) {
           o.remote ? t.tagRemote(en ? o.remoteEn || o.remote : o.remote) : '',
           o.ge ? t.tagGe(en ? o.geEn || o.ge : o.ge) : '',
         ].filter(Boolean);
-        if (!tags.length && !o.prereq) return [];
+        const prereq = SHOW_PREREQ ? o.prereq : '';
+        if (!tags.length && !prereq) return [];
         return [h('tr', { class: 'note-row' }, h('td', { colspan: String(t.historyCols.length) },
           tags.length ? h('p', {}, tags.join(' · ')) : null,
-          o.prereq ? h('p', {}, h('strong', {}, t.notePrereq + (en ? ': ' : '：')), h('span', { lang: 'zh-Hant' }, o.prereq)) : null))];
+          prereq ? h('p', {}, h('strong', {}, t.notePrereq + (en ? ': ' : '：')), h('span', { lang: 'zh-Hant' }, prereq)) : null))];
       }
       // 文字檔課綱沒有檔案可連：按下後在該列下方展開全文
       function textToggle(o: Offering) {
@@ -148,6 +149,12 @@ function historyBlock(row: CourseRow, c: CardCtx) {
   return box;
 }
 
+/**
+ * 是否顯示擋修資訊（卡片「有擋修」標籤、各學期明細的擋修條件）。
+ * 課務組 2026-12-10 要求先不顯示，之後評估需要再開；匯入程式仍會讀「是否有擋修」欄（目前的資料檔沒有這欄）。
+ */
+export const SHOW_PREREQ = false;
+
 /** 卡片上的備註標籤：X-Class、遠距課、通識類別、有擋修（條件全文在各學期明細） */
 function noteTags(n: OfferNotes | undefined, t: Messages, lang: Lang) {
   if (!n) return [];
@@ -156,7 +163,7 @@ function noteTags(n: OfferNotes | undefined, t: Messages, lang: Lang) {
     n.x ? h('span', { class: 'tag' }, 'X-Class') : null,
     n.r ? h('span', { class: 'tag' }, t.tagRemote(en ? n.re || n.r : n.r)) : null,
     n.g ? h('span', { class: 'tag' }, t.tagGe(en ? n.ge || n.g : n.g)) : null,
-    n.p ? h('span', { class: 'tag prereq', title: t.tagPrereqTitle }, t.tagPrereq) : null,
+    n.p && SHOW_PREREQ ? h('span', { class: 'tag prereq', title: t.tagPrereqTitle }, t.tagPrereq) : null,
   ].filter(Boolean);
 }
 
