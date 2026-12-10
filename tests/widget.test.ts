@@ -376,30 +376,30 @@ describe('歷年開課紀錄', () => {
 });
 
 describe('新版開課資料的備註', () => {
-  it('卡片列出 X-Class、遠距、通識類別與「有擋修」；各學期明細在該學期下方列出擋修條件', async () => {
+  it('卡片列出 X-Class、遠距、通識類別；擋修資訊依課務組要求暫不顯示', async () => {
     const w = await setup();
     await w.search('希臘文選讀');
     const card = w.$$('article')[0];
-    expect(texts(card.querySelectorAll('.meta .tag'))).toEqual(['X-Class', '遠距：面授+同步', '通識：人文歷史類', '有擋修']);
+    expect(texts(card.querySelectorAll('.meta .tag'))).toEqual(['X-Class', '遠距：面授+同步', '通識：人文歷史類']);
     expect(card.querySelector('.time')!.textContent).toBe('週四 7–8');
     const box = card.querySelector('details.history') as HTMLDetailsElement;
     box.open = true;
     box.dispatchEvent(new Event('toggle'));
     await vi.waitFor(() => expect(box.querySelector('.note-row')).not.toBeNull());
-    expect(box.querySelector('.note-row')!.textContent).toBe('X-Class · 遠距：面授+同步 · 通識：人文歷史類擋修：擋修對象：全校；先修科目：希臘文一-成績需C-以上；上述條件一定要有，則不擋修。');
+    expect(box.querySelector('.note-row')!.textContent).toBe('X-Class · 遠距：面授+同步 · 通識：人文歷史類');
+    expect(box.textContent).not.toContain('擋修');
   });
 
-  it('英文模式用英文的遠距與通識類別，擋修條件註明只有中文', async () => {
+  it('英文模式用英文的遠距與通識類別', async () => {
     const w = await setup({ 'data-lang': 'en' });
     await w.search('希臘文選讀');
     const card = w.$$('article')[0];
-    expect(texts(card.querySelectorAll('.meta .tag'))).toEqual(['X-Class', 'Distance learning: In-person / Sync', 'GE: Humane Studies、Historical Studies', 'Has prerequisites']);
+    expect(texts(card.querySelectorAll('.meta .tag'))).toEqual(['X-Class', 'Distance learning: In-person / Sync', 'GE: Humane Studies、Historical Studies']);
     const box = card.querySelector('details.history') as HTMLDetailsElement;
     box.open = true;
     box.dispatchEvent(new Event('toggle'));
     await vi.waitFor(() => expect(box.querySelector('.note-row')).not.toBeNull());
-    expect(box.querySelector('.note-row strong')!.textContent).toBe('Prerequisites (in Chinese only): ');
-    expect(box.querySelector('.note-row span')!.getAttribute('lang')).toBe('zh-Hant');
+    expect(box.querySelector('.note-row')!.textContent).toBe('X-Class · Distance learning: In-person / Sync · GE: Humane Studies、Historical Studies');
   });
 });
 

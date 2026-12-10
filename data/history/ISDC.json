@@ -1,13 +1,7 @@
 {"dept":"ISDC","courses":{
 "ISDC5000|書報討論一":[{"sem":"11510","code":"11510ISDC500000","teacher":"曾琬鈴","time":"W6","credits":"1","pdfUrl":"","text":true}],
-"ISDC5001|書報討論二：研究者學術英語":[{"sem":"11520","code":"11520ISDC500100","teacher":"朴來士崔夫","time":"W8","credits":"1","pdfUrl":"","text":false,"xclass":true}],
 "ISDC5001|永續發展與政策":[{"sem":"11510","code":"11510ISDC500100","teacher":"鄭國泰","time":"F5F6F7","credits":"3","pdfUrl":"","text":true}],
-"ISDC5003|ESG導向的永續治理實踐":[{"sem":"11520","code":"11520ISDC500300","teacher":"鄭國泰","time":"F6F7F8","credits":"3","pdfUrl":"","text":false}],
 "ISDC5003|氣候變遷風險與情境分析":[{"sem":"11510","code":"11510ISDC500300","teacher":"曾琬鈴","time":"F2F3F4","credits":"3","pdfUrl":"","text":true}],
-"ISDC5004|全球氣候治理與臺灣淨零轉型":[{"sem":"11520","code":"11520ISDC500400","teacher":"朴來士崔夫","time":"WnW5W6","credits":"3","pdfUrl":"","text":false}],
-"ISDC5005|企業財務之氣候與自然揭露":[{"sem":"11520","code":"11520ISDC500500","teacher":"曾琬鈴","time":"T2T3T4","credits":"3","pdfUrl":"","text":false}],
 "ISDC5005|永續性評估與生命週期思維":[{"sem":"11510","code":"11510ISDC500500","teacher":"李恩","time":"W2W3W4","credits":"3","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11510ISDC500500.pdf","text":false,"remote":"面授+同步","remoteEn":"In-person / Sync"}],
-"ISDC5006|導向性實踐：設計驅動永續":[{"sem":"11510","code":"11510ISDC500600","teacher":"林凱元","time":"S1S2S3S4S5S6","credits":"3","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11510ISDC500600.pdf","text":false}],
-"ISDC5006|溫室氣體盤查與報告：從盤查清冊到淨零排放":[{"sem":"11520","code":"11520ISDC500600","teacher":"李恩","time":"R2R3R4","credits":"3","pdfUrl":"","text":false}],
-"ISDC5007|AI與環境資料分析導論":[{"sem":"11520","code":"11520ISDC500700","teacher":"曾琬鈴,李恩","time":"M2M3M4","credits":"3","pdfUrl":"","text":false}]
+"ISDC5006|導向性實踐：設計驅動永續":[{"sem":"11510","code":"11510ISDC500600","teacher":"林凱元","time":"S1S2S3S4S5S6","credits":"3","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11510ISDC500600.pdf","text":false}]
 }}
