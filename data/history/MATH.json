@@ -112,7 +112,7 @@
 "MATH6470|數論專題":[{"sem":"11220","code":"11220MATH647000","teacher":"張介玉","time":"T3T4W3W4","credits":"3","pdfUrl":"","text":true}],
 "MATH6475|函數體上的算術":[{"sem":"11110","code":"11110MATH647500","teacher":"張介玉","time":"M5M6R1R2","credits":"3","pdfUrl":"","text":true}],
 "MATH6476|函數體上的算術之專題":[{"sem":"11210","code":"11210MATH647600","teacher":"魏福村","time":"T3T4W3","credits":"3","pdfUrl":"","text":true}],
-"MATH6490|算數幾何複乘法":[{"sem":"11010","code":"11010MATH649000","teacher":"于  靖","time":"W3W4","credits":"2","pdfUrl":"","text":true,"remote":"面授+同步","remoteEn":"In-person / Async"}],
+"MATH6490|算數幾何複乘法":[{"sem":"11010","code":"11010MATH649000","teacher":"于  靖","time":"W3W4","credits":"2","pdfUrl":"","text":true,"remote":"面授+同步","remoteEn":"In-person / Sync"}],
 "MATH6495|複乘理論":[{"sem":"11410","code":"11410MATH649500","teacher":"張介玉","time":"T1T2W3W4","credits":"3","pdfUrl":"","text":true}],
 "MATH6540|代數幾何專題":[{"sem":"11410","code":"11410MATH654000","teacher":"卓士堯","time":"T3T4Tn","credits":"3","pdfUrl":"","text":true},{"sem":"11210","code":"11210MATH654000","teacher":"卓士堯","time":"M6W3W4","credits":"3","pdfUrl":"","text":true},{"sem":"11010","code":"11010MATH654000","teacher":"卓士堯","time":"W3W4Wn","credits":"3","pdfUrl":"","text":true}],
 "MATH6545|代數拓樸特論":[{"sem":"11020","code":"11020MATH654500","teacher":"顏東勇","time":"FnF5F6","credits":"3","pdfUrl":"","text":true}],

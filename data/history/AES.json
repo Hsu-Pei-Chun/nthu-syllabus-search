@@ -28,7 +28,7 @@
 "AES 5604|環境品質與生物指標":[{"sem":"11010","code":"11010AES 560400","teacher":"楊樹森","time":"R2R3R4","credits":"3","pdfUrl":"","text":true}],
 "AES 5701|廢棄物與處理":[{"sem":"11520","code":"11520AES 570100","teacher":"賴威博","time":"R2R3R4","credits":"3","pdfUrl":"","text":false},{"sem":"11420","code":"11420AES 570100","teacher":"賴威博","time":"R2R3R4","credits":"3","pdfUrl":"","text":true},{"sem":"11110","code":"11110AES 570100","teacher":"王竹方","time":"T2T3T4","credits":"3","pdfUrl":"","text":true},{"sem":"11010","code":"11010AES 570100","teacher":"王竹方","time":"T2T3T4","credits":"3","pdfUrl":"","text":true}],
 "AES 5703|汙染生態學":[{"sem":"11120","code":"11120AES 570300","teacher":"楊樹森,李清福","time":"T5T6T7","credits":"3","pdfUrl":"","text":true}],
-"AES 5704|環境奈米與水處理":[{"sem":"11120","code":"11120AES 570400","teacher":"董瑞安","time":"M2M3M4","credits":"3","pdfUrl":"","text":true,"remote":"面授+同步","remoteEn":"In-person / Async"}],
+"AES 5704|環境奈米與水處理":[{"sem":"11120","code":"11120AES 570400","teacher":"董瑞安","time":"M2M3M4","credits":"3","pdfUrl":"","text":true,"remote":"面授+同步","remoteEn":"In-person / Sync"}],
 "AES 5801|環境奈米科學":[{"sem":"11020","code":"11020AES 580100","teacher":"王竹方","time":"T2T3T4","credits":"3","pdfUrl":"","text":true}],
 "AES 5802|觸媒產氫技術":[{"sem":"11020","code":"11020AES 580200","teacher":"周子勤","time":"R5R6R7","credits":"3","pdfUrl":"","text":true}],
 "AES 5804|觸媒技術":[{"sem":"11320","code":"11320AES 580400","teacher":"周子勤","time":"R5R6R7","credits":"3","pdfUrl":"","text":true},{"sem":"11120","code":"11120AES 580400","teacher":"周子勤","time":"R2R3R4","credits":"3","pdfUrl":"","text":true}],
