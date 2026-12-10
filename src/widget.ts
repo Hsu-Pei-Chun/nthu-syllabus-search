@@ -198,10 +198,12 @@ function card(row: CourseRow, c: CardCtx) {
   // 有篩選條件時，卡片顯示符合條件的那一次開課（例如篩週三晚上時顯示當時的上課時間）
   const latest = row.matched[0] ?? row.course.o[0];
   const nameEn = row.course.nameEn;
-  // 英文模式以英文課名為主、中文課名為輔；沒有英文課名時只顯示中文
+  // 英文模式以英文課名為主、中文課名為輔；中文模式反過來。缺一種課名時只顯示有的那一種
   const en = lang === 'en' && nameEn ? nameEn : '';
-  const title = h('h3', en ? { lang: 'en' } : { lang: 'zh-Hant' }, en || name || k);
-  const alt = en && name ? h('p', { class: 'alt-name', lang: 'zh-Hant' }, name) : null;
+  const title = h('h3', en ? { lang: 'en' } : { lang: 'zh-Hant' }, en || name || nameEn || k);
+  const alt = en
+    ? (name ? h('p', { class: 'alt-name', lang: 'zh-Hant' }, name) : null)
+    : (name && nameEn && nameEn !== name ? h('p', { class: 'alt-name', lang: 'en' }, nameEn) : null);
   const dept = deptOfKey(k);
   const info = catalog.depts[dept];
   const deptName = info ? (lang === 'en' ? info.en || info.zh : info.zh) : '';

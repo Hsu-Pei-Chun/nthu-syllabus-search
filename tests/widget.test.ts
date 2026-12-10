@@ -546,7 +546,11 @@ describe('中英雙語', () => {
     w.setLang('zh');
     expect(w.$('.status').textContent).toBe('110–114 學年度：共 3 門課程符合');
     expect(w.$$('article')[0].querySelector('h3')!.textContent).toBe('人工智慧導論');
-    expect(w.$$('article')[0].querySelector('.alt-name')).toBeNull();
+    // 中文介面也同步顯示英文課名（中文為主、英文為輔）
+    expect(w.$$('article')[0].querySelector('.alt-name')!.textContent).toBe('Introduction to Artificial Intelligence');
+    expect(w.$$('article')[0].querySelector('.alt-name')!.getAttribute('lang')).toBe('en');
+    // 沒有英文課名的課只顯示中文
+    expect(w.$$('article')[1].querySelector('.alt-name')).toBeNull();
   });
 
   it('記住選擇：下次載入沿用上次的語言', async () => {
