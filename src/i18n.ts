@@ -50,7 +50,7 @@ const zh = {
   dataNote: '',
   // 進階篩選
   scopeLabel: '開課期間',
-  scopeNow: (sem: string) => `本學期 ${sem}`,
+  scopeNow: (sem: string) => sem || '本學期', // 只顯示學期（例如「115上」），不加「本學期」
   scopeRecent: '近 3 年',
   scopeAll: '全部年度',
   scopeCustom: '自訂',
@@ -163,7 +163,7 @@ const en: Messages = {
   collapseDesc: 'Show less',
   dataNote: 'Most syllabi, descriptions and tags are provided by instructors in Chinese only, so search with Chinese keywords for the best results.',
   scopeLabel: 'Offered in',
-  scopeNow: sem => `This semester (${sem})`,
+  scopeNow: sem => sem || 'This semester',
   scopeRecent: 'Last 3 years',
   scopeAll: 'All years',
   scopeCustom: 'Custom',
