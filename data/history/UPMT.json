@@ -1,5 +1,5 @@
 {"dept":"UPMT","courses":{
-"UPMT2002|商業簡報與溝通":[{"sem":"11110","code":"11110UPMT200200","teacher":"洪嘉駿","time":"R7R8R9","credits":"3","pdfUrl":"","text":true}],
+"UPMT2002|商業簡報與溝通":[{"sem":"11110","code":"11110UPMT200200","teacher":"洪嘉駿","time":"R7R8R9","credits":"3","pdfUrl":"","text":true,"ge":"管理、資訊傳播、經濟類","geEn":"Management、Informatics、 Econ"}],
 "UPMT3001|管理與科技專題":[{"sem":"11110","code":"11110UPMT300100","teacher":"洪嘉駿","time":"RbRc","credits":"2","pdfUrl":"","text":true},{"sem":"11010","code":"11010UPMT300100","teacher":"張東隆","time":"RbRc","credits":"2","pdfUrl":"","text":true}],
 "UPMT3003|組織行為":[{"sem":"11120","code":"11120UPMT300300","teacher":"林舒予","time":"T5T6T7","credits":"3","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11120UPMT300300.pdf","text":false}],
 "UPMT3004|資訊管理導論":[{"sem":"11110","code":"11110UPMT300400","teacher":"廖秀玉","time":"R2R3R4","credits":"3","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11110UPMT300400.pdf","text":false},{"sem":"11010","code":"11010UPMT300400","teacher":"廖秀玉","time":"R2R3R4","credits":"3","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/11010UPMT300400.pdf","text":false}],

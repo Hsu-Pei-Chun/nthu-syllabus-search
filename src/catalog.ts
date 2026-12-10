@@ -80,9 +80,37 @@ export function timeGroups(time: string): { day: Day; periods: string }[] {
 /**
  * 一次開課（courses.json 裡用陣列節省空間）：
  * [學期, 科號在課號之後的部分（通常是 2 碼班別）, 教師, 學分, 授課語言（中／英）, 學制（U 大學部／G 研究所）, 上課時間]
- * 科號 = 學期 + 課號（k 的「|」之前）+ 班別。上課時間只有課綱總表有，課務組的歷年資料沒有。
+ * 科號 = 學期 + 課號（k 的「|」之前）+ 班別。上課時間以課務組新版歷年資料為準，沒有時用課綱總表的。
  */
-export type OfferTuple = [sem: string, cls: string, teacher: string, credits: string, lang: string, level: string, time: string];
+export type OfferTuple = [sem: string, cls: string, teacher: string, credits: string, lang: string, level: string, time: string, notes?: OfferNotes];
+
+/**
+ * 新版歷年開課資料的備註（有才列）：x X-Class、r／re 遠距課型態（中／英）、g／ge 通識相關課類別（中／英）、p 有擋修。
+ * 擋修條件全文較長，只放在各學期明細（history）。
+ */
+export type OfferNotes = { x?: 1; r?: string; re?: string; g?: string; ge?: string; p?: 1 };
+
+/**
+ * 通識相關課類別原文是中英混寫，例如「*7:人文歷史類 Humane Studies、Historical Studies」、
+ * 「*3:向度四：公民、社會與世界 Dimension IV  (109學年度起適用)」：去掉開頭代號與適用學年註記後，
+ * 第一個英文字母之前是中文、之後是英文。
+ */
+export function geNames(raw: string): { zh: string; en: string } {
+  const s = raw.replace(/^\*\d+\s*[:：]\s*/, '').replace(/[（(]\s*\d+\s*學年度起適用\s*[)）]?/g, '').replace(/\s+/g, ' ').trim();
+  const i = s.search(/[A-Za-z]/);
+  return i < 0 ? { zh: s, en: '' } : { zh: s.slice(0, i).trim(), en: s.slice(i).trim() };
+}
+
+function notesOf(o: OfferingRow | undefined): OfferNotes | undefined {
+  if (!o) return undefined;
+  const n: OfferNotes = {};
+  if (o.xclass) n.x = 1;
+  if (o.remote) n.r = o.remote;
+  if (o.remoteEn) n.re = o.remoteEn;
+  if (o.ge) { const g = geNames(o.ge); if (g.zh) n.g = g.zh; if (g.en) n.ge = g.en; }
+  if (o.prereq) n.p = 1;
+  return Object.keys(n).length ? n : undefined;
+}
 
 /** k 是 courseKey（課號｜課名），系所與課名都可以從 k 取出；o 是每次開課（新到舊） */
 export type CourseSummary = { k: string; nameEn: string; o: OfferTuple[] };
@@ -113,7 +141,13 @@ export type CoursesFile = {
 };
 
 /** data/history/<系所>.json：每次開課的明細，展開某門課時才載入 */
-export type Offering = { sem: string; code: string; teacher: string; time: string; credits: string; pdfUrl: string; text: boolean };
+export type Offering = {
+  sem: string; code: string; teacher: string; time: string; credits: string; pdfUrl: string; text: boolean;
+  /** 以下為新版歷年開課資料的備註，有才列 */
+  xclass?: true; remote?: string; remoteEn?: string; ge?: string; geEn?: string;
+  /** 擋修條件（只有中文） */
+  prereq?: string;
+};
 export type HistoryFile = { dept: string; courses: Record<string, Offering[]> };
 
 export type SemesterDocs = { id: string; docs: Doc[] };
@@ -122,7 +156,8 @@ export type OfferingData = { offerings: OfferingRow[]; depts: Record<string, Dep
 /**
  * 合併課綱／簡述（每學期）與課務組的歷年開課資料。同一學期同一科號兩邊都有時：
  * 簡述標為查無資料（#N/A）且歷年開課資料沒有的科號不列入。
- * 課名、學分、語言、學制、教師以歷年開課資料為準（校方正式資料，也讓各學期課名一致），上課時間與課綱連結取自課綱。
+ * 課名、學分、語言、學制、教師、上課時間以歷年開課資料為準（校方正式資料，也讓各學期課名一致），
+ * 課綱連結取自課綱；舊版歷年資料沒有上課時間，就用課綱的。
  */
 export function buildCatalog(semesters: SemesterDocs[], data: OfferingData = { offerings: [], depts: {} }): { courses: CoursesFile; history: HistoryFile[] } {
   const docSems = new Map(semesters.map(s => [s.id, new Map(s.docs.map(d => [d.code, d]))]));
@@ -174,12 +209,20 @@ export function buildCatalog(semesters: SemesterDocs[], data: OfferingData = { o
       // 沒有開課資料時：簡述的教師欄列出全部教師，課綱只有主授教師
       const teacher = o?.teacher || splitZh(d?.briefTeacher ?? '').join(',') || splitTeacher(d?.teacher ?? '').zh;
       const credits = o?.credits || d?.credits || '';
-      const time = d?.time ?? '';
-      s.o.push([sem, code.slice(5 + courseNo.length), teacher, credits, o?.lang || d?.lang || '', o?.level ?? '', time]);
+      const time = o?.time || d?.time || '';
+      const notes = notesOf(o);
+      const tuple: OfferTuple = [sem, code.slice(5 + courseNo.length), teacher, credits, o?.lang || d?.lang || '', o?.level ?? '', time];
+      if (notes) tuple.push(notes);
+      s.o.push(tuple);
       if (!history.has(dept)) history.set(dept, new Map());
       const byKey = history.get(dept)!;
       if (!byKey.has(k)) byKey.set(k, []);
-      byKey.get(k)!.push({ sem, code, teacher, time, credits, pdfUrl: d?.pdfUrl ?? '', text: !!d && !d.pdfUrl && !!d.text });
+      const g = o?.ge ? geNames(o.ge) : null;
+      byKey.get(k)!.push({
+        sem, code, teacher, time, credits, pdfUrl: d?.pdfUrl ?? '', text: !!d && !d.pdfUrl && !!d.text,
+        ...(o?.xclass ? { xclass: true as const } : {}), ...(o?.remote ? { remote: o.remote } : {}), ...(o?.remoteEn ? { remoteEn: o.remoteEn } : {}),
+        ...(g?.zh ? { ge: g.zh } : {}), ...(g?.en ? { geEn: g.en } : {}), ...(o?.prereq ? { prereq: o.prereq } : {}),
+      });
     }
   }
   // 課綱總表沒有學制、可能沒有學分：同一門課的學制與學分很少變動，以其他學期的資料補上

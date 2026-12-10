@@ -149,6 +149,10 @@ th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--bor
 th { background: var(--bg); font-weight: 600; color: var(--muted); }
 tbody tr:last-child td { border-bottom: 0; }
 td a { color: var(--link); }
+.meta .tag { display: inline-flex; align-items: center; padding: 0 8px; border-radius: 999px; background: var(--tint); color: var(--primary); font-size: 12px; line-height: 22px; }
+.meta .tag.prereq { background: #FFF4E5; color: #8A4B00; }
+.note-row td { white-space: normal; padding: 0 0 8px; font-size: 13px; color: var(--muted); }
+.note-row p { margin: 2px 0 0; position: sticky; left: 0; width: 100cqw; box-sizing: border-box; padding: 0 10px; }
 .text-row td { white-space: normal; padding: 0 0 10px; }
 /* 表格在手機上可左右捲動：全文固定在可見範圍內，不跟著表格寬度被裁切 */
 .text-row .fulltext { position: sticky; left: 10px; width: calc(100cqw - 20px); box-sizing: border-box; }
