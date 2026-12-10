@@ -198,7 +198,7 @@ describe('嵌入小工具', () => {
 describe('新版搜尋介面', () => {
   it('預設只看本學期，還沒輸入條件時只顯示期間，不列範例關鍵字', async () => {
     const w = await setup({}, 'now');
-    expect(w.$('.seg button[aria-pressed="true"]').textContent).toBe('本學期 114下');
+    expect(w.$('.seg button[aria-pressed="true"]').textContent).toBe('114下');
     expect(w.$('.status').textContent).toBe('114 學年度第 2 學期');
     expect(w.$('.filters').hidden).toBe(true);
     expect(w.$$('.tip')).toHaveLength(0);
@@ -318,7 +318,7 @@ describe('新版搜尋介面', () => {
     expect(w.$('.seg button[aria-pressed="true"]').textContent).toBe('自訂');
     expect(texts(w.$$('.chip-btn'))).toEqual(['110–114 學年度 上學期×']);
     (w.$$('.chip-btn')[0] as HTMLButtonElement).click();
-    await vi.waitFor(() => expect(w.$('.seg button[aria-pressed="true"]').textContent).toBe('本學期 114下'));
+    await vi.waitFor(() => expect(w.$('.seg button[aria-pressed="true"]').textContent).toBe('114下'));
     expect((w.$('input[name="term"][value="1"]') as HTMLInputElement).checked).toBe(false);
   });
 });
@@ -510,7 +510,7 @@ describe('中英雙語', () => {
     expect(second.querySelector('h3')!.textContent).toBe('<img src=x onerror="window.__xss=1">');
     expect(second.querySelector('.alt-name')).toBeNull();
     expect(w.$('.filter-toggle').textContent).toBe('Filters');
-    expect(texts(w.$$('.seg button'))).toEqual(['This semester (Spring 2026)', 'Last 3 years', 'All years', 'Custom']);
+    expect(texts(w.$$('.seg button'))).toEqual(['Spring 2026', 'Last 3 years', 'All years', 'Custom']);
     expect(texts(w.sel('from').options)).toEqual(['—', '2025–26', '2021–22']);
   });
 
