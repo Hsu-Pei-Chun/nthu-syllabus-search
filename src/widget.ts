@@ -17,6 +17,9 @@ import {
 } from './catalog.ts';
 
 const PAGE = 50;
+/** 網速快時同時下載的課綱檔數，以及判定網速快的門檻（一份課綱檔下載完的時間） */
+const SYLLABUS_PARALLEL_FAST = 3;
+const FAST_MS = 3000;
 
 // defer 的一般 script 執行時 currentScript 仍可取得；資料檔與 widget.js 放在同一處
 const scriptSrc = (document.currentScript as HTMLScriptElement | null)?.src || location.href;
@@ -632,13 +635,23 @@ export function mount(host: El, opts: string | MountOptions = {}) {
   const getJson = <T,>(file: string): Promise<T> => fetch(new URL(`data/${file}`, base))
     .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json() as Promise<T>; });
 
-  // 課綱檔（每學期約 5 MB）一次只下載一份、依要求順序（新到舊）：
-  // 同時下載會平分頻寬，最新學期反而要等全部下載完才出得來；排隊下載可以先搜尋最新學期。
-  let syllabusQueue: Promise<unknown> = Promise.resolve();
+  // 課綱檔（每學期約 5 MB）依要求順序（新到舊）排隊下載：
+  // 全部同時下載會平分頻寬，最新學期反而要等全部下載完才出得來；排隊可以先搜尋最新學期。
+  // 網速慢（手機）時一次只下載一份；量到網速快（一份 3 秒內下載完）就改成同時下載 3 份，縮短全部載完的時間。
+  let parallel = 1;
+  let downloading = 0;
+  const waiting: (() => void)[] = [];
+  const next = () => { while (downloading < parallel && waiting.length) { downloading++; waiting.shift()!(); } };
   const getQueued = <T,>(file: string): Promise<T> => {
-    const body = syllabusQueue.then(() => fetch(new URL(`data/${file}`, base)))
+    const slot = new Promise<void>(r => { waiting.push(r); next(); });
+    let start = 0;
+    const body = slot.then(() => { start = Date.now(); return fetch(new URL(`data/${file}`, base)); })
       .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.text(); });
-    syllabusQueue = body.catch(() => undefined);
+    const release = (ok: boolean) => {
+      if (ok && Date.now() - start < FAST_MS) parallel = SYLLABUS_PARALLEL_FAST;
+      downloading--; next();
+    };
+    body.then(() => release(true), () => release(false));
     return body.then(text => JSON.parse(text) as T);
   };
 
