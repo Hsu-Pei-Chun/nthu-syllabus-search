@@ -1,0 +1,38 @@
+# 暫時性：在這個分支上匯入 108、109 學年度與 115 下的課綱總表（開發環境連不到校方網站）。合併前刪除。
+name: 匯入 108、109、115下 課綱（暫時）
+on:
+  push:
+    branches: [claude/project-thread-4cwlf5]
+    paths: [.github/workflows/import-108-109-11520.yml]
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          B=https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645
+          status=0
+          for s in 11520 10930 10920 10910 10830 10820 10810; do
+            echo "::group::$s"
+            npx tsx src/build-index.ts "$B/${s}_all_pdf_syllabus.htm" "$B/${s}_all_txt_syllabus.htm" || status=1
+            git add data && git commit -qm "匯入 $s 課綱總表" && git pull --rebase -q && git push -q || echo "沒有變動"
+            echo "::endgroup::"
+          done
+          for s in 11520 10920 10910 10820 10810; do
+            echo "::group::brief $s"
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$B/${s}_desc_tag.xlsx"); echo "desc_tag $s: $code"
+            if [ "$code" = 200 ]; then npx tsx src/build-index.ts "$B/${s}_desc_tag.xlsx" || status=1; fi
+            git add data && git commit -qm "匯入 $s 簡述／TAG" && git push -q || echo "沒有變動"
+            echo "::endgroup::"
+          done
+          exit $status
