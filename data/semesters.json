@@ -297,5 +297,22 @@
     "noText": 42,
     "failed": 0,
     "failures": []
+  },
+  {
+    "id": "10930",
+    "label": "109 學年度暑期",
+    "sources": [
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/10930_all_pdf_syllabus.htm",
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/10930_all_txt_syllabus.htm"
+    ],
+    "updatedAt": "2026-12-14T09:15:40.166Z",
+    "count": 45,
+    "pdf": 28,
+    "textDocs": 17,
+    "briefs": 0,
+    "briefSource": "",
+    "noText": 1,
+    "failed": 0,
+    "failures": []
   }
 ]
