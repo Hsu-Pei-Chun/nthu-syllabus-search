@@ -116,6 +116,16 @@ describe('新版歷年開課資料 Excel（含 AIA、通識中英分欄）', () 
     row('11510GE  100400', '', '*3:核心通識(向度四)', '*3:Core GE Course (Dimension IV )'),
   ];
 
+  it('108、109 學年度的通識寫法整理成與 110 起一致', () => {
+    expect(geNames('*1:核心通識 (向度2)', '*1:Core GE Course (Dimension II )')).toEqual({ zh: '核心通識(向度二)', en: 'Core GE Course (Dimension II)' });
+    expect(geNames('*1:核心通識（向度１） (108學年度前適用)', '*1: Core GE Course (Dimension I) (Applicable before AY 108)'))
+      .toEqual({ zh: '核心通識(向度一)(108學年度前適用)', en: 'Core GE Course (Dimension I) (Applicable before AY 108)' });
+    expect(geNames('*1:核心通識 (向度6) (108學年度前適用)', '*1:Core GE Course (Dimension VI) (Applicable before AY 108)(Applicable before AY 108)'))
+      .toEqual({ zh: '核心通識(向度六)(108學年度前適用)', en: 'Core GE Course (Dimension VI) (Applicable before AY 108)' });
+    expect(geNames('*1:選修通識 (人文學領域)', '*7:Elective GE course: (Humanities)')).toEqual({ zh: '選修通識(人文學領域)', en: 'Elective GE course (Humanities)' });
+    expect(geNames('*1:選修通識', '*1:Elective GE course')).toEqual({ zh: '選修通識', en: 'Elective GE course' });
+  });
+
   it('讀出 AIA 與中英文各一欄的通識類別', () => {
     const { offerings } = parseOfferingRows(rows);
     expect(offerings[0]).toMatchObject({ aia: true });

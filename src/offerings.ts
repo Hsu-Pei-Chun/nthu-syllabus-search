@@ -71,7 +71,8 @@ export function prereqText(raw: string): string {
     .replace(/、$/, '');
 }
 
-const remoteOf = (v: string) => v.replace(/^(遠距課|Distance Learning)\s*:\s*/i, '').replace(/＋/g, '+').replace(/\s+/g, ' ').trim();
+const remoteOf = (v: string) => v.replace(/^(遠距課|Distance Learning)\s*:\s*/i, '').replace(/＋/g, '+').replace(/\s+/g, ' ').trim()
+  .replace(/\bAsyn\b/g, 'Async'); // 108 學年度有幾筆拼成 Asyn
 
 /** 標題列同時有 C_KEY 與「開課系所全名」才是歷年開課資料 */
 export function isOfferingSheet(rows: string[][]): boolean {
