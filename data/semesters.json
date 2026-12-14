@@ -1,5 +1,27 @@
 [
   {
+    "id": "11520",
+    "label": "115 學年度第 2 學期",
+    "sources": [
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11520_all_pdf_syllabus.htm",
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11520_all_txt_syllabus.htm"
+    ],
+    "updatedAt": "2026-12-14T09:14:59.397Z",
+    "count": 2010,
+    "pdf": 870,
+    "textDocs": 1140,
+    "briefs": 0,
+    "briefSource": "",
+    "noText": 15,
+    "failed": 1,
+    "failures": [
+      {
+        "code": "11520MPM 501000",
+        "error": "不是 PDF 檔"
+      }
+    ]
+  },
+  {
     "id": "11510",
     "label": "115 學年度第 1 學期",
     "sources": [
