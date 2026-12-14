@@ -2,13 +2,17 @@
 "MATU5001|主題式數學建模與科學計算(一)":[{"sem":"11510","code":"11510MATU500100","teacher":"NYCU蘇承芳","time":"M8T3T4","credits":"3","pdfUrl":"","text":true}],
 "MATU5001|主題式數學建模與計算二":[{"sem":"11320","code":"11320MATU500100","teacher":"交大吳金典","time":"R7R8R9","credits":"3","pdfUrl":"","text":true},{"sem":"10920","code":"10920MATU500100","teacher":"交大吳金典","time":"WaWbWc","credits":"3","pdfUrl":"","text":true}],
 "MATU5001|演算法":[{"sem":"11410","code":"11410MATU500100","teacher":"NYCU陳秋媛","time":"M3M4W1W2","credits":"3","pdfUrl":"","text":true}],
+"MATU5001|資料科學中的最佳化方法":[{"sem":"10910","code":"10910MATU500100","teacher":"交大林文偉","time":"W5W6W7","credits":"3","pdfUrl":"","text":true}],
+"MATU5002|偏微分方程在影像處理之應用":[{"sem":"10910","code":"10910MATU500200","teacher":"交大黃信元","time":"TaTbTc","credits":"3","pdfUrl":"","text":true}],
 "MATU5002|密碼學":[{"sem":"11320","code":"11320MATU500200","teacher":"NYCU官大智","time":"W2W3W4","credits":"3","pdfUrl":"","text":true},{"sem":"10920","code":"10920MATU500200","teacher":"交大官大智","time":"M2M3M4","credits":"3","pdfUrl":"","text":true}],
 "MATU5002|拓樸圖論":[{"sem":"11510","code":"11510MATU500200","teacher":"NYCU傅恒霖","time":"R5R6R7","credits":"3","pdfUrl":"","text":true}],
 "MATU5002|機器學習":[{"sem":"11410","code":"11410MATU500200","teacher":"NYCU林得勝","time":"W3W4F2","credits":"3","pdfUrl":"","text":true}],
 "MATU5003|有限元素法":[{"sem":"11510","code":"11510MATU500300","teacher":"NYCU吳金典","time":"M7R3R4","credits":"3","pdfUrl":"","text":true}],
 "MATU5003|機器學習之數學理論專題(一)":[{"sem":"11410","code":"11410MATU500300","teacher":"NYCU賴明治","time":"F3F4F5","credits":"3","pdfUrl":"","text":true}],
+"MATU5003|非線性規劃":[{"sem":"10910","code":"10910MATU500300","teacher":"交大李育杰","time":"T8W3W4","credits":"3","pdfUrl":"","text":true}],
 "MATU5003|高維度機率論":[{"sem":"10920","code":"10920MATU500300","teacher":"交大許元春","time":"W2F5F6","credits":"3","pdfUrl":"","text":true}],
 "MATU5004|主題式數學建模與科學計算(一)":[{"sem":"11410","code":"11410MATU500400","teacher":"NYCU吳金典","time":"R7R8R9","credits":"3","pdfUrl":"","text":true}],
+"MATU5004|主題式數學建模與計算一":[{"sem":"10910","code":"10910MATU500400","teacher":"交大吳金典","time":"WaWbWc","credits":"3","pdfUrl":"","text":true}],
 "MATU5004|計算幾何學":[{"sem":"11510","code":"11510MATU500400","teacher":"NYCU陳秋媛","time":"T2R3R4","credits":"3","pdfUrl":"","text":true}],
 "MATU5004|隨機過程":[{"sem":"11320","code":"11320MATU500400","teacher":"NYCU許元春","time":"R5R6F2","credits":"3","pdfUrl":"","text":true}]
 }}

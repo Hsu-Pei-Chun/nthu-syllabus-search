@@ -331,5 +331,22 @@
     "noText": 36,
     "failed": 0,
     "failures": []
+  },
+  {
+    "id": "10910",
+    "label": "109 學年度第 1 學期",
+    "sources": [
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/10910_all_pdf_syllabus.htm",
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/10910_all_txt_syllabus.htm"
+    ],
+    "updatedAt": "2026-12-14T09:37:48.862Z",
+    "count": 2866,
+    "pdf": 1254,
+    "textDocs": 1612,
+    "briefs": 0,
+    "briefSource": "",
+    "noText": 39,
+    "failed": 0,
+    "failures": []
   }
 ]

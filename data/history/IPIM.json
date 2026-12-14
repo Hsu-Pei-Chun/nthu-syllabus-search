@@ -1,5 +1,5 @@
 {"dept":"IPIM","courses":{
-"IPIM5001|產學實務專題一":[{"sem":"10910","code":"10910IPIM500100","teacher":"指導教授","time":"","credits":"2","pdfUrl":"","text":false}],
+"IPIM5001|產學實務專題一":[{"sem":"10910","code":"10910IPIM500100","teacher":"指導教授","time":"","credits":"2","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/10910IPIM500100.pdf","text":false}],
 "IPIM5002|產學實務專題二":[{"sem":"10920","code":"10920IPIM500200","teacher":"饒達仁","time":"","credits":"2","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/10920IPIM500200.pdf","text":false}],
 "IPIM6000|論文":[{"sem":"11020","code":"11020IPIM600000","teacher":"指導教授","time":"","credits":"2","pdfUrl":"","text":true},{"sem":"11010","code":"11010IPIM600000","teacher":"指導教授","time":"","credits":"2","pdfUrl":"","text":true}],
 "IPIM6000|論文研究":[{"sem":"11110","code":"11110IPIM600000","teacher":"指導教授","time":"","credits":"0","pdfUrl":"","text":true}]
