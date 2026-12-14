@@ -314,5 +314,22 @@
     "noText": 1,
     "failed": 0,
     "failures": []
+  },
+  {
+    "id": "10920",
+    "label": "109 學年度第 2 學期",
+    "sources": [
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/10920_all_pdf_syllabus.htm",
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/10920_all_txt_syllabus.htm"
+    ],
+    "updatedAt": "2026-12-14T09:26:38.072Z",
+    "count": 2791,
+    "pdf": 1221,
+    "textDocs": 1570,
+    "briefs": 0,
+    "briefSource": "",
+    "noText": 36,
+    "failed": 0,
+    "failures": []
   }
 ]

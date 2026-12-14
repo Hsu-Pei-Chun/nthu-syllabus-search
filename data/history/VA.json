@@ -9,7 +9,7 @@
 "VA  4255|語文專題製作":[{"sem":"10810","code":"10810VA  425500","teacher":"指導教授","time":"S3S4","credits":"2","pdfUrl":"","text":false}],
 "VA  4256|漢字教學":[{"sem":"10810","code":"10810VA  425600","teacher":"*王志成","time":"M2M3M4","credits":"3","pdfUrl":"","text":false}],
 "VA  4501|數學建模":[{"sem":"10820","code":"10820VA  450100","teacher":"*李金龍","time":"M5M6M7","credits":"3","pdfUrl":"","text":false}],
-"VA  4501|線性代數":[{"sem":"10920","code":"10920VA  450100","teacher":"*陳人豪","time":"W2W3W4","credits":"3","pdfUrl":"","text":false}],
+"VA  4501|線性代數":[{"sem":"10920","code":"10920VA  450100","teacher":"*陳人豪","time":"W2W3W4","credits":"3","pdfUrl":"","text":true}],
 "VA  4501|非線性分析":[{"sem":"10810","code":"10810VA  450100","teacher":"*陳啟銘","time":"M2M3M4","credits":"3","pdfUrl":"","text":false}],
 "VA  4501|高等微積分":[{"sem":"10910","code":"10910VA  450100","teacher":"*葉麗琴,*李金龍","time":"R2R3R4R5","credits":"4","pdfUrl":"","text":false}],
 "VA  4502|代數學一":[{"sem":"10910","code":"10910VA  450200","teacher":"*李俊璋","time":"R6R7R8","credits":"3","pdfUrl":"","text":false}],
