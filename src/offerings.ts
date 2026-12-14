@@ -1,7 +1,7 @@
 // 課務組提供的歷年開課資料（Excel，一列一個「科號＋教師」）。沒有上課時間與課綱內容，
 // 但有學分、授課語言、大學部／研究所、開課系所與學院全名，用來補齊歷年開課紀錄與篩選條件。
 // 欄位依標題列尋找（C_KEY、課程名稱／課名、Credit／學分、授課語言、教師、Program Level、（開課）系所全名…），順序不拘。
-// 115 學年度起的新版 Excel 另有上課時間、X-Class、遠距課、通識相關課、擋修等欄位。
+// 115 學年度起的新版 Excel 另有上課時間、AIA、X-Class、遠距課、通識相關課（中、英各一欄）、擋修等欄位。
 
 export type OfferingRow = {
   code: string; name: string; nameEn: string; credits: string;
@@ -17,11 +17,15 @@ export type OfferingRow = {
   time?: string;
   /** X-Class 課程 */
   xclass?: true;
+  /** AIA 課程（「NOTE:AIA Course」欄，例如「TAICA (AIA course)」） */
+  aia?: true;
   /** 遠距課型態（去掉「遠距課:」前綴），例如「面授+同步」；remoteEn 為英文版 */
   remote?: string;
   remoteEn?: string;
-  /** 通識相關課類別原文，例如「*7:人文歷史類 Humane Studies、Historical Studies」 */
+  /** 通識相關課類別原文，例如「*7:選修通識(人文學領域)」；舊版是中英混寫「*7:人文歷史類 Humane Studies、Historical Studies」 */
   ge?: string;
+  /** 英文的通識相關課類別原文（新版 Excel 另一欄），例如「*7:Elective GE course (Humanities)」 */
+  geEn?: string;
   /** 擋修條件（只有中文），已整理成易讀格式（見 prereqText） */
   prereq?: string;
 };
@@ -41,9 +45,11 @@ const COLUMNS = {
   collegeZh: /^(開課學院全名|院全名)$/,
   time: /^上課時間$/,
   xclass: /^NOTE\s*:\s*X-Class$/i,
+  aia: /^NOTE\s*:\s*AIA\b/i,
   remote: /^備註\s*:\s*遠距課$/,
   remoteEn: /^Note\s*:\s*Distance Learning$/i,
-  ge: /^備註\s*:\s*通識相關課/,
+  ge: /^(備註\s*:\s*)?通識相關課/,
+  geEn: /^(New\s*:\s*)?General Education\s*[–—-]\s*Related Courses$/i,
   prereq: /^是否有擋修$/,
   deptEn: /^Offering Department$/i,
   collegeEn: /^Offering College$/i,
@@ -95,9 +101,11 @@ export function parseOfferingRows(rows: string[][]): { offerings: OfferingRow[];
     const extra: Partial<OfferingRow> = {};
     if (get('time')) extra.time = get('time').replace(/\s+/g, '');
     if (/x-class/i.test(get('xclass'))) extra.xclass = true;
+    if (/aia/i.test(get('aia'))) extra.aia = true;
     if (get('remote')) extra.remote = remoteOf(get('remote'));
     if (get('remoteEn')) extra.remoteEn = remoteOf(get('remoteEn'));
     if (get('ge')) extra.ge = get('ge').replace(/\s+/g, ' ');
+    if (get('geEn')) extra.geEn = get('geEn').replace(/\s+/g, ' ');
     if (get('prereq')) extra.prereq = prereqText(get('prereq'));
     if (prev) {
       if (teacher && !prev.teachers.includes(teacher)) { prev.teachers.push(teacher); prev.ens.push(en); }
@@ -116,10 +124,10 @@ export function parseOfferingRows(rows: string[][]): { offerings: OfferingRow[];
     }
   }
   const offerings = [...byCode.values()]
-    .map(({ teachers, ens, time, xclass, remote, remoteEn, ge, prereq, ...o }) => ({
+    .map(({ teachers, ens, time, xclass, aia, remote, remoteEn, ge, geEn, prereq, ...o }) => ({
       ...o, teacher: teachers.join(','), ...(ens.some(Boolean) ? { teacherEn: ens } : {}),
-      ...(time ? { time } : {}), ...(xclass ? { xclass } : {}), ...(remote ? { remote } : {}), ...(remoteEn ? { remoteEn } : {}),
-      ...(ge ? { ge } : {}), ...(prereq ? { prereq } : {}),
+      ...(time ? { time } : {}), ...(xclass ? { xclass } : {}), ...(aia ? { aia } : {}), ...(remote ? { remote } : {}), ...(remoteEn ? { remoteEn } : {}),
+      ...(ge ? { ge } : {}), ...(geEn ? { geEn } : {}), ...(prereq ? { prereq } : {}),
     }))
     .sort((a, b) => a.code.localeCompare(b.code));
   return { offerings, depts };

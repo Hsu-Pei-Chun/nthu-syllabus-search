@@ -85,29 +85,44 @@ export function timeGroups(time: string): { day: Day; periods: string }[] {
 export type OfferTuple = [sem: string, cls: string, teacher: string, credits: string, lang: string, level: string, time: string, notes?: OfferNotes];
 
 /**
- * 新版歷年開課資料的備註（有才列）：x X-Class、r／re 遠距課型態（中／英）、g／ge 通識相關課類別（中／英）、p 有擋修。
+ * 新版歷年開課資料的備註（有才列）：x X-Class、a AIA 課程、r／re 遠距課型態（中／英）、g／ge 通識相關課類別（中／英）、p 有擋修。
  * 擋修條件全文較長，只放在各學期明細（history）。
  */
-export type OfferNotes = { x?: 1; r?: string; re?: string; g?: string; ge?: string; p?: 1 };
+export type OfferNotes = { x?: 1; a?: 1; r?: string; re?: string; g?: string; ge?: string; p?: 1 };
 
 /**
- * 通識相關課類別原文是中英混寫，例如「*7:人文歷史類 Humane Studies、Historical Studies」、
+ * 通識相關課類別。新版 Excel 中英文各一欄，例如「*7:選修通識(人文學領域)」與「*7:Elective GE course (Humanities)」：
+ * 去掉開頭代號，英文整理括號內多餘空白與「course: Natural Sciences」這類不一致寫法。
+ * 舊版只有一欄中英混寫，例如「*7:人文歷史類 Humane Studies、Historical Studies」、
  * 「*3:向度四：公民、社會與世界 Dimension IV  (109學年度起適用)」：去掉開頭代號與適用學年註記後，
  * 第一個英文字母之前是中文、之後是英文。
  */
-export function geNames(raw: string): { zh: string; en: string } {
-  const s = raw.replace(/^\*\d+\s*[:：]\s*/, '').replace(/[（(]\s*\d+\s*學年度起適用\s*[)）]?/g, '').replace(/\s+/g, ' ').trim();
+export function geNames(raw: string, rawEn?: string): { zh: string; en: string } {
+  const strip = (v: string) => v.replace(/^\*\d+\s*[:：]\s*/, '').replace(/\s+/g, ' ').trim();
+  if (rawEn !== undefined) {
+    const en = strip(rawEn)
+      .replace(/\s*:\s*\(?\s*([^()]+?)\s*\)?$/, ' ($1)')
+      .replace(/\(\s+/g, '(').replace(/\s+\)/g, ')');
+    return { zh: strip(raw), en };
+  }
+  const s = strip(raw).replace(/[（(]\s*\d+\s*學年度起適用\s*[)）]?/g, '').trim();
   const i = s.search(/[A-Za-z]/);
   return i < 0 ? { zh: s, en: '' } : { zh: s.slice(0, i).trim(), en: s.slice(i).trim() };
 }
+
+/** 一次開課的通識類別（中／英）；新版有英文欄就用英文欄，否則拆中英混寫的原文 */
+const geOf = (o: OfferingRow) => (o.ge || o.geEn ? geNames(o.ge ?? '', o.geEn) : { zh: '', en: '' });
 
 function notesOf(o: OfferingRow | undefined): OfferNotes | undefined {
   if (!o) return undefined;
   const n: OfferNotes = {};
   if (o.xclass) n.x = 1;
+  if (o.aia) n.a = 1;
   if (o.remote) n.r = o.remote;
   if (o.remoteEn) n.re = o.remoteEn;
-  if (o.ge) { const g = geNames(o.ge); if (g.zh) n.g = g.zh; if (g.en) n.ge = g.en; }
+  const g = geOf(o);
+  if (g.zh) n.g = g.zh;
+  if (g.en) n.ge = g.en;
   if (o.prereq) n.p = 1;
   return Object.keys(n).length ? n : undefined;
 }
@@ -144,7 +159,7 @@ export type CoursesFile = {
 export type Offering = {
   sem: string; code: string; teacher: string; time: string; credits: string; pdfUrl: string; text: boolean;
   /** 以下為新版歷年開課資料的備註，有才列 */
-  xclass?: true; remote?: string; remoteEn?: string; ge?: string; geEn?: string;
+  xclass?: true; aia?: true; remote?: string; remoteEn?: string; ge?: string; geEn?: string;
   /** 擋修條件（只有中文） */
   prereq?: string;
 };
@@ -217,10 +232,10 @@ export function buildCatalog(semesters: SemesterDocs[], data: OfferingData = { o
       if (!history.has(dept)) history.set(dept, new Map());
       const byKey = history.get(dept)!;
       if (!byKey.has(k)) byKey.set(k, []);
-      const g = o?.ge ? geNames(o.ge) : null;
+      const g = o ? geOf(o) : null;
       byKey.get(k)!.push({
         sem, code, teacher, time, credits, pdfUrl: d?.pdfUrl ?? '', text: !!d && !d.pdfUrl && !!d.text,
-        ...(o?.xclass ? { xclass: true as const } : {}), ...(o?.remote ? { remote: o.remote } : {}), ...(o?.remoteEn ? { remoteEn: o.remoteEn } : {}),
+        ...(o?.xclass ? { xclass: true as const } : {}), ...(o?.aia ? { aia: true as const } : {}), ...(o?.remote ? { remote: o.remote } : {}), ...(o?.remoteEn ? { remoteEn: o.remoteEn } : {}),
         ...(g?.zh ? { ge: g.zh } : {}), ...(g?.en ? { geEn: g.en } : {}), ...(o?.prereq ? { prereq: o.prereq } : {}),
       });
     }

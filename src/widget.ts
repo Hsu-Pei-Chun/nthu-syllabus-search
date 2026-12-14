@@ -118,10 +118,11 @@ function historyBlock(row: CourseRow, c: CardCtx) {
         h('td', {}, o.pdfUrl
           ? h('a', { href: o.pdfUrl, target: '_blank', rel: 'noopener noreferrer' }, 'PDF')
           : (o.text ? textToggle(o) : '—'))), ...noteRow(o)]);
-      // 新版歷年開課資料的備註（X-Class、遠距課、通識類別、擋修）列在該學期下方
+      // 新版歷年開課資料的備註（AIA、X-Class、遠距課、通識類別、擋修）列在該學期下方
       function noteRow(o: Offering) {
         const en = c.lang === 'en';
         const tags = [
+          o.aia ? t.tagAia : '',
           o.xclass ? 'X-Class' : '',
           o.remote ? t.tagRemote(en ? o.remoteEn || o.remote : o.remote) : '',
           o.ge ? t.tagGe(en ? o.geEn || o.ge : o.ge) : '',
@@ -166,11 +167,12 @@ function historyBlock(row: CourseRow, c: CardCtx) {
  */
 export const SHOW_PREREQ = false;
 
-/** 卡片上的備註標籤：X-Class、遠距課、通識類別、有擋修（條件全文在各學期明細） */
+/** 卡片上的備註標籤：AIA、X-Class、遠距課、通識類別、有擋修（條件全文在各學期明細） */
 function noteTags(n: OfferNotes | undefined, t: Messages, lang: Lang) {
   if (!n) return [];
   const en = lang === 'en';
   return [
+    n.a ? h('span', { class: 'tag', title: t.tagAiaTitle }, t.tagAia) : null,
     n.x ? h('span', { class: 'tag' }, 'X-Class') : null,
     n.r ? h('span', { class: 'tag' }, t.tagRemote(en ? n.re || n.r : n.r)) : null,
     n.g ? h('span', { class: 'tag' }, t.tagGe(en ? n.ge || n.g : n.g)) : null,

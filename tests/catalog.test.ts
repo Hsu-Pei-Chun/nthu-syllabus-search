@@ -102,6 +102,43 @@ describe('新版歷年開課資料 Excel（110–115，含上課時間與備註�
   });
 });
 
+describe('新版歷年開課資料 Excel（含 AIA、通識中英分欄）', () => {
+  const header = ['C_KEY', '課名', 'C_NAME_EN', '學分', '授課語言', 'Language of Instruction', '教師', 'TEA_NAME_EN', '上課時間', '開課代碼', 'Program Level',
+    'NOTE:AIA Course', 'NOTE:X-Class', '備註:遠距課', 'Note:Distance Learning', '通識相關課', 'New:General Education–Related Courses', '系所全名', '院全名',
+    '學年Academic Year', '學期別 Semester', 'Offering Department', 'Offering College'];
+  const row = (code: string, aia: string, ge: string, geEn: string) =>
+    [code, '課', 'Course', '3', '中', '', '甲', 'JIA', 'M1', code.slice(5, 9).trim(), '大學部 Undergraduate', aia, '', '', '', ge, geEn, '人工智慧學程', '電資院', '115', '11510', '', ''];
+  const rows = [header,
+    row('11510AIA 400100', 'TAICA (AIA course)', '', ''),
+    row('11510GE  100100', '', '*7:選修通識(人文學領域)', '*7:Elective GE course (Humanities)'),
+    row('11510GE  100200', '', '*3:選修通識(自然科學領域)', '*3:Elective GE course ( Natural Sciences)'),
+    row('11510GE  100300', '', '*7:選修通識(自然科學領域)', '*7:Elective GE course: Natural Sciences'),
+    row('11510GE  100400', '', '*3:核心通識(向度四)', '*3:Core GE Course (Dimension IV )'),
+  ];
+
+  it('讀出 AIA 與中英文各一欄的通識類別', () => {
+    const { offerings } = parseOfferingRows(rows);
+    expect(offerings[0]).toMatchObject({ aia: true });
+    expect(offerings[1]).toMatchObject({ ge: '*7:選修通識(人文學領域)', geEn: '*7:Elective GE course (Humanities)' });
+    expect(offerings[1]).not.toHaveProperty('aia');
+  });
+
+  it('通識類別：去掉代號、整理英文寫法；AIA 進卡片與明細', () => {
+    const { offerings, depts } = parseOfferingRows(rows);
+    const { courses, history } = buildCatalog([], { offerings, depts });
+    const notes = Object.fromEntries(courses.courses.map(c => [c.k.slice(0, c.k.indexOf('|')), c.o[0][7]]));
+    expect(notes).toEqual({
+      'AIA 4001': { a: 1 },
+      'GE  1001': { g: '選修通識(人文學領域)', ge: 'Elective GE course (Humanities)' },
+      'GE  1002': { g: '選修通識(自然科學領域)', ge: 'Elective GE course (Natural Sciences)' },
+      'GE  1003': { g: '選修通識(自然科學領域)', ge: 'Elective GE course (Natural Sciences)' },
+      'GE  1004': { g: '核心通識(向度四)', ge: 'Core GE Course (Dimension IV)' },
+    });
+    const aia = history.find(x => x.dept === 'AIA')!;
+    expect(Object.values(aia.courses)[0][0]).toMatchObject({ aia: true });
+  });
+});
+
 describe('跨學期彙整', () => {
   const sems = [
     { id: '11510', docs: [doc('11510CS  135501', '程式設計', { teacher: '甲', pdfUrl: 'https://p/1.pdf' }), doc('11510CS  135502', '程式設計', { teacher: '乙', text: '全文' })] },
