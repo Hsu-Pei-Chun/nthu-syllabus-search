@@ -32,7 +32,7 @@ const offerings = {
     { code: '11020EEE 500000', name: '古典課程', nameEn: 'Classics', credits: '2', lang: '中', level: 'G', teacher: '林老師' },
     // 新版（110–115）開課資料：有上課時間與備註欄
     { code: '11020GGG 600000', name: '希臘文選讀', nameEn: 'Greek Readings', credits: '2', lang: '中', level: 'G', teacher: '蘇老師', time: 'R7R8',
-      xclass: true as const, remote: '面授+同步', remoteEn: 'In-person / Sync', ge: '*7:人文歷史類 Humane Studies、Historical Studies',
+      xclass: true as const, aia: true as const, remote: '面授+同步', remoteEn: 'In-person / Sync', ge: '*7:選修通識(人文學領域)', geEn: '*7:Elective GE course (Humanities)',
       prereq: '擋修對象：全校；先修科目：希臘文一-成績需C-以上；上述條件一定要有，則不擋修。' },
   ],
   depts: {
@@ -405,17 +405,17 @@ describe('歷年開課紀錄', () => {
 });
 
 describe('新版開課資料的備註', () => {
-  it('卡片列出 X-Class、遠距、通識類別；擋修資訊依課務組要求暫不顯示', async () => {
+  it('卡片列出 AIA、X-Class、遠距、通識類別；擋修資訊依課務組要求暫不顯示', async () => {
     const w = await setup();
     await w.search('希臘文選讀');
     const card = w.$$('article')[0];
-    expect(texts(card.querySelectorAll('.meta .tag'))).toEqual(['X-Class', '遠距：面授+同步', '通識：人文歷史類']);
+    expect(texts(card.querySelectorAll('.meta .tag'))).toEqual(['AIA 課程', 'X-Class', '遠距：面授+同步', '選修通識(人文學領域)']);
     expect(card.querySelector('.time')!.textContent).toBe('週四 7–8');
     const box = card.querySelector('details.history') as HTMLDetailsElement;
     box.open = true;
     box.dispatchEvent(new Event('toggle'));
     await vi.waitFor(() => expect(box.querySelector('.note-row')).not.toBeNull());
-    expect(box.querySelector('.note-row')!.textContent).toBe('X-Class · 遠距：面授+同步 · 通識：人文歷史類');
+    expect(box.querySelector('.note-row')!.textContent).toBe('AIA 課程 · X-Class · 遠距：面授+同步 · 選修通識(人文學領域)');
     expect(box.textContent).not.toContain('擋修');
   });
 
@@ -423,12 +423,12 @@ describe('新版開課資料的備註', () => {
     const w = await setup({ 'data-lang': 'en' });
     await w.search('希臘文選讀');
     const card = w.$$('article')[0];
-    expect(texts(card.querySelectorAll('.meta .tag'))).toEqual(['X-Class', 'Distance learning: In-person / Sync', 'GE: Humane Studies、Historical Studies']);
+    expect(texts(card.querySelectorAll('.meta .tag'))).toEqual(['AIA course', 'X-Class', 'Distance learning: In-person / Sync', 'Elective GE course (Humanities)']);
     const box = card.querySelector('details.history') as HTMLDetailsElement;
     box.open = true;
     box.dispatchEvent(new Event('toggle'));
     await vi.waitFor(() => expect(box.querySelector('.note-row')).not.toBeNull());
-    expect(box.querySelector('.note-row')!.textContent).toBe('X-Class · Distance learning: In-person / Sync · GE: Humane Studies、Historical Studies');
+    expect(box.querySelector('.note-row')!.textContent).toBe('AIA course · X-Class · Distance learning: In-person / Sync · Elective GE course (Humanities)');
   });
 });
 
