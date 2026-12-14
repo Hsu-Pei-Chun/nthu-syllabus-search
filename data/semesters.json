@@ -387,5 +387,22 @@
         "error": "不是 PDF 檔"
       }
     ]
+  },
+  {
+    "id": "10810",
+    "label": "108 學年度第 1 學期",
+    "sources": [
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/10810_all_pdf_syllabus.htm",
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/10810_all_txt_syllabus.htm"
+    ],
+    "updatedAt": "2026-12-14T09:59:28.869Z",
+    "count": 2868,
+    "pdf": 1220,
+    "textDocs": 1648,
+    "briefs": 0,
+    "briefSource": "",
+    "noText": 34,
+    "failed": 0,
+    "failures": []
   }
 ]

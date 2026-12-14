@@ -16,5 +16,9 @@
 "MATU5004|主題式數學建模與科學計算(一)":[{"sem":"11410","code":"11410MATU500400","teacher":"NYCU吳金典","time":"R7R8R9","credits":"3","pdfUrl":"","text":true}],
 "MATU5004|主題式數學建模與計算一":[{"sem":"10910","code":"10910MATU500400","teacher":"交大吳金典","time":"WaWbWc","credits":"3","pdfUrl":"","text":true}],
 "MATU5004|計算幾何學":[{"sem":"11510","code":"11510MATU500400","teacher":"NYCU陳秋媛","time":"T2R3R4","credits":"3","pdfUrl":"","text":true}],
-"MATU5004|隨機過程":[{"sem":"11320","code":"11320MATU500400","teacher":"NYCU許元春","time":"R5R6F2","credits":"3","pdfUrl":"","text":true}]
+"MATU5004|隨機過程":[{"sem":"11320","code":"11320MATU500400","teacher":"NYCU許元春","time":"R5R6F2","credits":"3","pdfUrl":"","text":true}],
+"MATU5383|計算共形幾何與應用":[{"sem":"10810","code":"10810MATU538300","teacher":"交大林文偉","time":"W5W6W7","credits":"3","pdfUrl":"","text":true}],
+"MATU5385|進階機器學習":[{"sem":"10810","code":"10810MATU538500","teacher":"交大李育杰","time":"T8W3W4","credits":"3","pdfUrl":"","text":true}],
+"MATU5386|高維度機率論":[{"sem":"10810","code":"10810MATU538600","teacher":"交大許元春","time":"M5M6W2","credits":"3","pdfUrl":"","text":true}],
+"MATU5464|主題式數學建模與計算一":[{"sem":"10810","code":"10810MATU546400","teacher":"交大黃信元","time":"TaTbTc","credits":"3","pdfUrl":"","text":true}]
 }}
