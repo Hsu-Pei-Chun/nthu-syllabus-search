@@ -1,0 +1,13 @@
+{"dept":"GLLB","courses":{
+"GLLB4002|民法總則":[{"sem":"10810","code":"10810GLLB400200","teacher":"陳全正","time":"RaRbS8S9","credits":"4","pdfUrl":"","text":true}],
+"GLLB4004|憲法一":[{"sem":"10810","code":"10810GLLB400400","teacher":"劉正祥","time":"WaWb","credits":"2","pdfUrl":"","text":true}],
+"GLLB4011|民法債編二":[{"sem":"10810","code":"10810GLLB401100","teacher":"謝進益","time":"MaMbMc","credits":"3","pdfUrl":"","text":true}],
+"GLLB4012|刑事訴訟法一":[{"sem":"10810","code":"10810GLLB401200","teacher":"劉邦繡","time":"S2S3S4","credits":"2","pdfUrl":"","text":true}],
+"GLLB4013|商事法一":[{"sem":"10810","code":"10810GLLB401300","teacher":"黃朝琮","time":"RaRb","credits":"2","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/10810GLLB401300.pdf","text":false}],
+"GLLB4014|國際公法":[{"sem":"10810","code":"10810GLLB401400","teacher":"李怡俐","time":"FaFbFc","credits":"3","pdfUrl":"","text":true}],
+"GLLB4015|親屬繼承":[{"sem":"10820","code":"10820GLLB401500","teacher":"魏翠亭","time":"MaMb","credits":"2","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/10820GLLB401500.pdf","text":false}],
+"GLLB4016|刑事訴訟法二":[{"sem":"10820","code":"10820GLLB401600","teacher":"劉邦繡","time":"S3S4","credits":"2","pdfUrl":"","text":true}],
+"GLLB4018|國際私法":[{"sem":"10820","code":"10820GLLB401800","teacher":"許恒輔","time":"RaRb","credits":"2","pdfUrl":"","text":true}],
+"GLLB4019|專題製作":[{"sem":"10820","code":"10820GLLB401900","teacher":"陳俊銘","time":"FaFb","credits":"0","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/10820GLLB401900.pdf","text":false}],
+"GLLB4020|商事法二":[{"sem":"10820","code":"10820GLLB402000","teacher":"黃瑞宜","time":"WaWb","credits":"2","pdfUrl":"https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/output/6_6.1_6.1.12/10820GLLB402000.pdf","text":false}]
+}}

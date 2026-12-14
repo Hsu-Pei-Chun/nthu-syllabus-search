@@ -1,5 +1,27 @@
 [
   {
+    "id": "11520",
+    "label": "115 學年度第 2 學期",
+    "sources": [
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11520_all_pdf_syllabus.htm",
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11520_all_txt_syllabus.htm"
+    ],
+    "updatedAt": "2026-12-14T09:14:59.397Z",
+    "count": 2010,
+    "pdf": 870,
+    "textDocs": 1140,
+    "briefs": 0,
+    "briefSource": "",
+    "noText": 15,
+    "failed": 1,
+    "failures": [
+      {
+        "code": "11520MPM 501000",
+        "error": "不是 PDF 檔"
+      }
+    ]
+  },
+  {
     "id": "11510",
     "label": "115 學年度第 1 學期",
     "sources": [
@@ -273,6 +295,113 @@
     "briefs": 2922,
     "briefSource": "file:110brief_sdg_tag.xlsx",
     "noText": 42,
+    "failed": 0,
+    "failures": []
+  },
+  {
+    "id": "10930",
+    "label": "109 學年度暑期",
+    "sources": [
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/10930_all_pdf_syllabus.htm",
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/10930_all_txt_syllabus.htm"
+    ],
+    "updatedAt": "2026-12-14T09:15:40.166Z",
+    "count": 45,
+    "pdf": 28,
+    "textDocs": 17,
+    "briefs": 0,
+    "briefSource": "",
+    "noText": 1,
+    "failed": 0,
+    "failures": []
+  },
+  {
+    "id": "10920",
+    "label": "109 學年度第 2 學期",
+    "sources": [
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/10920_all_pdf_syllabus.htm",
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/10920_all_txt_syllabus.htm"
+    ],
+    "updatedAt": "2026-12-14T09:26:38.072Z",
+    "count": 2791,
+    "pdf": 1221,
+    "textDocs": 1570,
+    "briefs": 0,
+    "briefSource": "",
+    "noText": 36,
+    "failed": 0,
+    "failures": []
+  },
+  {
+    "id": "10910",
+    "label": "109 學年度第 1 學期",
+    "sources": [
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/10910_all_pdf_syllabus.htm",
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/10910_all_txt_syllabus.htm"
+    ],
+    "updatedAt": "2026-12-14T09:37:48.862Z",
+    "count": 2866,
+    "pdf": 1254,
+    "textDocs": 1612,
+    "briefs": 0,
+    "briefSource": "",
+    "noText": 39,
+    "failed": 0,
+    "failures": []
+  },
+  {
+    "id": "10830",
+    "label": "108 學年度暑期",
+    "sources": [
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/10830_all_pdf_syllabus.htm",
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/10830_all_txt_syllabus.htm"
+    ],
+    "updatedAt": "2026-12-14T09:38:19.710Z",
+    "count": 55,
+    "pdf": 32,
+    "textDocs": 23,
+    "briefs": 0,
+    "briefSource": "",
+    "noText": 0,
+    "failed": 0,
+    "failures": []
+  },
+  {
+    "id": "10820",
+    "label": "108 學年度第 2 學期",
+    "sources": [
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/10820_all_pdf_syllabus.htm",
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/10820_all_txt_syllabus.htm"
+    ],
+    "updatedAt": "2026-12-14T09:48:39.943Z",
+    "count": 2724,
+    "pdf": 1161,
+    "textDocs": 1563,
+    "briefs": 0,
+    "briefSource": "",
+    "noText": 36,
+    "failed": 1,
+    "failures": [
+      {
+        "code": "10820ZY  100032",
+        "error": "不是 PDF 檔"
+      }
+    ]
+  },
+  {
+    "id": "10810",
+    "label": "108 學年度第 1 學期",
+    "sources": [
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/10810_all_pdf_syllabus.htm",
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/10810_all_txt_syllabus.htm"
+    ],
+    "updatedAt": "2026-12-14T09:59:28.869Z",
+    "count": 2868,
+    "pdf": 1220,
+    "textDocs": 1648,
+    "briefs": 0,
+    "briefSource": "",
+    "noText": 34,
     "failed": 0,
     "failures": []
   }

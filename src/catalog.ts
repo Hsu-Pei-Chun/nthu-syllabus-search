@@ -99,11 +99,13 @@ export type OfferNotes = { x?: 1; a?: 1; r?: string; re?: string; g?: string; ge
  */
 export function geNames(raw: string, rawEn?: string): { zh: string; en: string } {
   const strip = (v: string) => v.replace(/^\*\d+\s*[:：]\s*/, '').replace(/\s+/g, ' ').trim();
+  // 同一註記重複兩次（例如「(Applicable before AY 108)(Applicable before AY 108)」）只留一個；括號內外多餘空白去掉
+  const tidy = (v: string) => v.replace(/(\([^()]+\))(\s*\1)+/g, '$1').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')');
   if (rawEn !== undefined) {
-    const en = strip(rawEn)
-      .replace(/\s*:\s*\(?\s*([^()]+?)\s*\)?$/, ' ($1)')
-      .replace(/\(\s+/g, '(').replace(/\s+\)/g, ')');
-    return { zh: strip(raw), en };
+    const en = tidy(strip(rawEn.normalize('NFKC')).replace(/^(.*?GE course)\s*:\s*\(?\s*([^()]+?)\s*\)?(?=\s*\(|$)/i, '$1 ($2)'));
+    // 108、109 學年度寫法不一：「核心通識 (向度2)」「核心通識（向度１）」→ 與 110 起一致的「核心通識(向度二)」
+    const zh = tidy(strip(raw.normalize('NFKC')).replace(/\s+\(/g, '(').replace(/向度([1-6])/g, (_, d: string) => `向度${'一二三四五六'[Number(d) - 1]}`));
+    return { zh, en };
   }
   const s = strip(raw).replace(/[（(]\s*\d+\s*學年度起適用\s*[)）]?/g, '').trim();
   const i = s.search(/[A-Za-z]/);
