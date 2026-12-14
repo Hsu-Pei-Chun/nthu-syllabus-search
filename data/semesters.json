@@ -365,5 +365,27 @@
     "noText": 0,
     "failed": 0,
     "failures": []
+  },
+  {
+    "id": "10820",
+    "label": "108 學年度第 2 學期",
+    "sources": [
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/10820_all_pdf_syllabus.htm",
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/10820_all_txt_syllabus.htm"
+    ],
+    "updatedAt": "2026-12-14T09:48:39.943Z",
+    "count": 2724,
+    "pdf": 1161,
+    "textDocs": 1563,
+    "briefs": 0,
+    "briefSource": "",
+    "noText": 36,
+    "failed": 1,
+    "failures": [
+      {
+        "code": "10820ZY  100032",
+        "error": "不是 PDF 檔"
+      }
+    ]
   }
 ]
