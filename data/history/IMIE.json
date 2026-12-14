@@ -1,7 +1,7 @@
 {"dept":"IMIE","courses":{
 "IMIE5001|產學實務專題一":[{"sem":"10810","code":"10810IMIE500100","teacher":"饒達仁","time":"RnFn","credits":"2","pdfUrl":"","text":false}],
 "IMIE5002|產學實務專題二":[{"sem":"10820","code":"10820IMIE500200","teacher":"指導教授","time":"","credits":"2","pdfUrl":"","text":false}],
-"IMIE5030|產學實習":[{"sem":"10830","code":"10830IMIE503000","teacher":"饒達仁","time":"","credits":"2","pdfUrl":"","text":false}],
+"IMIE5030|產學實習":[{"sem":"10830","code":"10830IMIE503000","teacher":"饒達仁","time":"","credits":"2","pdfUrl":"","text":true}],
 "IMIE6000|論文":[{"sem":"11020","code":"11020IMIE600000","teacher":"指導教授","time":"","credits":"2","pdfUrl":"","text":false},{"sem":"11010","code":"11010IMIE600000","teacher":"指導教授","time":"","credits":"2","pdfUrl":"","text":true},{"sem":"10920","code":"10920IMIE600000","teacher":"指導教授","time":"","credits":"2","pdfUrl":"","text":true},{"sem":"10910","code":"10910IMIE600000","teacher":"指導教授","time":"","credits":"2","pdfUrl":"","text":true}],
 "IMIE6000|論文研究":[{"sem":"11110","code":"11110IMIE600000","teacher":"指導教授","time":"","credits":"0","pdfUrl":"","text":true}]
 }}

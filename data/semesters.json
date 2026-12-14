@@ -348,5 +348,22 @@
     "noText": 39,
     "failed": 0,
     "failures": []
+  },
+  {
+    "id": "10830",
+    "label": "108 學年度暑期",
+    "sources": [
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/10830_all_pdf_syllabus.htm",
+      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/10830_all_txt_syllabus.htm"
+    ],
+    "updatedAt": "2026-12-14T09:38:19.710Z",
+    "count": 55,
+    "pdf": 32,
+    "textDocs": 23,
+    "briefs": 0,
+    "briefSource": "",
+    "noText": 0,
+    "failed": 0,
+    "failures": []
   }
 ]
