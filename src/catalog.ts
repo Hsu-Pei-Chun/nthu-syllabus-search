@@ -191,19 +191,19 @@ export function buildCatalog(semesters: SemesterDocs[], data: OfferingData = { o
   const recentFrom = latestYear - RECENT_YEARS + 1;
   const kept = all.filter(id => academicYear(id) >= keepFrom);
 
-  // 教師英文名：收集開課資料、簡述、課綱三種來源，整理成對照表（見 teachers.ts）
+  // 教師英文名：課務組要求只用歷年開課資料的英文名欄（見 teachers.ts）。
+  // 該次開課英文名空白、或沒有開課資料（只有課綱／簡述）的課，一律不顯示英文名，不借用同名教師其他學期的英文名
   const evidence: TeacherEvidence[] = [];
   for (const sem of kept) {
     for (const o of offSems.get(sem)?.values() ?? []) {
       if (o.teacherEn?.some(Boolean)) evidence.push({ code: o.code, zh: splitZh(o.teacher), en: o.teacherEn, aligned: true, level: 1 });
     }
-    for (const d of docSems.get(sem)?.values() ?? []) {
-      if (d.briefTeacherEn) evidence.push({ code: d.code, zh: splitZh(d.briefTeacher ?? ''), en: splitEn(d.briefTeacherEn), aligned: false, level: 2 });
-      const { zh, en } = splitTeacher(d.teacher);
-      if (en) evidence.push({ code: d.code, zh: [zh], en: [en], aligned: true, level: 3 });
-    }
   }
   const names = resolveTeacherNames(evidence);
+  /** 這次開課哪些教師沒有英文名：對照表裡有這位老師時記成空字串，顯示時就不補 */
+  const noEnglish = (code: string, zh: string[], en: string[] = []) => {
+    zh.forEach((z, i) => { if (!en[i] && names.teacherEn[z]) (names.teacherEnAt[code] ??= {})[z] = ''; });
+  };
 
   const summaries = new Map<string, CourseSummary>();
   const history = new Map<string, Map<string, Offering[]>>();
@@ -225,6 +225,7 @@ export function buildCatalog(semesters: SemesterDocs[], data: OfferingData = { o
       if (!s.nameEn) s.nameEn = o?.nameEn || d?.nameEn || '';
       // 沒有開課資料時：簡述的教師欄列出全部教師，課綱只有主授教師
       const teacher = o?.teacher || splitZh(d?.briefTeacher ?? '').join(',') || splitTeacher(d?.teacher ?? '').zh;
+      noEnglish(code, splitZh(teacher), o?.teacher ? o.teacherEn : []);
       const credits = o?.credits || d?.credits || '';
       const time = o?.time || d?.time || '';
       const notes = notesOf(o);

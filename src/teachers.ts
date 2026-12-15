@@ -37,6 +37,9 @@ export function splitEn(s: string): string[] {
   return out;
 }
 
+/** 不是真正教師姓名的佔位字（聘任中），不配英文名 */
+export const isPlaceholder = (zh: string) => /^聘任中$/.test(zh.trim());
+
 /** 比較英文名是否為同一人：只看字母（大小寫、標點、空白不計） */
 const norm = (en: string) => en.toUpperCase().replace(/[^A-Z]/g, '');
 
@@ -47,7 +50,7 @@ export function resolveTeacherNames(list: TeacherEvidence[]): Required<TeacherNa
   // 每個來源層級各自計票，全校對照表取最高層級裡票數最多的英文名
   const votes = new Map<string, Map<number, Map<string, number>>>();
   const vote = (zh: string, en: string, level: number) => {
-    if (!zh || !en || /[\p{Script=Han}]/u.test(en)) return;
+    if (!zh || !en || isPlaceholder(zh) || /[\p{Script=Han}]/u.test(en)) return;
     const byLevel = votes.get(zh) ?? new Map<number, Map<string, number>>();
     votes.set(zh, byLevel);
     const m = byLevel.get(level) ?? new Map<string, number>();
@@ -102,7 +105,8 @@ export function resolveTeacherNames(list: TeacherEvidence[]): Required<TeacherNa
 export function teacherText(teacher: string, names: TeacherNames = {}, code = ''): string {
   const at = (code && names.teacherEnAt?.[code]) || {};
   return splitZh(teacher).map(n => {
-    const en = at[n] ?? names.teacherEn?.[n];
+    // 課務組要求：聘任中一律不顯示英文名；個別科號記為空字串（該次開課資料沒有英文名）時也不顯示
+    const en = isPlaceholder(n) ? '' : n in at ? at[n] : names.teacherEn?.[n];
     return en ? `${n} ${en}` : n;
   }).join('、');
 }
