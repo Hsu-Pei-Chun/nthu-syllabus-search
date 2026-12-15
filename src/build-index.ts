@@ -212,8 +212,8 @@ async function load(url: string, fetchImpl: typeof fetch): Promise<{ bytes: Uint
 
 export type BriefResult = { info: SemesterInfo; count: number; matched: number; unchanged: boolean; semesters: string[] };
 
-/** 一個 Excel 可能含多個學期（例：110 學年度上、下學期合在一個檔），依科號前 5 碼分別存成各學期的簡述檔。
- *  數量不到最多那個學期一成的學期視為零星異常科號，略過。 */
+/** 一個 Excel 可能含多個學期（例：110 學年度上、下學期合在一個檔；108–114 學年度含暑期合在一個檔），依科號前 5 碼分別存成各學期的簡述檔。
+ *  數量不到最多那個學期一成的學期視為零星異常科號，略過。暑期課少，另跟暑期比：至少 20 門且不到最多那個暑期一成才略過。 */
 export async function importBriefs(bytes: Uint8Array, source: string, opts: Pick<Options, 'dataDir' | 'now' | 'log'>): Promise<BriefResult> {
   const log = opts.log ?? (() => {});
   const all = parseBriefRows(readFirstSheet(bytes)).sort((a, b) => a.code.localeCompare(b.code));
@@ -225,7 +225,13 @@ export async function importBriefs(bytes: Uint8Array, source: string, opts: Pick
   }
   const largest = Math.max(0, ...[...groups.values()].map(g => g.length));
   if (largest === 0) semesterOf([]); // 丟出「無法判斷學期」
-  const ids = [...groups.keys()].filter(id => groups.get(id)!.length >= largest * 0.1).sort((a, b) => b.localeCompare(a));
+  const isSummer = (id: string) => id.endsWith('30');
+  const largestOf = (summer: boolean) => Math.max(0, ...[...groups].filter(([id]) => isSummer(id) === summer).map(([, g]) => g.length));
+  const keep = (id: string) => {
+    const n = groups.get(id)!.length;
+    return isSummer(id) ? n >= Math.max(20, largestOf(true) * 0.1) : n >= largestOf(false) * 0.1;
+  };
+  const ids = [...groups.keys()].filter(id => groups.get(id)!.length >= largest * 0.1 || keep(id)).sort((a, b) => b.localeCompare(a));
   const skipped = [...groups.keys()].filter(id => !ids.includes(id));
   if (skipped.length) log(`略過零星科號：${skipped.map(id => `${id}（${groups.get(id)!.length} 門）`).join('、')}`);
   if (ids.length > 1) log(`這個 Excel 含 ${ids.length} 個學期：${ids.map(semesterLabel).join('、')}`);
@@ -252,6 +258,17 @@ async function importSemesterBriefs(id: string, briefs: Brief[], source: string,
   const matched = briefs.filter(b => have.has(b.code)).length;
   log(`${semesterLabel(id)}：簡述／TAG ${briefs.length} 門，其中 ${matched} 門有課綱`);
 
+  // 新檔沒有課名、教師、語言等欄（例：108–114 合併檔只有科號、課名、TAG、簡述）時，沿用舊簡述檔同一科號的這些欄位
+  const old = new Map((prev?.briefs ?? []).map(b => [b.code, b]));
+  briefs = briefs.map(b => {
+    const o = old.get(b.code);
+    if (!o) return b;
+    const m: Brief = { ...b };
+    for (const k of ['name', 'nameEn', 'teacher', 'lang'] as const) if (!m[k] && o[k]) m[k] = o[k];
+    if (!m.teacherEn && o.teacherEn) m.teacherEn = o.teacherEn;
+    if (!m.missing && o.missing && !m.lang) m.missing = true;
+    return m;
+  });
   const unchanged = prev !== null && prev.source === source && JSON.stringify(prev.briefs) === JSON.stringify(briefs);
   if (!unchanged) await writeAtomic(file, serializeBriefs({ id, source, updatedAt: now().toISOString(), briefs }));
   const info = await writeInfo(opts.dataDir, id);
@@ -395,7 +412,8 @@ async function main() {
     return;
   }
   if (urls.length === 1 && urls[0] === '--refresh-all') {
-    urls = (await readSemesters(dataDir)).flatMap(s => [...sourcesOf(s), s.briefSource ?? '']).filter(u => /^https?:\/\//i.test(u));
+    // 多個學期共用一個簡述 Excel（108–114 合併檔）時只下載一次
+    urls = [...new Set((await readSemesters(dataDir)).flatMap(s => [...sourcesOf(s), s.briefSource ?? '']))].filter(u => /^https?:\/\//i.test(u));
   } else if (urls.length === 0 || (urls.length === 1 && urls[0] === '--refresh-latest')) {
     const latest = (await readSemesters(dataDir))[0];
     if (!latest) throw new Error('還沒有任何學期的資料，請提供總表網址：npx tsx src/build-index.ts <網址>');

@@ -185,6 +185,25 @@ describe('匯入簡述／TAG', () => {
     expect((await list()).map(s => [s.id, s.briefs])).toEqual([['11020', 10], ['11010', 12]]);
   });
 
+  it('108–114 合併檔（含暑期、欄名 tag／brief description）：暑期也分開存；沒有的欄位沿用舊簡述檔', async () => {
+    const old = path.join(dataDir, 'old.xlsx');
+    await writeFile(old, xlsx([['11010AAA 100100', '舊課名', 'Old', '3', '王大明', '英', '舊TAG', '舊簡述']]));
+    await importAny({ url: old, dataDir });
+    const file = path.join(dataDir, 'all.xlsx');
+    const rows = [
+      ['科號', '課名', 'tag', 'brief description', 'code', '學期'],
+      ...Array.from({ length: 300 }, (_, i) => [`11010AAA ${100100 + i}`, '上', '甲', '簡述上', 'AAA ', '11010']),
+      ...Array.from({ length: 25 }, (_, i) => [`11030AAA ${300100 + i}`, '暑', '丙', '簡述暑', 'AAA ', '11030']),
+      ['11130ZZZ 100100', '零星', '', '', 'ZZZ ', '11130'],
+    ];
+    await writeFile(file, makeXlsx(rows));
+    const r = await importAny({ url: file, dataDir });
+    expect(r.kind === 'briefs' && r.result.semesters).toEqual(['11030', '11010']);
+    const b = JSON.parse(await readFile(briefFile(dataDir, '11010'), 'utf8')) as BriefFile;
+    expect(b.briefs[0]).toMatchObject({ code: '11010AAA 100100', name: '上', nameEn: 'Old', teacher: '王大明', lang: '英', tags: '甲', desc: '簡述上' });
+    expect(b.briefs[1]).toMatchObject({ name: '上', teacher: '', lang: '', desc: '簡述上' });
+  });
+
   it('111 學年度的欄名（課程簡述、C_TAG_SEARCH）與 110 學年度 VLOOKUP 查無資料的 #N/A 都能處理', () => {
     const b = parseBriefRows([
       ['科號', '課名', '英文課名', '教師', '課程簡述', 'C_TAG_SEARCH', '授課語言'],
