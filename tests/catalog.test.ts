@@ -201,61 +201,53 @@ describe('跨學期彙整', () => {
 });
 
 describe('教師英文名', () => {
-  it('課綱的「中文名 英文名」拆開；歷年開課資料只有中文名時，各學期都補上同一個英文名', () => {
+  it('課綱的「中文名 英文名」拆開；資料只存中文名，英文名只取歷年開課資料，各學期補上同一個英文名', () => {
     expect(splitTeacher('焦傳金 Chiao Chuan-Chin')).toEqual({ zh: '焦傳金', en: 'Chiao Chuan-Chin' });
     expect(splitTeacher('王家祥 Wang, Jia-Shung')).toEqual({ zh: '王家祥', en: 'Wang, Jia-Shung' });
     expect(splitTeacher('指導教授')).toEqual({ zh: '指導教授', en: '' });
     expect(splitTeacher('NYCU邱德亮')).toEqual({ zh: 'NYCU邱德亮', en: '' });
     const sems = [
       { id: '11510', docs: [doc('11510LS  114300', '腦與心智', { teacher: '焦傳金 Chiao Chuan-Chin' })] },
-      { id: '11410', docs: [doc('11410LS  114300', '腦與心智', { teacher: '焦傳金 Chiao Chuan-Chin' })] },
     ];
     const offerings = { offerings: [
-      { code: '11410LS  114300', name: '腦與心智', nameEn: '', credits: '3', lang: '中', level: 'U', teacher: '焦傳金,黃貞祥' },
-      { code: '11310LS  114300', name: '腦與心智', nameEn: '', credits: '3', lang: '中', level: 'U', teacher: '焦傳金' },
+      { code: '11410LS  114300', name: '腦與心智', nameEn: '', credits: '3', lang: '中', level: 'U', teacher: '焦傳金,黃貞祥', teacherEn: ['CHIAO, CHUAN-CHIN', ''] },
+      { code: '11310LS  114300', name: '腦與心智', nameEn: '', credits: '3', lang: '中', level: 'U', teacher: '焦傳金', teacherEn: ['CHIAO, CHUAN-CHIN'] },
     ], depts: {} };
     const { courses, history } = buildCatalog(sems, offerings);
-    // 資料只存中文名，英文名另列一份對照表
     expect(courses.courses[0].o.map(x => x[2])).toEqual(['焦傳金', '焦傳金,黃貞祥', '焦傳金']);
     expect(history[0].courses['LS  1143|腦與心智'].map(x => x.teacher)).toEqual(['焦傳金', '焦傳金,黃貞祥', '焦傳金']);
-    expect(courses.teacherEn).toEqual({ 焦傳金: 'Chiao Chuan-Chin' });
-    expect(teacherText('焦傳金,黃貞祥', courses)).toBe('焦傳金 Chiao Chuan-Chin、黃貞祥');
-    // 教師篩選也比對英文名
+    // 課綱寫的英文名不採用
+    expect(courses.teacherEn).toEqual({ 焦傳金: 'CHIAO, CHUAN-CHIN' });
+    expect(teacherText('焦傳金,黃貞祥', courses, '11410LS  114300')).toBe('焦傳金 CHIAO, CHUAN-CHIN、黃貞祥');
+    // 115 沒有開課資料（只有課綱）：不借用其他學期的英文名
+    expect(teacherText('焦傳金', courses, '11510LS  114300')).toBe('焦傳金');
     const t = courses.courses[0].o[2];
     expect(matchOffering(courses.courses[0].k, t, { teacher: 'chiao' }, {}, courses)).toBe(true);
     expect(matchOffering(courses.courses[0].k, t, { teacher: '焦傳金' }, {}, courses)).toBe(true);
   });
 
-  it('英文名以開課資料的 Instructor 欄為準，其次是簡述的教師英文名（刪去法配對多位教師），最後才是課綱', () => {
+  it('只用開課資料的英文名欄：該次開課空白就不顯示；聘任中一律不顯示；簡述、課綱的英文名不採用', () => {
     const sems = [
-      { id: '11510', docs: [
-        // 115 沒有開課資料：簡述列出兩位教師，英文名順序與中文不同；課綱只有主授教師
-        doc('11510LS  220400', '分子', { teacher: '林郁婷 Lin Yu-Ting', briefTeacher: '林郁婷, 傅化文', briefTeacherEn: 'FU, HUA-WEN; LIN, YU-TING' }),
-        doc('11510GEC 120100', '當代', { teacher: '周秀專', briefTeacher: '周秀專', briefTeacherEn: 'CHOU, HSIU-CHUAN' }),
-        doc('11510X   100100', '甲課', { teacher: '陳國華', briefTeacher: '陳國華', briefTeacherEn: 'TAN KOK HWA' }),
+      { id: '11520', docs: [
+        doc('11520PME 635000', '有限單元法之應用', { teacher: '聘任中 KUO-LIN HU' }),
+        doc('11520X   100100', '甲課', { teacher: '陳國華', briefTeacher: '陳國華', briefTeacherEn: 'TAN KOK HWA' }),
       ] },
     ];
     const offerings = { offerings: [
-      { code: '11420LS  220400', name: '分子', nameEn: '', credits: '3', lang: '中', level: 'U', teacher: '王歐力,傅化文', teacherEn: ['WANG OU-LI', 'FU, HUA-WEN'] },
+      { code: '11520PME 635000', name: '有限單元法之應用', nameEn: '', credits: '3', lang: '中', level: 'G', teacher: '聘任中' },
+      { code: '11510PME 635000', name: '有限單元法之應用', nameEn: '', credits: '3', lang: '中', level: 'G', teacher: '聘任中', teacherEn: ['KUO-LIN HU'] },
       { code: '11420Y   100100', name: '乙課', nameEn: '', credits: '3', lang: '中', level: 'U', teacher: '陳國華', teacherEn: ['CHEN, KUO-HUA'] },
-      { code: '11410Y   100100', name: '乙課', nameEn: '', credits: '3', lang: '中', level: 'U', teacher: '陳國華', teacherEn: ['CHEN, KUO-HUA'] },
+      { code: '11410Y   100100', name: '乙課', nameEn: '', credits: '3', lang: '中', level: 'U', teacher: '陳國華', teacherEn: [''] },
+      { code: '11410Z   100100', name: '丙課', nameEn: '', credits: '3', lang: '中', level: 'U', teacher: '王歐力,傅化文', teacherEn: ['WANG OU-LI', 'FU, HUA-WEN'] },
     ], depts: {} };
     const { courses } = buildCatalog(sems, offerings);
-    expect(courses.teacherEn).toEqual({
-      王歐力: 'WANG OU-LI', 傅化文: 'FU, HUA-WEN', 周秀專: 'CHOU, HSIU-CHUAN',
-      // 開課資料（較可信）優先於簡述
-      陳國華: 'CHEN, KUO-HUA',
-      // 簡述有兩位教師：傅化文已知，刪去法得到林郁婷（簡述優先於課綱的寫法）
-      林郁婷: 'LIN, YU-TING',
-    });
-    // 同名不同人：個別科號另記
-    expect(courses.teacherEnAt).toEqual({ '11510X   100100': { 陳國華: 'TAN KOK HWA' } });
-    // 沒有開課資料的學期，教師用簡述的完整名單
-    const ls = courses.courses.find(c => c.k.startsWith('LS'))!;
-    expect(ls.o.map(x => x[2])).toEqual(['林郁婷,傅化文', '王歐力,傅化文']);
-    expect(teacherText(ls.o[0][2], courses, '11510LS  220400')).toBe('林郁婷 LIN, YU-TING、傅化文 FU, HUA-WEN');
-    expect(teacherText('陳國華', courses, '11510X   100100')).toBe('陳國華 TAN KOK HWA');
+    expect(courses.teacherEn).toEqual({ 王歐力: 'WANG OU-LI', 傅化文: 'FU, HUA-WEN', 陳國華: 'CHEN, KUO-HUA' });
+    expect(teacherText('聘任中', courses, '11520PME 635000')).toBe('聘任中');
+    expect(teacherText('聘任中', courses, '11510PME 635000')).toBe('聘任中');
     expect(teacherText('陳國華', courses, '11420Y   100100')).toBe('陳國華 CHEN, KUO-HUA');
+    expect(teacherText('陳國華', courses, '11410Y   100100')).toBe('陳國華');
+    expect(teacherText('陳國華', courses, '11520X   100100')).toBe('陳國華');
+    expect(teacherText('王歐力,傅化文', courses, '11410Z   100100')).toBe('王歐力 WANG OU-LI、傅化文 FU, HUA-WEN');
   });
 });
 

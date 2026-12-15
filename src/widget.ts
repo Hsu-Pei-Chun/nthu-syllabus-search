@@ -844,7 +844,11 @@ export function mount(host: El, opts: string | MountOptions = {}) {
 
     const latestOf = (r: CourseRow) => r.matched[0]?.[0] ?? r.course.o[0]?.[0] ?? '';
     rows = [...found.values()].sort(keywords.length
-      ? (a, b) => Number(b.nameHit) - Number(a.nameHit) || (b.doc?.total ?? 0) - (a.doc?.total ?? 0) || latestOf(b).localeCompare(latestOf(a)) || a.key.localeCompare(b.key)
+      // 課名／課號／教師含關鍵字的課排最前，這一群依最近開課學期（新到舊）、再依科號排；
+      // 其餘（只有課綱、簡述、TAG 含關鍵字）依命中次數多到少，再依最近開課學期、科號
+      ? (a, b) => Number(b.nameHit) - Number(a.nameHit)
+        || (a.nameHit ? 0 : (b.doc?.total ?? 0) - (a.doc?.total ?? 0))
+        || latestOf(b).localeCompare(latestOf(a)) || a.key.localeCompare(b.key)
       : (a, b) => a.key.localeCompare(b.key));
     // 載入中途更新時保留使用者已展開的筆數
     const keep = partialShown;
