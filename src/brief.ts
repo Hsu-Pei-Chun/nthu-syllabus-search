@@ -22,7 +22,7 @@ const COLUMNS: Record<Exclude<keyof Brief, 'missing'>, RegExp> = {
   teacher: /^教師(中文名)?$/, // 11320 的檔案是「教師中文名」
   lang: /^(授課)?語言$/, // 11420 起是「語言」，110 學年度是「授課語言」
   tags: /^(TAG|關鍵字|C_TAG_SEARCH)$/i, // 111 學年度的檔案用資料庫欄名 C_TAG_SEARCH
-  desc: /^((課程)?簡述|description)$/i,
+  desc: /^((課程)?簡述|(brief )?description)$/i, // 108–114 合併檔是「brief description」
 };
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
