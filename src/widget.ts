@@ -75,6 +75,8 @@ type CourseRow = {
   matched: OfferTuple[];
   doc?: Result & { sem: string };
   nameHit: boolean;
+  /** 授課教師含關鍵字的那幾次開課（新到舊）；搜教師時卡片優先顯示這幾次 */
+  teacherHit?: OfferTuple[];
 };
 
 type CardCtx = {
@@ -209,7 +211,7 @@ function card(row: CourseRow, c: CardCtx) {
   const k = row.key;
   const name = nameOfKey(k);
   // 有篩選條件時，卡片顯示符合條件的那一次開課（例如篩週三晚上時顯示當時的上課時間）
-  const latest = row.matched[0] ?? row.course.o[0];
+  const latest = row.teacherHit?.[0] ?? row.matched[0] ?? row.course.o[0];
   const nameEn = row.course.nameEn;
   // 英文模式以英文課名為主、中文課名為輔；中文模式反過來。缺一種課名時只顯示有的那一種
   const en = lang === 'en' && nameEn ? nameEn : '';
@@ -224,7 +226,8 @@ function card(row: CourseRow, c: CardCtx) {
   const shown = row.doc ? row.course.o.find(x => x[0] === row.doc!.sem && codeOf(k, x) === row.doc!.code) ?? latest : latest;
   const meta = h('p', { class: 'meta' },
     deptName ? h('span', {}, deptName) : null,
-    h('span', { class: 'mono pre' }, row.doc ? row.doc.code : codeText(courseNoOfKey(k))),
+    // 一律顯示含學期的完整科號（如 11520BAI 500300）；沒有課綱的課用卡片顯示的那一次開課組出科號
+    h('span', { class: 'mono pre' }, codeText(row.doc ? row.doc.code : codeOf(k, shown))),
     shown[2] ? h('span', {}, teacherText(shown[2], catalog, codeOf(k, shown))) : null,
     shown[3] ? h('span', {}, t.creditsShort(shown[3])) : null,
     shown[4] ? h('span', {}, t.langOption(shown[4])) : null,
@@ -826,7 +829,12 @@ export function mount(host: El, opts: string | MountOptions = {}) {
         const offers = c.o.filter(x => pass(c.k, x));
         if (offers.length === 0) continue;
         const s = searchableOf(c);
-        if (hit(s.text, s.compact) || offers.some(x => { const tt = teacherText(x[2], catalog, codeOf(c.k, x)); return hit(tt, compactText(tt)); })) rowOf(c).nameHit = true;
+        const byTeacher = offers.filter(x => { const tt = teacherText(x[2], catalog, codeOf(c.k, x)); return hit(tt, compactText(tt)); });
+        if (hit(s.text, s.compact) || byTeacher.length) {
+          const row = rowOf(c);
+          row.nameHit = true;
+          if (byTeacher.length) row.teacherHit = byTeacher;
+        }
       }
     } else {
       for (const c of catalog.courses) if (c.o.some(x => pass(c.k, x))) rowOf(c);
@@ -835,20 +843,21 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     // 沒有命中課綱全文的課：卡片上仍附最近一學期（符合條件的）課綱
     for (const row of found.values()) {
       if (row.doc) continue;
-      for (const x of row.matched) {
+      for (const x of [...(row.teacherHit ?? []), ...row.matched]) {
         const code = codeOf(row.key, x);
         const doc = byCode.get(code);
         if (doc) { const { text: _t, ...meta } = doc; row.doc = { ...meta, total: 0, hits: [], sem: x[0] }; break; }
       }
     }
 
-    const latestOf = (r: CourseRow) => r.matched[0]?.[0] ?? r.course.o[0]?.[0] ?? '';
+    // 卡片上顯示的那一學期（有課綱時是代表的那份課綱的學期，例如搜教師時是該教師授課的那學期）
+    const semOf = (r: CourseRow) => r.doc?.sem ?? r.teacherHit?.[0]?.[0] ?? r.matched[0]?.[0] ?? r.course.o[0]?.[0] ?? '';
     rows = [...found.values()].sort(keywords.length
-      // 課名／課號／教師含關鍵字的課排最前，這一群依最近開課學期（新到舊）、再依科號排；
-      // 其餘（只有課綱、簡述、TAG 含關鍵字）依命中次數多到少，再依最近開課學期、科號
+      // 課名／課號／教師含關鍵字的課排最前，這一群依卡片顯示的學期（新到舊）、再依科號排；
+      // 其餘（只有課綱、簡述、TAG 含關鍵字）依命中次數多到少，再依學期、科號
       ? (a, b) => Number(b.nameHit) - Number(a.nameHit)
         || (a.nameHit ? 0 : (b.doc?.total ?? 0) - (a.doc?.total ?? 0))
-        || latestOf(b).localeCompare(latestOf(a)) || a.key.localeCompare(b.key)
+        || semOf(b).localeCompare(semOf(a)) || a.key.localeCompare(b.key)
       : (a, b) => a.key.localeCompare(b.key));
     // 載入中途更新時保留使用者已展開的筆數
     const keep = partialShown;
