@@ -269,6 +269,16 @@ describe('新版搜尋介面', () => {
     expect(w.titles()).toEqual(['人工智慧導論']);
   });
 
+  it('用教師姓名搜尋時，卡片顯示該教師授課那一學期的完整科號與課綱', async () => {
+    // 人工智慧導論：114下 王老師、114上 陳老師
+    const w = await setup();
+    await w.search('陳老師');
+    const card = w.$$('article')[0];
+    expect(card.querySelector('.meta .mono')!.textContent).toBe('11410AAA 100100');
+    expect(card.querySelector('.meta')!.textContent).toContain('陳老師');
+    expect((card.querySelector('a.pdf') as HTMLAnchorElement).href).toBe('https://pdf.example/11410AAA 100100.pdf'.replace(' ', '%20'));
+  });
+
   const tick = () => new Promise(r => setTimeout(r, 400));
   const submit = (w: Awaited<ReturnType<typeof setup>>) => (w.$('form') as HTMLFormElement).dispatchEvent(new Event('submit', { cancelable: true }));
 
