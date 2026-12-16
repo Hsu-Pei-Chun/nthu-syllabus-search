@@ -447,7 +447,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
   }
 
   /**
-   * 已套用的篩選條件。篩選面板裡的選單與勾選只是草稿，按「套用篩選」或「搜尋」才寫進這裡並重新搜尋；
+   * 已套用的篩選條件。篩選面板裡的選單與勾選只是草稿，按搜尋框旁或面板底部的「搜尋」（或「完成」）才寫進這裡並重新搜尋；
    * 不套用就關閉面板時，面板恢復成已套用的內容。
    */
   type Applied = {
@@ -736,7 +736,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     updateMore();
   }
 
-  const renderApply = () => { applyBtn.textContent = t.apply; };
+  const renderApply = () => { applyBtn.textContent = t.search; }; // 面板底部的「搜尋」與上方搜尋按鈕作用相同
 
   async function doSearch() {
     const q = query;
@@ -904,7 +904,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     doSearch();
   }
 
-  // 關鍵字只在按「搜尋」或 Enter 時才搜尋；篩選面板的條件按「套用篩選」或「搜尋」才生效。
+  // 關鍵字只在按「搜尋」或 Enter 時才搜尋；篩選面板的條件按「搜尋」（上方或面板底部）或「完成」才生效。
   // 搜尋框下方的開課期間與條件標籤是一次點擊就完成的操作，會立即重新搜尋。
   form.addEventListener('submit', e => {
     e.preventDefault();
@@ -923,7 +923,9 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     if (!panel.hidden) restorePanel(); // 沒套用就收起來：放棄草稿
     openPanel(panel.hidden);
   });
+  /** 面板底部的「搜尋」與「完成」：和上方搜尋相同（含搜尋框裡的關鍵字），並收起面板 */
   const applyAndClose = () => {
+    query = input.value;
     applyPanel();
     doSearch();
     openPanel(false);

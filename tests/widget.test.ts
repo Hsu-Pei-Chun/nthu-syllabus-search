@@ -293,7 +293,7 @@ describe('新版搜尋介面', () => {
     await vi.waitFor(() => expect(w.titles()).toEqual(['人工智慧導論', '<img src=x onerror="window.__xss=1">', '上學期的課']));
   });
 
-  it('篩選面板裡的選單、勾選與教師姓名都要按「套用篩選」才生效', async () => {
+  it('篩選面板裡的選單、勾選與教師姓名都要按面板底部的「搜尋」才生效', async () => {
     const w = await setup();
     (w.$('.filter-toggle') as HTMLButtonElement).click();
     w.sel('dept').value = 'CCC';
@@ -304,7 +304,7 @@ describe('新版搜尋介面', () => {
     await tick();
     expect(w.titles()).toEqual([]);
     expect(w.$('.chips').hidden).toBe(true);
-    expect(w.$('button.apply').textContent).toBe('套用篩選');
+    expect(w.$('button.apply').textContent).toBe('搜尋');
     (w.$('button.apply') as HTMLButtonElement).click();
     await vi.waitFor(() => expect(texts(w.$$('.chip-btn'))).toEqual(['CCC×', '教師：王×', '週一×']));
     expect(w.$('.filters').hidden).toBe(true);
@@ -317,6 +317,15 @@ describe('新版搜尋介面', () => {
     w.sel('dept').dispatchEvent(new Event('change'));
     submit(w);
     await vi.waitFor(() => expect(w.titles()).toEqual(['古典課程']));
+  });
+
+  it('面板底部的「搜尋」也會用上搜尋框裡新打的關鍵字', async () => {
+    const w = await setup();
+    (w.$('.filter-toggle') as HTMLButtonElement).click();
+    (w.$('.input-wrap input') as HTMLInputElement).value = '古典';
+    (w.$('button.apply') as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(w.titles()).toEqual(['古典課程']));
+    expect(w.$('.filters').hidden).toBe(true);
   });
 
   it('不套用就關閉面板時放棄草稿', async () => {
