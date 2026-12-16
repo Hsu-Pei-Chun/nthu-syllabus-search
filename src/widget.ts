@@ -224,7 +224,8 @@ function card(row: CourseRow, c: CardCtx) {
   const shown = row.doc ? row.course.o.find(x => x[0] === row.doc!.sem && codeOf(k, x) === row.doc!.code) ?? latest : latest;
   const meta = h('p', { class: 'meta' },
     deptName ? h('span', {}, deptName) : null,
-    h('span', { class: 'mono pre' }, row.doc ? row.doc.code : codeText(courseNoOfKey(k))),
+    // 一律顯示含學期的完整科號（如 11520BAI 500300）；沒有課綱的課用卡片顯示的那一次開課組出科號
+    h('span', { class: 'mono pre' }, codeText(row.doc ? row.doc.code : codeOf(k, shown))),
     shown[2] ? h('span', {}, teacherText(shown[2], catalog, codeOf(k, shown))) : null,
     shown[3] ? h('span', {}, t.creditsShort(shown[3])) : null,
     shown[4] ? h('span', {}, t.langOption(shown[4])) : null,
