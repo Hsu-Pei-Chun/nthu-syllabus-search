@@ -6,20 +6,15 @@
       "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11520_pdf_syllabus_1151215.htm",
       "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11520_txt_syllabus_1151215.htm"
     ],
-    "updatedAt": "2026-12-15T08:03:38.610Z",
+    "updatedAt": "2026-12-20T22:12:09.492Z",
     "count": 2133,
     "pdf": 947,
     "textDocs": 1185,
     "briefs": 2119,
     "briefSource": "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/10510_10520(updating)_tag_desc.xlsx",
     "noText": 18,
-    "failed": 1,
-    "failures": [
-      {
-        "code": "11520MPM 501000",
-        "error": "不是 PDF 檔"
-      }
-    ]
+    "failed": 0,
+    "failures": []
   },
   {
     "id": "11510",
