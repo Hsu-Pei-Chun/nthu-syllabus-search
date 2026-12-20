@@ -11,7 +11,7 @@ on:
   # 每週一 03:00（台灣時間）自動重新整理最新學期的所有總表，只會下載有變動的 PDF
   schedule:
     - cron: '0 19 * * 0'
-  # 程式有修改時重新發布網站（不重新匯入）
+  # 程式有修改時重新發布網站；上傳頁（admin.html）存進 uploads/ 的新檔案在這時匯入（只取代該學期）
   push:
     branches: [main]
 
@@ -28,7 +28,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      # 一律取 main 最新的內容：連續上傳時，排隊中的執行會被較新的取代，最新一次要看得到之前所有上傳與匯入結果
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
       - uses: actions/setup-node@v4
         with:
@@ -43,8 +46,13 @@ jobs:
           INDEX_URL: ${{ inputs.url }}
         run: npx tsx src/build-index.ts "$INDEX_URL"
 
+      # 上傳頁上傳的檔案（內容和上次匯入時不同的才處理）；失敗時也要提交匯入紀錄，上傳頁才看得到原因
+      - name: 匯入上傳的檔案
+        id: uploads
+        continue-on-error: true
+        run: npx tsx src/build-index.ts --uploads
+
       - name: 提交資料變更
-        if: github.event_name != 'push'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -53,8 +61,14 @@ jobs:
             echo "課綱資料沒有變動"
           else
             git commit -m "更新課綱資料（$(date -u +%Y-%m-%d)）"
-            git push
+            # 匯入期間有人又上傳（只動到 uploads/）時先接上再推送
+            for i in 1 2 3; do git pull --rebase origin main && git push && break; sleep 5; done
           fi
+
+      - name: 上傳的檔案有匯入失敗
+        if: steps.uploads.outcome == 'failure'
+        run: |
+          echo "::warning::有上傳的檔案匯入失敗，原因見上方「匯入上傳的檔案」或上傳頁的處理紀錄；其他資料照常發布。"
 
       - run: npm test
 
