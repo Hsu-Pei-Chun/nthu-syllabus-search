@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<!-- 上傳服務（Cloudflare Worker，worker/upload-worker.js）的網址 -->
+<meta name="nss-upload-api" content="https://nthu-syllabus-upload.philosophysis.workers.dev">
+<title>課程資料上傳｜清大課綱搜尋</title>
+<style>
+  :root { --primary: #721F6E; --primary-hover: #44033F; --bg: #F6F4F6; --surface: #fff; --fg: #222; --muted: #555; --border: #CFC8CF; --ok: #1E6B34; --ok-bg: #E3F3E7; --bad: #B3261E; --bad-bg: #FCE8E6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; font-size: 16px; line-height: 1.6; }
+  header { background: var(--primary); color: #fff; padding: 14px 16px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  header .user { font-weight: 400; font-size: 14px; display: flex; align-items: center; gap: 10px; }
+  header button { background: transparent; color: #fff; border: 1px solid rgb(255 255 255 / .6); border-radius: 999px; min-height: 32px; padding: 0 12px; font: inherit; cursor: pointer; }
+  main { max-width: 880px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { color: var(--primary); margin: 0 0 4px; font-size: 26px; }
+  h2 { margin: 0 0 4px; font-size: 18px; color: var(--primary); }
+  .lead { margin: 0 0 20px; color: var(--muted); }
+  .box, .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  .hint { margin: 4px 0; color: var(--muted); font-size: 14px; }
+  .error { margin: 8px 0; color: var(--bad); background: var(--bad-bg); border-radius: 8px; padding: 8px 12px; }
+  .done { margin: 8px 0; color: var(--ok); background: var(--ok-bg); border-radius: 8px; padding: 8px 12px; font-weight: 600; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: var(--primary); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  .btn:hover { background: var(--primary-hover); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn.secondary { background: var(--surface); color: var(--fg); border: 1px solid var(--border); font-weight: 500; }
+  .btn.secondary:hover { background: var(--bg); }
+  input[type=password], input[type=text], select { width: 100%; height: 44px; border: 1px solid var(--border); border-radius: 8px; padding: 0 12px; font: inherit; background: var(--surface); }
+  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  .semrow { display: flex; gap: 12px; align-items: end; }
+  .semrow label { flex: 1; }
+  label > .lbl { display: block; font-weight: 600; margin-bottom: 4px; }
+  .file { display: flex; align-items: center; gap: 12px; margin-top: 12px; cursor: pointer; flex-wrap: wrap; }
+  .file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .file:focus-within .btn { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .fname { color: var(--muted); font-size: 14px; word-break: break-all; }
+  .status { list-style: none; padding: 0; margin: 8px 0 0; font-size: 14px; }
+  .status li { padding: 6px 0; border-top: 1px dashed var(--border); }
+  .status .k { display: inline-block; min-width: 80px; font-weight: 600; margin-right: 6px; }
+  .status .ok, .status .bad { margin-left: 6px; font-size: 12px; padding: 1px 8px; border-radius: 999px; }
+  .status .ok { color: var(--ok); background: var(--ok-bg); }
+  .status .bad { color: var(--bad); background: var(--bad-bg); }
+  details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+  pre { background: var(--bg); padding: 10px 12px; border-radius: 8px; overflow-x: auto; font-size: 12px; white-space: pre-wrap; word-break: break-all; margin: 6px 0 0; }
+  .preview { margin-top: 12px; border: 1px solid var(--primary); border-radius: 10px; padding: 12px; background: rgb(114 31 110 / .05); }
+  .preview p { margin: 4px 0; }
+  .actions { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+  #sem-note { color: #8A5A00; font-size: 14px; margin: 8px 0 0; }
+  #sem-note:empty { display: none; }
+  ol { padding-left: 20px; margin: 8px 0; }
+  a { color: #7E537B; }
+  @media (max-width: 600px) { .semrow { flex-direction: column; align-items: stretch; } h1 { font-size: 22px; } }
+</style>
+</head>
+<body>
+<header><span>國立清華大學 課綱搜尋・資料上傳</span></header>
+<main>
+  <h1>課程資料上傳</h1>
+  <p class="lead">當學期的課程簡述與 TAG、課程大綱、課程資料有異動時，在這裡上傳新的檔案。上傳後會刪除該學期原有的同一種資料，改用新檔案；其他學期不受影響。</p>
+
+  <section id="login" class="box" hidden>
+    <h2>登入</h2>
+    <p class="hint">請用管理者給你的帳號密碼登入。登入 8 小時內有效，關閉分頁就會登出。</p>
+    <form id="login-form">
+      <div class="row"><label style="flex:1"><span class="lbl">帳號</span><input id="user" type="text" autocomplete="username" autocapitalize="off" spellcheck="false"></label></div>
+      <div class="row"><label style="flex:1"><span class="lbl">密碼</span><input id="password" type="password" autocomplete="current-password"></label></div>
+      <div class="row"><button class="btn" type="submit">登入</button></div>
+    </form>
+    <div id="login-msg"></div>
+  </section>
+
+  <div id="app" hidden>
+    <section class="box">
+      <div class="semrow">
+        <label><span class="lbl">要更新哪一個學期</span><select id="semester"></select></label>
+        <button type="button" class="btn secondary" id="reload">重新整理狀態</button>
+      </div>
+      <p id="sem-note"></p>
+    </section>
+    <div id="cards"></div>
+    <p class="hint">登入帳號：<span id="who"></span>　<button type="button" class="btn secondary" id="logout" style="min-height:32px">登出</button></p>
+  </div>
+</main>
+<script src="admin.js" defer></script>
+</body>
+</html>

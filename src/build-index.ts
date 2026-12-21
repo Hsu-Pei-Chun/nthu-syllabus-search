@@ -23,6 +23,9 @@ import { buildCatalog, historyFileName, type CoursesFile } from './catalog.ts';
 import { isXlsx, readFirstSheet } from './xlsx.ts';
 import { parseBriefRows, type Brief } from './brief.ts';
 import { isOfferingSheet, parseOfferingRows, type DeptInfo, type OfferingRow } from './offerings.ts';
+import { gunzipSync } from 'fflate';
+import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
 
 /** source：這份課綱來自哪個總表網址；pdfUrl 為空字串表示文字檔課綱 */
 export type StoredDoc = Doc & { source: string; etag: string; lastModified: string; pages: number; error: string };
@@ -43,6 +46,8 @@ type Extract = (bytes: Uint8Array) => Promise<{ pages: number; text: string }>;
 type Options = {
   url: string;
   dataDir: string;
+  /** 只匯入這個學期（上傳頁上傳的檔案：只取代該學期，其他學期不動）；省略時由 uploads/<學期>/ 路徑判斷 */
+  semester?: string;
   fetchImpl?: typeof fetch;
   extract?: Extract;
   concurrency?: number;
@@ -147,20 +152,33 @@ export type OfferingsFile = { source: string; updatedAt: string; semesters: stri
  * 課務組提供的歷年開課資料（Excel）：整份取代 data/offerings.json（每次給的都是完整的多學年資料）。
  * 只匯入「沒有課綱總表」的學期也沒關係，跨學期彙整會把兩種來源合併。
  */
-export async function importOfferings(rows: string[][], source: string, opts: Pick<Options, 'dataDir' | 'now' | 'log'>): Promise<{ count: number; semesters: string[]; unchanged: boolean }> {
+export async function importOfferings(rows: string[][], source: string, opts: Pick<Options, 'dataDir' | 'now' | 'log' | 'semester'>): Promise<{ count: number; semesters: string[]; unchanged: boolean }> {
   const log = opts.log ?? (() => {});
   const now = opts.now ?? (() => new Date());
-  const { offerings, depts } = parseOfferingRows(rows);
-  if (offerings.length === 0) throw new Error('Excel 裡沒有任何課程');
-  const semesters = [...new Set(offerings.map(o => o.code.slice(0, 5)))].sort((a, b) => b.localeCompare(a));
   const file = offeringsFile(opts.dataDir);
   const prev = await readJson<OfferingsFile | null>(file, null);
+  let { offerings, depts } = parseOfferingRows(rows);
+  if (offerings.length === 0) throw new Error('Excel 裡沒有任何課程');
+  if (opts.semester) {
+    // 只取代這一學期：其他學期的開課資料原樣保留；Excel 裡其他學期的列略過
+    const id = opts.semester;
+    const mine = offerings.filter(o => o.code.startsWith(id));
+    if (mine.length === 0) throw new Error(`Excel 裡沒有 ${semesterLabel(id)}（科號 ${id} 開頭）的課程`);
+    const others = offerings.length - mine.length;
+    if (others) log(`略過不屬於 ${semesterLabel(id)} 的 ${others} 門次`);
+    log(`${semesterLabel(id)}：以新檔取代此學期的開課資料（原有 ${(prev?.offerings ?? []).filter(o => o.code.startsWith(id)).length} 門次）`);
+    offerings = [...(prev?.offerings ?? []).filter(o => !o.code.startsWith(id)), ...mine].sort((a, b) => a.code.localeCompare(b.code));
+    depts = { ...(prev?.depts ?? {}), ...depts };
+    source = prev?.source ?? source;
+  }
+  const semesters = [...new Set(offerings.map(o => o.code.slice(0, 5)))].sort((a, b) => b.localeCompare(a));
   const unchanged = prev !== null && JSON.stringify(prev.offerings) === JSON.stringify(offerings) && JSON.stringify(prev.depts) === JSON.stringify(depts);
   if (!unchanged) {
     const head = JSON.stringify({ source, updatedAt: now().toISOString(), semesters, depts });
     await writeAtomic(file, head.slice(0, -1) + ',"offerings":[\n' + offerings.map(o => JSON.stringify(o)).join(',\n') + '\n]}\n');
   }
   log(`歷年開課資料：${offerings.length} 門次，${semesters.length} 個學期（${semesters[semesters.length - 1]}–${semesters[0]}）${unchanged ? '，沒有變動' : ''}`);
+  if (opts.semester) return { count: offerings.filter(o => o.code.startsWith(opts.semester!)).length, semesters: [opts.semester], unchanged };
   return { count: offerings.length, semesters, unchanged };
 }
 
@@ -199,11 +217,21 @@ export async function writeCatalog(dataDir: string): Promise<CoursesFile> {
   return courses;
 }
 
-/** 讀網址或本機檔（本機檔只用於上傳的 Excel）；回傳內容與記錄用的來源名稱 */
-async function load(url: string, fetchImpl: typeof fetch): Promise<{ bytes: Uint8Array; contentType: string; finalUrl: string; source: string }> {
+/** 上傳頁存進 repo 的檔案：uploads/<學期>/<種類>.<副檔名>；回傳學期代碼 */
+export function uploadSemester(p: string): string | undefined {
+  return /(?:^|[\\/])uploads[\\/](\d{5})[\\/][^\\/]+$/.exec(p)?.[1];
+}
+/** 上傳檔的來源記成 repo 內的相對路徑（排程可重新讀取）；其他本機檔記成 file:檔名 */
+const isUploadSource = (s: string) => /^uploads\/\d{5}\//.test(s);
+
+/** 讀網址或本機檔；回傳內容與記錄用的來源名稱。.gz 結尾的本機檔先解壓（上傳頁把 HTML 壓縮後才存進 repo） */
+async function load(url: string, fetchImpl: typeof fetch): Promise<{ bytes: Uint8Array<ArrayBufferLike>; contentType: string; finalUrl: string; source: string }> {
   if (!/^https?:\/\//i.test(url)) {
-    const bytes = new Uint8Array(await readFile(url));
-    return { bytes, contentType: '', finalUrl: url, source: `file:${path.basename(url)}` };
+    let bytes: Uint8Array = new Uint8Array(await readFile(url));
+    if (/\.gz$/i.test(url)) bytes = gunzipSync(bytes);
+    const up = uploadSemester(url);
+    const source = up ? `uploads/${up}/${path.basename(url)}` : `file:${path.basename(url)}`;
+    return { bytes, contentType: '', finalUrl: 'https://www.ccxp.nthu.edu.tw/', source };
   }
   const res = await fetchImpl(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(PAGE_TIMEOUT_MS), redirect: 'follow' });
   if (!res.ok) throw new Error(`讀取失敗（HTTP ${res.status}）`);
@@ -214,10 +242,19 @@ export type BriefResult = { info: SemesterInfo; count: number; matched: number; 
 
 /** 一個 Excel 可能含多個學期（例：110 學年度上、下學期合在一個檔；108–114 學年度含暑期合在一個檔），依科號前 5 碼分別存成各學期的簡述檔。
  *  數量不到最多那個學期一成的學期視為零星異常科號，略過。暑期課少，另跟暑期比：至少 20 門且不到最多那個暑期一成才略過。 */
-export async function importBriefs(bytes: Uint8Array, source: string, opts: Pick<Options, 'dataDir' | 'now' | 'log'>): Promise<BriefResult> {
+export async function importBriefs(bytes: Uint8Array, source: string, opts: Pick<Options, 'dataDir' | 'now' | 'log' | 'semester'>): Promise<BriefResult> {
   const log = opts.log ?? (() => {});
   const all = parseBriefRows(readFirstSheet(bytes)).sort((a, b) => a.code.localeCompare(b.code));
   if (all.length === 0) throw new Error('Excel 裡沒有任何課程');
+  if (opts.semester) {
+    // 上傳頁：只取代選定的學期（整份取代該學期的簡述檔），Excel 裡其他學期的列略過
+    const id = opts.semester;
+    const mine = all.filter(b => b.code.startsWith(id));
+    if (mine.length === 0) throw new Error(`Excel 裡沒有 ${semesterLabel(id)}（科號 ${id} 開頭）的課程`);
+    if (all.length > mine.length) log(`略過不屬於 ${semesterLabel(id)} 的 ${all.length - mine.length} 門`);
+    const r = await importSemesterBriefs(id, mine, source, opts, true);
+    return { ...r, semesters: [id] };
+  }
   const groups = new Map<string, Brief[]>();
   for (const b of all) {
     const id = b.code.slice(0, 5);
@@ -231,9 +268,17 @@ export async function importBriefs(bytes: Uint8Array, source: string, opts: Pick
     const n = groups.get(id)!.length;
     return isSummer(id) ? n >= Math.max(20, largestOf(true) * 0.1) : n >= largestOf(false) * 0.1;
   };
-  const ids = [...groups.keys()].filter(id => groups.get(id)!.length >= largest * 0.1 || keep(id)).sort((a, b) => b.localeCompare(a));
+  let ids = [...groups.keys()].filter(id => groups.get(id)!.length >= largest * 0.1 || keep(id)).sort((a, b) => b.localeCompare(a));
   const skipped = [...groups.keys()].filter(id => !ids.includes(id));
   if (skipped.length) log(`略過零星科號：${skipped.map(id => `${id}（${groups.get(id)!.length} 門）`).join('、')}`);
+  // 已經從上傳頁上傳過簡述檔的學期以上傳的為準，不被網址上的多學期合併檔覆蓋
+  const infos = await readSemesters(opts.dataDir);
+  const uploaded = ids.filter(id => isUploadSource(infos.find(s => s.id === id)?.briefSource ?? ''));
+  if (uploaded.length) {
+    log(`略過已由上傳頁更新簡述／TAG 的學期：${uploaded.map(semesterLabel).join('、')}`);
+    ids = ids.filter(id => !uploaded.includes(id));
+    if (ids.length === 0) return { info: (await readSemesters(opts.dataDir)).find(s => s.id === uploaded[0]) as SemesterInfo, count: 0, matched: 0, unchanged: true, semesters: [] };
+  }
   if (ids.length > 1) log(`這個 Excel 含 ${ids.length} 個學期：${ids.map(semesterLabel).join('、')}`);
 
   const results: Omit<BriefResult, 'semesters'>[] = [];
@@ -248,7 +293,7 @@ export async function importBriefs(bytes: Uint8Array, source: string, opts: Pick
   };
 }
 
-async function importSemesterBriefs(id: string, briefs: Brief[], source: string, opts: Pick<Options, 'dataDir' | 'now' | 'log'>): Promise<Omit<BriefResult, 'semesters'>> {
+async function importSemesterBriefs(id: string, briefs: Brief[], source: string, opts: Pick<Options, 'dataDir' | 'now' | 'log'>, replace = false): Promise<Omit<BriefResult, 'semesters'>> {
   const log = opts.log ?? (() => {});
   const now = opts.now ?? (() => new Date());
   const file = briefFile(opts.dataDir, id);
@@ -256,7 +301,7 @@ async function importSemesterBriefs(id: string, briefs: Brief[], source: string,
   const sem = await readSemester(semesterFile(opts.dataDir, id));
   const have = new Set((sem?.docs ?? []).map(d => d.code));
   const matched = briefs.filter(b => have.has(b.code)).length;
-  log(`${semesterLabel(id)}：簡述／TAG ${briefs.length} 門，其中 ${matched} 門有課綱`);
+  log(`${semesterLabel(id)}：簡述／TAG ${briefs.length} 門，其中 ${matched} 門有課綱${replace && prev ? `（取代原有的 ${prev.briefs.length} 門）` : ''}`);
 
   // 新檔沒有課名、教師、語言等欄（例：108–114 合併檔只有科號、課名、TAG、簡述）時，沿用舊簡述檔同一科號的這些欄位
   const old = new Map((prev?.briefs ?? []).map(b => [b.code, b]));
@@ -279,13 +324,14 @@ async function importSemesterBriefs(id: string, briefs: Brief[], source: string,
 /** 依內容自動分辨：Excel → 簡述／TAG；HTML → 課綱總表 */
 export async function importAny(opts: Options): Promise<{ kind: 'briefs'; result: BriefResult } | { kind: 'offerings'; result: Awaited<ReturnType<typeof importOfferings>> } | { kind: 'syllabi'; result: ImportResult }> {
   const loaded = await load(opts.url, opts.fetchImpl ?? fetch);
+  const semester = opts.semester ?? uploadSemester(opts.url);
+  const o = { ...opts, semester, url: loaded.source };
   if (isXlsx(loaded.bytes)) {
     const rows = readFirstSheet(loaded.bytes);
-    if (isOfferingSheet(rows)) return { kind: 'offerings', result: await importOfferings(rows, loaded.source, opts) };
-    return { kind: 'briefs', result: await importBriefs(loaded.bytes, loaded.source, opts) };
+    if (isOfferingSheet(rows)) return { kind: 'offerings', result: await importOfferings(rows, loaded.source, o) };
+    return { kind: 'briefs', result: await importBriefs(loaded.bytes, loaded.source, o) };
   }
-  if (!/^https?:\/\//i.test(opts.url)) throw new Error('本機檔案只支援 Excel（.xlsx）：簡述／TAG 或課務組的歷年開課資料');
-  return { kind: 'syllabi', result: await importSemester(opts, loaded) };
+  return { kind: 'syllabi', result: await importSemester(o, loaded) };
 }
 
 export async function importSemester(opts: Options, loaded?: Awaited<ReturnType<typeof load>>): Promise<ImportResult> {
@@ -302,11 +348,13 @@ export async function importSemester(opts: Options, loaded?: Awaited<ReturnType<
   const html = decodeHtml(page.bytes, page.contentType);
   const entries = parseSyllabusIndex(html, page.finalUrl);
   if (entries.length === 0) {
+    if (!/^https?:\/\//i.test(source)) throw new Error('這個 HTML 檔裡找不到任何課綱，請確認是校方的課程大綱總表（PDF 檔或文字檔總表）');
     const hint = /維護中/.test(html) ? '（校方網站顯示「網頁維護中」，請稍後再試）' : '，請確認網址是否正確';
     throw new Error(`總表頁上找不到任何課綱${hint}`);
   }
 
   const id = semesterOf(entries.map(e => e.code));
+  if (opts.semester && opts.semester !== id) throw new Error(`這個總表是 ${semesterLabel(id)} 的課綱，不是 ${semesterLabel(opts.semester)}`);
   const file = semesterFile(opts.dataDir, id);
   const prevFile = await readSemester(file);
   const prevDocs = prevFile?.docs ?? [];
@@ -378,11 +426,16 @@ export async function importSemester(opts: Options, loaded?: Awaited<ReturnType<
   };
   await Promise.all(Array.from({ length: opts.concurrency ?? 2 }, worker));
 
-  // 來自這個總表、但總表上已經沒有的課 → 移除；其他總表的課原樣保留
-  const removed = prevDocs.filter(d => d.source === source && !out.has(d.code)).length;
-  for (const d of prevDocs) if (d.source !== source && !out.has(d.code)) out.set(d.code, d);
+  // 來自這個總表、但總表上已經沒有的課 → 移除；其他總表的課原樣保留。
+  // 上傳頁上傳的總表取代此學期同一種（PDF 或文字檔）的全部課綱，不論原本來自哪個總表網址
+  const isPdfIndex = entries.length - textCount >= textCount;
+  const replaced = (d: StoredDoc) => d.source === source || (opts.semester !== undefined && isPdfIndex === !!d.pdfUrl);
+  const removed = prevDocs.filter(d => replaced(d) && !out.has(d.code)).length;
+  for (const d of prevDocs) if (!replaced(d) && !out.has(d.code)) out.set(d.code, d);
   const docs = [...out.values()].sort((a, b) => a.code.localeCompare(b.code));
-  const sources = [...new Set([...(prevFile?.sources ?? []), source])];
+  // 已經沒有任何課綱的總表網址（被上傳的檔案取代）從來源清單拿掉，排程就不會再讀舊網址
+  const used = new Set(docs.map(d => d.source));
+  const sources = [...new Set([...(prevFile?.sources ?? []), source])].filter(s => used.has(s));
   const label = semesterLabel(id);
   const prevInfo = (await readSemesters(opts.dataDir)).find(s => s.id === id);
 
@@ -401,11 +454,74 @@ export async function importSemester(opts: Options, loaded?: Awaited<ReturnType<
   return { info, updated, unchanged, failed, removed };
 }
 
+export const uploadsDir = 'uploads';
+export const uploadsManifest = (dataDir: string) => path.join(dataDir, 'uploads.json');
+/** 每個上傳檔最後一次匯入的結果（上傳頁顯示用）。meta 是上傳頁一起存的 <檔名>.meta.json（原始檔名、上傳時間） */
+export type UploadRecord = { sha256: string; importedAt: string; ok: boolean; log: string[]; name?: string; uploadedAt?: string; uploader?: string };
+export type UploadsFile = Record<string, UploadRecord>;
+
+const KIND_ORDER = ['offerings', 'syllabus-pdf', 'syllabus-txt', 'briefs'];
+/**
+ * 匯入上傳頁存進 repo 的檔案（uploads/<學期>/）：內容和上次匯入時不同的才匯入，只取代該學期。
+ * 一次推送多個檔案、或排程合併了多次推送時，全部一起處理。回傳有沒有匯入失敗。
+ */
+export async function importUploads(dataDir: string, root = uploadsDir, log: (m: string) => void = () => {}, now = () => new Date()): Promise<{ imported: string[]; failed: string[] }> {
+  const manifest = await readJson<UploadsFile>(uploadsManifest(dataDir), {});
+  const files: string[] = [];
+  for (const sem of (await readdir(root).catch(() => [] as string[])).filter(d => /^\d{5}$/.test(d)).sort()) {
+    for (const f of await readdir(path.join(root, sem))) if (!f.endsWith('.meta.json')) files.push(`uploads/${sem}/${f}`);
+  }
+  const kindRank = (f: string) => { const i = KIND_ORDER.indexOf(path.basename(f).split('.')[0]); return i < 0 ? 99 : i; };
+  files.sort((a, b) => kindRank(a) - kindRank(b) || a.localeCompare(b));
+  const imported: string[] = [], failed: string[] = [];
+  for (const rel of files) {
+    const abs = path.join(root, rel.slice('uploads/'.length));
+    const sha256 = createHash('sha256').update(await readFile(abs)).digest('hex');
+    if (manifest[rel]?.sha256 === sha256) continue;
+    const lines: string[] = [];
+    const say = (m: string) => { lines.push(m); log(m); };
+    say(`== ${rel}`);
+    let ok = true;
+    try {
+      const any = await importAny({ url: abs, dataDir, log: say, semester: uploadSemester(rel) });
+      if (any.kind === 'syllabi') {
+        const r = any.result, n = r.updated + r.unchanged + r.failed;
+        if (n > 0 && r.failed / n > 0.2) { say(`PDF 下載失敗比例過高（${r.failed}/${n}），請稍後重新上傳或檢查校方網站`); ok = false; }
+      }
+    } catch (e) {
+      say(`匯入失敗：${e instanceof Error ? e.message : e}`);
+      ok = false;
+    }
+    const meta = await readJson<{ name?: string; uploadedAt?: string; uploader?: string }>(abs + '.meta.json', {});
+    manifest[rel] = {
+      sha256, importedAt: now().toISOString(), ok, log: lines.slice(-12),
+      ...(meta.name ? { name: meta.name } : {}), ...(meta.uploadedAt ? { uploadedAt: meta.uploadedAt } : {}), ...(meta.uploader ? { uploader: meta.uploader } : {}),
+    };
+    (ok ? imported : failed).push(rel);
+  }
+  if (imported.length || failed.length) {
+    const sorted = Object.fromEntries(Object.entries(manifest).sort(([a], [b]) => a.localeCompare(b)));
+    await writeAtomic(uploadsManifest(dataDir), JSON.stringify(sorted, null, 2) + '\n');
+  }
+  return { imported, failed };
+}
+
+/** 排程重新整理用：網址，或還在 repo 裡的上傳檔 */
+const refreshable = (u: string) => /^https?:\/\//i.test(u) || (isUploadSource(u) && existsSync(u));
+
 async function main() {
   const dataDir = path.resolve('data');
   // 網址可以用空白、換行或逗號分隔（GitHub Actions 的輸入框只有一行）
   // （本機檔案路徑可能含空白，只拆以 http 開頭的參數）
   let urls = process.argv.slice(2).flatMap(a => (/^\s*https?:/i.test(a) ? a.split(/[\s,，]+/) : [a.trim()])).filter(Boolean);
+  if (urls.length === 1 && urls[0] === '--uploads') {
+    const r = await importUploads(dataDir, path.resolve(uploadsDir), m => console.log(m));
+    if (r.imported.length + r.failed.length === 0) { console.log('沒有新上傳的檔案'); return; }
+    const c = await writeCatalog(dataDir);
+    console.log(`\n跨學期彙整：${c.semesters.length} 個學期、${c.courses.length} 門課`);
+    if (r.failed.length) { console.error(`有 ${r.failed.length} 個上傳檔匯入失敗：${r.failed.join('、')}`); process.exitCode = 1; }
+    return;
+  }
   if (urls.length === 1 && urls[0] === '--catalog') {
     const c = await writeCatalog(dataDir);
     console.log(`彙整完成：${c.semesters.length} 個學期、${c.courses.length} 門課`);
@@ -413,12 +529,12 @@ async function main() {
   }
   if (urls.length === 1 && urls[0] === '--refresh-all') {
     // 多個學期共用一個簡述 Excel（108–114 合併檔）時只下載一次
-    urls = [...new Set((await readSemesters(dataDir)).flatMap(s => [...sourcesOf(s), s.briefSource ?? '']))].filter(u => /^https?:\/\//i.test(u));
+    urls = [...new Set((await readSemesters(dataDir)).flatMap(s => [...sourcesOf(s), s.briefSource ?? '']))].filter(refreshable);
   } else if (urls.length === 0 || (urls.length === 1 && urls[0] === '--refresh-latest')) {
     const latest = (await readSemesters(dataDir))[0];
     if (!latest) throw new Error('還沒有任何學期的資料，請提供總表網址：npx tsx src/build-index.ts <網址>');
-    // 本機上傳的簡述檔（file:…）沒辦法重新下載，略過
-    urls = [...sourcesOf(latest), latest.briefSource ?? ''].filter(u => /^https?:\/\//i.test(u));
+    // 本機匯入的簡述檔（file:…）沒辦法重新下載，略過；上傳頁存進 repo 的檔案（uploads/…）重新讀取，PDF 課綱有改的會重抓
+    urls = [...sourcesOf(latest), latest.briefSource ?? ''].filter(refreshable);
   }
 
   // 每個來源各自匯入：其中一個失敗不影響其他的，但最後讓排程顯示失敗以便察覺

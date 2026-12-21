@@ -8,8 +8,14 @@ await build({
   entryPoints: ['src/widget.ts'], bundle: true, minify: true, format: 'iife',
   target: ['es2020'], outfile: 'site/widget.js', legalComments: 'none',
 });
-// offerings.json 是匯入用的原始資料，小工具只讀 courses.json，不必發布
-await cp('data', 'site/data', { recursive: true, filter: src => !src.endsWith('.tmp') && !src.endsWith('offerings.json') });
+// 上傳頁（admin.html）：管理者上傳當學期更新後的檔案，見 src/admin.ts
+await build({
+  entryPoints: ['src/admin.ts'], bundle: true, minify: true, format: 'iife',
+  target: ['es2020'], outfile: 'site/admin.js', legalComments: 'none',
+});
+await cp('scripts/admin.html', 'site/admin.html');
+// offerings.json 是匯入用的原始資料、uploads.json 是上傳紀錄（上傳頁直接讀 repo），小工具用不到，不必發布
+await cp('data', 'site/data', { recursive: true, filter: src => !src.endsWith('.tmp') && !src.endsWith('offerings.json') && !src.endsWith('uploads.json') });
 // 課綱檔裡匯入用的欄位（etag、lastModified、pages、error、source）小工具用不到，發布時拿掉以減少下載量
 const UNUSED = ['etag', 'lastModified', 'pages', 'error', 'source'];
 for (const name of await readdir('site/data')) {

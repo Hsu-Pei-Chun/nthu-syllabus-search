@@ -75,6 +75,39 @@ npx tsx src/build-index.ts 給培鈞_近5年課程.xlsx
 
 每次匯入會整份取代 `data/offerings.json`，所以新的一年請用涵蓋完整範圍的新檔案。課務組建議以完整學年度為範圍（每年移除最早一學年、加入剛結束的一學年）。
 
+## 上傳頁：更新當學期資料
+
+當學期的資料會增刪異動，管理者可以在上傳頁自行上傳更新後的檔案：
+
+**https://hsu-pei-chun.github.io/nthu-syllabus-search/admin.html**（不對外連結，搜尋引擎不收錄）
+
+| 欄位 | 檔案 | 上傳後 |
+|---|---|---|
+| ① 課程簡述與 TAG | Excel（.xlsx），格式同課務組網站的簡述／TAG 檔 | 刪除該學期原有的簡述與 TAG，改用新檔 |
+| ② 課程大綱 | 課綱總表 HTML（.htm），PDF 檔總表或文字檔總表，自動辨別 | PDF 總表取代該學期全部 PDF 課綱；文字檔總表取代該學期全部文字檔課綱（另一種不動） |
+| ③ 課程資料 | Excel（.xlsx），格式同課務組提供的開課資料（`C_KEY`、課名、教師、上課時間…） | 刪除該學期原有的開課資料，改用新檔 |
+
+- 先選學期（預設最新學期，也可選下一個新學期），再選檔案。上傳前頁面會先檢查：檔案種類對不對（例如把課程資料放到簡述那欄會提醒）、是不是所選學期的資料、共幾門課；Excel 裡其他學期的列不會匯入
+- **只影響所選的學期**，其他學期的資料原樣保留
+- 上傳後 GitHub Actions 自動匯入（課綱 PDF 只下載有變動的）並重新發布網站，通常 2–10 分鐘；頁面會顯示處理紀錄，失敗時搜尋頁沿用原本的資料
+- 登入：帳號密碼。由一個 Cloudflare Worker（`worker/upload-worker.js`）驗證帳密並保管 GitHub 權杖，代為存檔；它只轉送上傳需要的幾個 GitHub API，而且只准寫入 `uploads/<學期>/` 底下的四個檔名，不能改程式或其他資料。登入 8 小時有效、關閉分頁即登出；提交訊息與上傳頁都會記下上傳者帳號
+- 運作方式：檔案存進 repo 的 `uploads/<學期>/`（`briefs.xlsx`、`offerings.xlsx`、`syllabus-pdf.htm.gz`、`syllabus-txt.htm.gz`，HTML 壓縮後存；旁邊的 `.meta.json` 記原始檔名與上傳時間），每學期每種只有一個檔，新上傳的直接取代。推送到 main 時 workflow 執行 `npx tsx src/build-index.ts --uploads`，匯入內容有變的上傳檔，結果記在 `data/uploads.json`
+- 上傳過的檔案之後也是該學期的來源：每週排程重新整理最新學期時會重新讀取（PDF 課綱有改的會重抓）；用網址匯入多學期的簡述 Excel 時，已由上傳頁更新的學期不會被覆蓋
+### 上傳服務（Cloudflare Worker）的設定（只需做一次）
+
+1. 產生 GitHub 權杖：打開 https://github.com/settings/personal-access-tokens/new ，Repository access 選「Only select repositories」→ `nthu-syllabus-search`，Permissions → Repository permissions → **Contents：Read and write**，產生後複製（github_pat_ 開頭）
+2. Cloudflare 後台 **Workers & Pages → Create → Create Worker**，名稱填 `nthu-syllabus-upload`，Deploy
+3. **Edit code**，把內容全部換成 `worker/upload-worker.js`，Deploy
+4. Worker 的 **Settings → Variables and Secrets** 加三個 Secret：
+   - `GITHUB_TOKEN`：第 1 步的權杖
+   - `ADMIN_USERS`：帳號密碼，一行一組 `帳號:密碼`（要加人、改密碼就改這裡；改了密碼，該帳號已登入的都會被登出）
+   - `SESSION_SECRET`：任意一長串亂碼
+5. Worker 網址若不是 `https://nthu-syllabus-upload.philosophysis.workers.dev`，改 `scripts/admin.html` 裡 `nss-upload-api` 的網址
+
+權杖到期時上傳會失敗，重做第 1 步並更新 `GITHUB_TOKEN` 即可。
+
+- 本機也可以直接匯入某學期的檔案：把檔案放到 `uploads/<學期>/` 後執行 `npx tsx src/build-index.ts uploads/11520/briefs.xlsx`（路徑在 `uploads/<學期>/` 下就只取代該學期）
+
 ## 新學期匯入
 
 每學期有三個來源，都要匯入（同一學期會合併；順序不拘，也可以分次執行）：
