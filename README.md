@@ -30,6 +30,8 @@ GitHub Pages：widget.js ＋ data/
 
 小工具以 Shadow DOM 隔離樣式，CMS 的版型不會影響它，它也不會影響 CMS。
 
+畫面元件集中在 `src/widget-ui.ts`（按鈕的四種樣式、展開／收合按鈕、條件標籤、開課期間切換鈕、外部連結、標籤、說明文字、載入條、表單欄位、勾選框組、可展開區塊、表格），樣式在 `src/widget-style.ts`；`src/widget.ts` 只負責組版面與行為，不另外手寫標記。
+
 ### 中英雙語
 
 小工具右上角有「English／中文」切換鈕，預設繁體中文，使用者的選擇會記在瀏覽器（localStorage），下次開啟沿用。

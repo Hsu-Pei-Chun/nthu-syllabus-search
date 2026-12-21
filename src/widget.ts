@@ -9,6 +9,8 @@ import { compactText, findHits, parseKeywords, prepare, search, withBriefs, type
 import type { SemesterInfo } from './build-index.ts';
 import { CSS } from './widget-style.ts';
 import { combobox } from './combobox.ts';
+import * as ui from './widget-ui.ts';
+import { h } from './widget-ui.ts';
 import { semesterLabel, semesterLabelEn } from './semester.ts';
 import { MESSAGES, isLang, loadLang, saveLang, type Lang, type Messages } from './i18n.ts';
 import {
@@ -25,18 +27,6 @@ const FAST_MS = 3000;
 const scriptSrc = (document.currentScript as HTMLScriptElement | null)?.src || location.href;
 
 type El = HTMLElement;
-function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...children: (Node | string | null | false)[]): HTMLElementTagNameMap[K] {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === 'class') el.className = v; else el.setAttribute(k, v);
-  }
-  for (const c of children) if (c !== null && c !== false) el.append(typeof c === 'string' ? document.createTextNode(c) : c);
-  return el;
-}
-const ICON_SEARCH = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" d="m21 21-5.2-5.2M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z"/></svg>';
-const ICON_EXT = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/></svg>';
-const ICON_FILTER = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M4 6h16M7 12h10M10 18h4"/></svg>';
-function icon(svg: string) { const s = h('span', { class: 'icon' }); s.innerHTML = svg; return s; } // 固定的圖示字串，非外部資料
 
 function snippet(segs: Segment[]) {
   return h('p', { class: 'snippet' }, ...segs.map(s => (s.hit ? h('mark', {}, s.text) : document.createTextNode(s.text))));
@@ -46,16 +36,15 @@ const DESC_FOLD = 110; // 簡述超過這個字數時先收合成三行，可展
 
 function brief(r: Result, t: Messages) {
   const parts: HTMLElement[] = [];
-  if (r.tags) parts.push(h('p', { class: 'tags' }, h('span', { class: 'label' }, 'TAG'), r.tags));
+  if (r.tags) parts.push(h('p', { class: 'tags' }, ui.label('TAG'), r.tags));
   if (r.desc) {
-    const p = h('p', { class: 'desc' }, h('span', { class: 'label' }, t.desc), r.desc);
+    const p = h('p', { class: 'desc' }, ui.label(t.desc), r.desc);
     parts.push(p);
     if (r.desc.length > DESC_FOLD) {
       p.classList.add('folded');
-      const toggle = h('button', { type: 'button', class: 'linkish', 'aria-expanded': 'false' }, t.expandDesc);
-      toggle.addEventListener('click', () => {
-        const open = p.classList.toggle('folded') === false;
-        toggle.setAttribute('aria-expanded', String(open));
+      const toggle = ui.button({ variant: 'link' }, t.expandDesc);
+      ui.disclosure(toggle, open => {
+        p.classList.toggle('folded', !open);
         toggle.textContent = open ? t.collapseDesc : t.expandDesc;
       });
       parts.push(toggle);
@@ -91,26 +80,17 @@ type CardCtx = {
 
 const codeText = (code: string) => code.replace(/\s+/g, ' ');
 
-/** 載入中：一條來回滑動的細進度條加一行短文字。課程清單、課綱、歷年開課紀錄共用。
- *  系統設定「減少動態效果」時進度條停住（見 widget-style.ts），只留文字。 */
-function loader(text = '') {
-  const label = h('span', { class: 'loader-text' }, text);
-  const el = h('div', { class: 'loader' }, h('span', { class: 'loader-bar', 'aria-hidden': 'true' }), label);
-  return { el, set(next: string | null) { el.hidden = next === null; if (next !== null) label.textContent = next; } };
-}
-
 function historyBlock(row: CourseRow, c: CardCtx) {
   const { t } = c;
   const body = h('div', { class: 'history-body' });
-  const box = h('details', { class: 'history' }, h('summary', {}, t.history), body);
+  const box = ui.details(t.history, { class: 'history' }, body);
   let loaded = false;
   box.addEventListener('toggle', () => {
     if (!box.open || loaded) return;
     loaded = true;
-    body.replaceChildren(h('div', { role: 'status' }, loader(t.historyLoading).el));
+    body.replaceChildren(ui.loading(t.historyLoading));
     c.loadHistory(deptOfKey(row.key)).then(file => {
       const list: Offering[] = file.courses[row.key] ?? [];
-      const head = h('tr', {}, ...t.historyCols.map(x => h('th', { scope: 'col' }, x)));
       const rows = list.flatMap(o => [h('tr', {},
         h('td', {}, c.semName(o.sem)),
         h('td', { class: 'mono pre' }, codeText(o.code.slice(5))),
@@ -118,7 +98,7 @@ function historyBlock(row: CourseRow, c: CardCtx) {
         h('td', { class: 'mono' }, o.time),
         h('td', {}, o.credits),
         h('td', {}, o.pdfUrl
-          ? h('a', { href: o.pdfUrl, target: '_blank', rel: 'noopener noreferrer' }, 'PDF')
+          ? ui.extLink(o.pdfUrl, {}, 'PDF')
           : (o.text ? textToggle(o) : '—'))), ...noteRow(o)]);
       // 新版歷年開課資料的備註（AIA、X-Class、遠距課、通識類別、擋修）列在該學期下方
       function noteRow(o: Offering) {
@@ -131,24 +111,23 @@ function historyBlock(row: CourseRow, c: CardCtx) {
         ].filter(Boolean);
         const prereq = SHOW_PREREQ ? o.prereq : '';
         if (!tags.length && !prereq) return [];
-        return [h('tr', { class: 'note-row' }, h('td', { colspan: String(t.historyCols.length) },
+        return [ui.fullRow('note-row', t.historyCols.length,
           tags.length ? h('p', {}, tags.join(' · ')) : null,
-          prereq ? h('p', {}, h('strong', {}, t.notePrereq + (en ? ': ' : '：')), h('span', { lang: 'zh-Hant' }, prereq)) : null))];
+          prereq ? h('p', {}, h('strong', {}, t.notePrereq + (en ? ': ' : '：')), h('span', { lang: 'zh-Hant' }, prereq)) : null)];
       }
       // 文字檔課綱沒有檔案可連：按下後在該列下方展開全文
       function textToggle(o: Offering) {
-        const btn = h('button', { type: 'button', class: 'linkish', 'aria-expanded': 'false' }, t.textSyllabus) as HTMLButtonElement;
+        const btn = ui.button({ variant: 'link' }, t.textSyllabus);
         const box = h('div', { class: 'fulltext' });
-        const panel = h('tr', { class: 'text-row', hidden: '' }, h('td', { colspan: String(t.historyCols.length) }, box));
+        const panel = ui.fullRow('text-row', t.historyCols.length, box);
+        panel.hidden = true;
         let state: 'idle' | 'loading' | 'done' = 'idle';
-        btn.addEventListener('click', () => {
+        ui.disclosure(btn, open => {
           if (!panel.isConnected) btn.closest('tr')!.after(panel);
-          const open = panel.hidden;
           panel.hidden = !open;
-          btn.setAttribute('aria-expanded', String(open));
           if (!open || state !== 'idle') return;
           state = 'loading';
-          box.replaceChildren(h('div', { role: 'status' }, loader(t.historyLoading).el));
+          box.replaceChildren(ui.loading(t.historyLoading));
           c.loadText(o.sem, o.code).then(
             text => { state = 'done'; box.textContent = text || t.textMissing; },
             () => { state = 'idle'; box.textContent = t.textFailed; }); // 失敗時收合再展開可重試
@@ -156,9 +135,9 @@ function historyBlock(row: CourseRow, c: CardCtx) {
         return btn;
       }
       body.replaceChildren(
-        h('div', { class: 'table-wrap' }, h('table', {}, h('thead', {}, head), h('tbody', {}, ...rows))),
-        h('p', { class: 'hint' }, t.historyNote));
-    }).catch(() => { loaded = false; body.replaceChildren(h('p', { class: 'hint' }, t.historyFailed)); });
+        ui.dataTable(t.historyCols, rows),
+        ui.hint(t.historyNote));
+    }).catch(() => { loaded = false; body.replaceChildren(ui.hint(t.historyFailed)); });
   });
   return box;
 }
@@ -174,11 +153,11 @@ function noteTags(n: OfferNotes | undefined, t: Messages, lang: Lang) {
   if (!n) return [];
   const en = lang === 'en';
   return [
-    n.a ? h('span', { class: 'tag', title: t.tagAiaTitle }, t.tagAia) : null,
-    n.x ? h('span', { class: 'tag' }, 'X-Class') : null,
-    n.r ? h('span', { class: 'tag' }, t.tagRemote(en ? n.re || n.r : n.r)) : null,
-    n.g ? h('span', { class: 'tag' }, t.tagGe(en ? n.ge || n.g : n.g)) : null,
-    n.p && SHOW_PREREQ ? h('span', { class: 'tag prereq', title: t.tagPrereqTitle }, t.tagPrereq) : null,
+    n.a ? ui.tag(t.tagAia, { title: t.tagAiaTitle }) : null,
+    n.x ? ui.tag('X-Class') : null,
+    n.r ? ui.tag(t.tagRemote(en ? n.re || n.r : n.r)) : null,
+    n.g ? ui.tag(t.tagGe(en ? n.ge || n.g : n.g)) : null,
+    n.p && SHOW_PREREQ ? ui.tag(t.tagPrereq, { cls: 'prereq', title: t.tagPrereqTitle }) : null,
   ].filter(Boolean);
 }
 
@@ -238,7 +217,7 @@ function card(row: CourseRow, c: CardCtx) {
   const r = row.doc;
   const link = r
     ? (r.pdfUrl
-      ? h('a', { class: 'pdf', href: r.pdfUrl, target: '_blank', rel: 'noopener noreferrer' }, t.openPdf, icon(ICON_EXT))
+      ? ui.extLink(r.pdfUrl, { class: 'pdf' }, t.openPdf, ui.icon('external'))
       : h('span', { class: 'kind' }, c.fullText ? t.textSyllabus : t.noSyllabus))
     : null;
 
@@ -248,19 +227,19 @@ function card(row: CourseRow, c: CardCtx) {
   const side = st
     ? h('div', { class: 'card-side' },
       isNow
-        ? h('span', { class: 'badge now', title: t.nowTitle(c.semName(catalog.latest)) }, t.now)
+        ? ui.badge('now', t.now, t.nowTitle(c.semName(catalog.latest)))
         : st.recent
-          ? h('span', { class: 'badge recent', title: t.recentTitle(catalog.recentFrom) }, t.recent)
-          : h('span', { class: 'badge old', title: t.notRecentTitle(catalog.recentFrom) }, t.notRecent),
+          ? ui.badge('recent', t.recent, t.recentTitle(catalog.recentFrom))
+          : ui.badge('old', t.notRecent, t.notRecentTitle(catalog.recentFrom)),
       semStrip(row, c),
       h('p', { class: 'last', title: t.lastOffered(c.semName(st.latest)) }, t.lastShort(t.semShort(st.latest), sems.length)))
     : null;
 
   const hits = (r?.hits ?? []).filter(x => x.count > 0).map(x => {
-    const group = h('div', { class: 'hit' }, h('span', { class: 'chip' }, t.hitCount(x.keyword, x.count)));
+    const group = h('div', { class: 'hit' }, ui.chip(t.hitCount(x.keyword, x.count)));
     if (x.snippets[0]) group.append(snippet(x.snippets[0]));
     if (x.snippets.length > 1) {
-      group.append(h('details', {}, h('summary', {}, t.moreSnippets(x.snippets.length - 1)), ...x.snippets.slice(1).map(snippet)));
+      group.append(ui.details(t.moreSnippets(x.snippets.length - 1), {}, ...x.snippets.slice(1).map(snippet)));
     }
     return group;
   });
@@ -272,7 +251,7 @@ function card(row: CourseRow, c: CardCtx) {
       r ? brief(r, t) : null,
       hits.length ? h('div', { class: 'hits' }, ...hits) : null,
       actions,
-      c.fullText ? h('details', { class: 'full' }, h('summary', {}, t.fullText), h('div', { class: 'fulltext' }, c.fullText)) : null,
+      c.fullText ? ui.details(t.fullText, { class: 'full' }, h('div', { class: 'fulltext' }, c.fullText)) : null,
       historyBlock(row, c))));
 }
 
@@ -297,53 +276,52 @@ export function mount(host: El, opts: string | MountOptions = {}) {
 
   const uid = Math.random().toString(36).slice(2, 8);
   const select = h('select', { id: `sem-${uid}`, class: 'input', name: 'syllabi' });
-  const input = h('input', { id: `q-${uid}`, class: 'input with-icon q', type: 'search', autocomplete: 'off', enterkeyhint: 'search', name: 'q' });
+  const input = ui.searchInput('q', uid, 'with-icon q');
   const buttonText = h('span', { class: 'btn-text' });
-  const button = h('button', { type: 'submit', class: 'btn search-btn' }, icon(ICON_SEARCH), buttonText);
+  const button = ui.button({ variant: 'primary', cls: 'search-btn', submit: true }, ui.icon('search'), buttonText);
   const status = h('p', { class: 'status' });
-  const busy = loader();
+  const busy = ui.loader();
   const list = h('ul', { class: 'results' });
-  const more = h('button', { type: 'button', class: 'btn secondary more', hidden: '' });
-  const semLabel = h('label', { for: select.id });
-  const kwLabel = h('label', { for: input.id, class: 'sr-only' });
-  const hint = h('p', { class: 'hint' });
-  const note = h('p', { class: 'hint note' });
+  const more = ui.button({ variant: 'secondary', cls: 'more', onClick: () => renderMore() });
+  more.hidden = true;
+  const semLabel = ui.labelFor(select);
+  const kwLabel = ui.labelFor(input, 'sr-only');
+  const hint = ui.hint();
+  const note = ui.hint('', { cls: 'note' });
   const help = h('div', { class: 'help', id: `help-${uid}`, hidden: '' }, hint, note);
-  const helpBtn = h('button', { type: 'button', class: 'linkish help-toggle', 'aria-expanded': 'false', 'aria-controls': help.id });
-  const langBtn = h('button', { type: 'button', class: 'lang-toggle' });
+  const helpBtn = ui.button({ variant: 'link', cls: 'help-toggle' });
+  ui.disclosure(helpBtn, open => { help.hidden = !open; }, help);
+  const langBtn = ui.button({ variant: 'pill', onClick: () => setLang(lang === 'zh' ? 'en' : 'zh') });
 
   // ---- 開課期間（第一層）：本學期／近 3 年／全部年度／自訂 ----
   type Scope = 'now' | 'recent' | 'all' | 'custom';
   let scope: Scope = 'now';
   const scopeLabel = h('span', { class: 'scope-label', id: `scope-${uid}` });
-  const scopeBtns = (['now', 'recent', 'all', 'custom'] as Scope[]).map(v => ({ v, el: h('button', { type: 'button', 'data-scope': v, 'aria-pressed': 'false' }) }));
-  const scopeSeg = h('div', { class: 'seg', role: 'group', 'aria-labelledby': scopeLabel.id }, ...scopeBtns.map(b => b.el));
+  const scopeSeg = ui.segmented(['now', 'recent', 'all', 'custom'] as const satisfies readonly Scope[], scopeLabel.id, v => {
+    setScope(v);
+    if (v === 'custom' && panel.hidden) openPanel(true);
+    doSearch();
+  });
+  const scopeBtns = scopeSeg.items;
 
   // ---- 篩選（收合） ----
-  const field = (label: HTMLElement, control: HTMLElement, cls = '') => h('div', { class: `field ${cls}` }, label, control);
-  const mkSelect = (name: string) => h('select', { id: `${name}-${uid}`, class: 'input', name });
+  const { field, labelFor } = ui;
+  const mkSelect = (name: string) => ui.selectInput(name, uid);
   const fromSel = mkSelect('from'), toSel = mkSelect('to');
   const collegeSel = mkSelect('college'), deptSel = mkSelect('dept'), levelSel = mkSelect('level');
   const langSel = mkSelect('lang'), creditSel = mkSelect('credits');
-  const teacherIn = h('input', { id: `teacher-${uid}`, class: 'input', type: 'search', autocomplete: 'off', name: 'teacher', enterkeyhint: 'search' });
-  const labelFor = (el: HTMLElement) => h('label', { for: el.id });
+  const teacherIn = ui.searchInput('teacher', uid);
   const [fromLabel, toLabel, collegeLabel, deptLabel, levelLabel, langLabel, creditLabel, teacherLabel] =
-    [fromSel, toSel, collegeSel, deptSel, levelSel, langSel, creditSel, teacherIn].map(labelFor);
-  const checks = <V extends string>(values: readonly V[], name: string) => values.map(v => {
-    const box = h('input', { type: 'checkbox', name, value: v });
-    const text = h('span', {});
-    return { v, box, text, el: h('label', { class: 'check' }, box, text) };
-  });
-  const termChecks = checks(TERMS, 'term');
-  const dayChecks = checks(DAYS, 'day');
-  const partChecks = checks(PARTS, 'part');
-  const termsLegend = h('legend', {}), daysLegend = h('legend', {}), partsLegend = h('legend', {});
-  const timeHint = h('p', { class: 'hint small' });
-  const customNote = h('p', { class: 'hint small' });
+    [fromSel, toSel, collegeSel, deptSel, levelSel, langSel, creditSel, teacherIn].map(el => labelFor(el));
+  const termGroup = ui.checkGroup(TERMS, 'term'), dayGroup = ui.checkGroup(DAYS, 'day'), partGroup = ui.checkGroup(PARTS, 'part');
+  const termChecks = termGroup.items, dayChecks = dayGroup.items, partChecks = partGroup.items;
+  const termsLegend = termGroup.legend, daysLegend = dayGroup.legend, partsLegend = partGroup.legend;
+  const timeHint = ui.hint('', { small: true });
+  const customNote = ui.hint('', { small: true });
   const [groupUnit, groupTime, groupYears] = [h('h4', {}), h('h4', {}), h('h4', {})];
-  const clearBtn = h('button', { type: 'button', class: 'btn secondary clear' });
-  const applyBtn = h('button', { type: 'button', class: 'btn apply' });
-  const doneBtn = h('button', { type: 'button', class: 'lang-toggle done' });
+  const clearBtn = ui.button({ variant: 'secondary', cls: 'clear', onClick: () => clearFilters() });
+  const applyBtn = ui.button({ variant: 'primary', cls: 'apply', onClick: () => applyAndClose() });
+  const doneBtn = ui.button({ variant: 'pill', cls: 'done', onClick: () => applyAndClose() });
   const panelTitle = h('span', {});
   const panel = h('div', { class: 'filters', id: `filters-${uid}`, hidden: '' },
     h('div', { class: 'filters-head' }, panelTitle, doneBtn),
@@ -351,13 +329,13 @@ export function mount(host: El, opts: string | MountOptions = {}) {
       h('section', { class: 'group' }, groupUnit,
         field(collegeLabel, collegeSel), field(deptLabel, deptSel), field(levelLabel, levelSel), field(teacherLabel, teacherIn)),
       h('section', { class: 'group' }, groupTime,
-        h('fieldset', { class: 'checks' }, daysLegend, h('div', { class: 'check-row' }, ...dayChecks.map(c => c.el))),
-        h('fieldset', { class: 'checks' }, partsLegend, h('div', { class: 'check-row' }, ...partChecks.map(c => c.el))),
+        dayGroup.el,
+        partGroup.el,
         timeHint,
         h('div', { class: 'two' }, field(langLabel, langSel), field(creditLabel, creditSel))),
       h('section', { class: 'group' }, groupYears,
         h('div', { class: 'two' }, field(fromLabel, fromSel), field(toLabel, toSel)),
-        h('fieldset', { class: 'checks' }, termsLegend, h('div', { class: 'check-row' }, ...termChecks.map(c => c.el))),
+        termGroup.el,
         customNote,
         field(semLabel, select))),
     h('div', { class: 'filters-foot' }, clearBtn, applyBtn));
@@ -368,13 +346,13 @@ export function mount(host: El, opts: string | MountOptions = {}) {
   const combos = new Map<HTMLSelectElement, ReturnType<typeof combobox>>([[collegeSel, collegeCombo], [deptSel, deptCombo]]);
   const filterCount = h('span', { class: 'count', hidden: '' });
   const filterText = h('span', {});
-  const filterBtn = h('button', { type: 'button', class: 'btn secondary filter-toggle', 'aria-expanded': 'false', 'aria-controls': panel.id }, icon(ICON_FILTER), filterText, filterCount);
+  const filterBtn = ui.button({ variant: 'secondary', cls: 'filter-toggle', attrs: { 'aria-expanded': 'false', 'aria-controls': panel.id } }, ui.icon('filter'), filterText, filterCount);
   const chipBar = h('div', { class: 'chips', hidden: '' });
 
   const form = h('form', { class: 'panel', role: 'search' },
     kwLabel,
-    h('div', { class: 'search-line' }, h('div', { class: 'input-wrap' }, icon(ICON_SEARCH), input), button),
-    h('div', { class: 'bar' }, h('div', { class: 'scope' }, scopeLabel, scopeSeg), filterBtn, helpBtn),
+    h('div', { class: 'search-line' }, h('div', { class: 'input-wrap' }, ui.icon('search'), input), button),
+    h('div', { class: 'bar' }, h('div', { class: 'scope' }, scopeLabel, scopeSeg.el), filterBtn, helpBtn),
     help, chipBar, panel);
   const wrap = h('div', { class: 'wrap' }, h('div', { class: 'lang-bar' }, langBtn), form,
     h('div', { class: 'status-row', role: 'status' }, status, busy.el), list, more);
@@ -558,22 +536,16 @@ export function mount(host: El, opts: string | MountOptions = {}) {
   }
 
   function renderFilterState() {
-    for (const b of scopeBtns) b.el.setAttribute('aria-pressed', String(b.v === scope));
+    scopeSeg.select(scope);
     const chips = activeChips();
     filterText.textContent = t.filters;
     filterCount.textContent = chips.length ? String(chips.length) : '';
     filterCount.hidden = !chips.length;
     filterBtn.setAttribute('aria-label', chips.length ? t.filtersOn(chips.length) : t.filters);
     chipBar.hidden = !chips.length;
-    chipBar.replaceChildren(...chips.map(c => {
-      const b = h('button', { type: 'button', class: 'chip-btn', 'aria-label': t.removeChip(c.label) }, c.label, h('span', { 'aria-hidden': 'true', class: 'x' }, '×'));
-      b.addEventListener('click', () => { c.remove(); doSearch(); });
-      return b;
-    }), ...(chips.length > 1 ? [(() => {
-      const b = h('button', { type: 'button', class: 'linkish clear-all' }, t.clearAll);
-      b.addEventListener('click', clearFilters);
-      return b;
-    })()] : []));
+    chipBar.replaceChildren(
+      ...chips.map(c => ui.chipButton(c.label, t.removeChip(c.label), () => { c.remove(); doSearch(); })),
+      ...(chips.length > 1 ? [ui.button({ variant: 'link', cls: 'clear-all', onClick: clearFilters }, t.clearAll)] : []));
   }
 
   /** 課綱全文要搜尋的學期（新到舊） */
@@ -912,11 +884,6 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     applyPanel();
     doSearch();
   });
-  for (const b of scopeBtns) b.el.addEventListener('click', () => {
-    setScope(b.v);
-    if (b.v === 'custom' && panel.hidden) openPanel(true);
-    doSearch();
-  });
   select.addEventListener('change', () => { syllabiChosen = true; });
   collegeSel.addEventListener('change', () => renderOptions()); // 系所選單只列該學院的系所
   filterBtn.addEventListener('click', () => {
@@ -930,16 +897,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     doSearch();
     openPanel(false);
   };
-  applyBtn.addEventListener('click', applyAndClose);
-  doneBtn.addEventListener('click', applyAndClose);
   panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); restorePanel(); openPanel(false); } });
-  helpBtn.addEventListener('click', () => {
-    help.hidden = !help.hidden;
-    helpBtn.setAttribute('aria-expanded', String(!help.hidden));
-  });
-  clearBtn.addEventListener('click', clearFilters);
-  more.addEventListener('click', renderMore);
-  langBtn.addEventListener('click', () => setLang(lang === 'zh' ? 'en' : 'zh'));
 
   renderChrome();
   setStatus(() => '', x => x.loadingList);
