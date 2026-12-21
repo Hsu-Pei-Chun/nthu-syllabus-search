@@ -8,79 +8,155 @@
 <meta name="nss-upload-api" content="https://nthu-syllabus-upload.philosophysis.workers.dev">
 <title>課程資料上傳｜清大課綱搜尋</title>
 <style>
-  :root { --primary: #721F6E; --primary-hover: #44033F; --bg: #F6F4F6; --surface: #fff; --fg: #222; --muted: #555; --border: #CFC8CF; --ok: #1E6B34; --ok-bg: #E3F3E7; --bad: #B3261E; --bad-bg: #FCE8E6; }
+  :root { --primary: #721F6E; --primary-hover: #44033F; --tint: #F7F1F7; --tint-2: #F1E8F0; --bg: #F6F4F6; --surface: #fff; --fg: #222; --muted: #555; --border: #CFC8CF; --line: #EEE;
+          --ok: #1E6B34; --ok-bg: #E3F3E7; --bad: #B3261E; --bad-bg: #FCE8E6; --wait: #8A5A00; --wait-bg: #FFF4DB; --html: #1D4F8C; --html-bg: #E5EEF9; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--fg); font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; font-size: 16px; line-height: 1.6; }
-  header { background: var(--primary); color: #fff; padding: 14px 16px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-  header .user { font-weight: 400; font-size: 14px; display: flex; align-items: center; gap: 10px; }
-  header button { background: transparent; color: #fff; border: 1px solid rgb(255 255 255 / .6); border-radius: 999px; min-height: 32px; padding: 0 12px; font: inherit; cursor: pointer; }
-  main { max-width: 880px; margin: 0 auto; padding: 24px 16px 48px; }
-  h1 { color: var(--primary); margin: 0 0 4px; font-size: 26px; }
-  h2 { margin: 0 0 4px; font-size: 18px; color: var(--primary); }
-  .lead { margin: 0 0 20px; color: var(--muted); }
-  .box, .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
-  .hint { margin: 4px 0; color: var(--muted); font-size: 14px; }
-  .error { margin: 8px 0; color: var(--bad); background: var(--bad-bg); border-radius: 8px; padding: 8px 12px; }
-  .done { margin: 8px 0; color: var(--ok); background: var(--ok-bg); border-radius: 8px; padding: 8px 12px; font-weight: 600; }
-  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: var(--primary); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
-  .btn:hover { background: var(--primary-hover); }
-  .btn:disabled { opacity: .5; cursor: default; }
-  .btn.secondary { background: var(--surface); color: var(--fg); border: 1px solid var(--border); font-weight: 500; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; font-size: 15px; line-height: 1.6; }
+  a { color: var(--primary); } a:hover { color: var(--primary-hover); }
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+  /* 元件樣式：標記一律由 src/admin-ui.ts 的元件產生（button、link、pill、badge、message、box、progressBar、cardHead、statusRow、dropzone、table） */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 18px; border: 1px solid var(--primary); border-radius: 10px; background: var(--primary); color: #fff; font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .btn:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+  .btn.secondary { background: var(--surface); color: var(--fg); border-color: var(--border); font-weight: 500; }
   .btn.secondary:hover { background: var(--bg); }
-  input[type=password], input[type=text], select { width: 100%; height: 44px; border: 1px solid var(--border); border-radius: 8px; padding: 0 12px; font: inherit; background: var(--surface); }
-  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
-  .semrow { display: flex; gap: 12px; align-items: end; }
-  .semrow label { flex: 1; }
-  label > .lbl { display: block; font-weight: 600; margin-bottom: 4px; }
-  .file { display: flex; align-items: center; gap: 12px; margin-top: 12px; cursor: pointer; flex-wrap: wrap; }
-  .file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-  .file:focus-within .btn { outline: 2px solid var(--primary); outline-offset: 2px; }
-  .fname { color: var(--muted); font-size: 14px; word-break: break-all; }
-  .status { list-style: none; padding: 0; margin: 8px 0 0; font-size: 14px; }
-  .status li { padding: 6px 0; border-top: 1px dashed var(--border); }
-  .status .k { display: inline-block; min-width: 80px; font-weight: 600; margin-right: 6px; }
-  .status .ok, .status .bad { margin-left: 6px; font-size: 12px; padding: 1px 8px; border-radius: 999px; }
-  .status .ok { color: var(--ok); background: var(--ok-bg); }
-  .status .bad { color: var(--bad); background: var(--bad-bg); }
+  .btn.small { min-height: 32px; padding: 0 14px; border-radius: 999px; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .link { display: inline-flex; align-items: center; gap: 6px; color: var(--primary); font-size: 14px; }
+  .link.strong { font-weight: 700; text-decoration: underline; }
+
+  header { background: var(--primary); color: #fff; }
+  .bar-in { max-width: 1160px; margin: 0 auto; padding: 0 20px; min-height: 60px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .brand { font-weight: 700; font-size: 17px; } .brand span { font-weight: 400; opacity: .85; }
+  #account { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+  #account .btn.secondary { background: transparent; color: #fff; border-color: rgb(255 255 255 / .6); }
+  #account .btn.secondary:hover { background: rgb(255 255 255 / .12); }
+
+  main { max-width: 1160px; margin: 0 auto; padding: 28px 20px 48px; display: flex; flex-direction: column; gap: 22px; }
+  h1 { margin: 0; font-size: 28px; color: var(--primary); }
+  h2 { margin: 0; font-size: 18px; }
+  .lead { margin: 4px 0 0; color: var(--muted); }
+  .hint { margin: 0; color: var(--muted); font-size: 13px; }
+  .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
+  .sem { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .sem label { font-weight: 700; font-size: 14px; }
+  select, input[type=text], input[type=password] { height: 44px; border: 1px solid var(--border); border-radius: 10px; padding: 0 12px; font: inherit; background: var(--surface); color: inherit; }
+  select { min-width: 260px; max-width: 100%; }
+  #sem-note { color: var(--wait); font-size: 14px; margin: -10px 0 0; }
+  #sem-note:empty { display: none; }
+
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  @media (max-width: 960px) { .cards { grid-template-columns: minmax(0, 1fr); } }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  .card.active { border: 2px solid var(--primary); padding: 19px; }
+  .card-head { display: flex; align-items: center; gap: 10px; }
+  .no { width: 32px; height: 32px; flex: none; border-radius: 50%; background: var(--tint-2); color: var(--primary); display: grid; place-items: center; font-weight: 700; }
+  .card.active .no { background: var(--primary); color: #fff; }
+  .badge { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--ok); background: var(--ok-bg); border-radius: 6px; padding: 2px 8px; }
+  .badge.html { color: var(--html); background: var(--html-bg); }
+  .status { list-style: none; margin: 0; padding: 10px 0 0; border-top: 1px dashed var(--border); font-size: 13px; display: flex; flex-direction: column; gap: 8px; }
+  .status li { display: flex; gap: 8px; align-items: flex-start; }
+  .status .k { flex: none; font-weight: 700; min-width: 72px; }
+  .status .v { flex: 1; min-width: 0; word-break: break-all; }
+  .status small { color: var(--muted); font-size: 12px; }
+  .pill { flex: none; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 1px 10px; white-space: nowrap; }
+  .pill.ok { color: var(--ok); background: var(--ok-bg); } .pill.bad { color: var(--bad); background: var(--bad-bg); } .pill.wait { color: var(--wait); background: var(--wait-bg); }
+  .slot { display: flex; flex-direction: column; gap: 8px; }
+  .drop { position: relative; border: 2px dashed var(--border); border-radius: 10px; min-height: 140px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--muted); font-size: 14px; text-align: center; padding: 12px; cursor: pointer; }
+  .drop svg { color: var(--primary); }
+  .drop:hover, .drop.over { border-color: var(--primary); background: var(--tint); }
+  .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .drop:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .box { background: var(--tint); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+  .box p { margin: 0; }
+  .box.error-box { background: var(--bad-bg); }
+  .fname { word-break: break-all; }
+  .checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+  .checks .good { color: var(--ok); } .checks .good::before { content: "✓ "; }
+  .checks .note { color: var(--muted); }
+  .actions { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+  .btn.grow { flex: 1; }
+  .msg { margin: 0; border-radius: 8px; padding: 8px 12px; }
+  .msg.error { color: var(--bad); background: var(--bad-bg); padding: 0; }
+  #login-msg .msg.error { padding: 8px 12px; }
+  .msg.done { color: var(--ok); background: var(--ok-bg); font-weight: 700; }
+  .bar { height: 4px; border-radius: 4px; background: #E9E3E9; overflow: hidden; }
+  .bar i { display: block; width: 40%; height: 100%; background: var(--primary); border-radius: 4px; animation: slide 1.4s ease-in-out infinite; }
+  @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+  @media (prefers-reduced-motion: reduce) { .bar i { animation: none; width: 100%; opacity: .5; } }
+  .foot { margin-top: auto; }
   details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
   pre { background: var(--bg); padding: 10px 12px; border-radius: 8px; overflow-x: auto; font-size: 12px; white-space: pre-wrap; word-break: break-all; margin: 6px 0 0; }
-  .preview { margin-top: 12px; border: 1px solid var(--primary); border-radius: 10px; padding: 12px; background: rgb(114 31 110 / .05); }
-  .preview p { margin: 4px 0; }
-  .actions { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
-  #sem-note { color: #8A5A00; font-size: 14px; margin: 8px 0 0; }
-  #sem-note:empty { display: none; }
-  ol { padding-left: 20px; margin: 8px 0; }
-  a { color: #7E537B; }
-  @media (max-width: 600px) { .semrow { flex-direction: column; align-items: stretch; } h1 { font-size: 22px; } }
+
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+  .panel h2 { margin-bottom: 12px; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; color: var(--muted); font-size: 13px; font-weight: 700; padding: 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  td.file { word-break: break-all; }
+  @media (max-width: 640px) {
+    thead { display: none; }
+    table, tbody, tr, td { display: block; }
+    tr { padding: 10px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; }
+    td { padding: 0; border: 0; }
+    td[data-l="種類"] { grid-column: 1; grid-row: 1; font-weight: 700; }
+    td[data-l="結果"] { grid-column: 2; grid-row: 1; }
+    td[data-l="時間"], td[data-l="上傳者"] { color: var(--muted); font-size: 13px; display: inline; }
+    td[data-l="檔案"], td:last-child { grid-column: 1 / -1; font-size: 13px; }
+  }
+
+  .login { max-width: 420px; }
+  .login form { display: flex; flex-direction: column; gap: 14px; margin-top: 12px; }
+  .login label span { display: block; font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+  .login input { width: 100%; }
+  @media (max-width: 600px) {
+    h1 { font-size: 24px; }
+    .brand { font-size: 15px; } .brand span { display: none; }
+    .sem { width: 100%; } .sem label { flex: 1 1 100%; } .sem select { min-width: 0; flex: 1 1 0; }
+    .box .msg.done { padding: 0; background: none; }
+  }
 </style>
 </head>
 <body>
-<header><span>國立清華大學 課綱搜尋・資料上傳</span></header>
+<header><div class="bar-in">
+  <div class="brand">國立清華大學 課綱搜尋<span>｜資料上傳</span></div>
+  <div id="account" hidden><span id="who"></span><span id="account-actions"></span></div>
+</div></header>
 <main>
-  <h1>課程資料上傳</h1>
-  <p class="lead">當學期的課程簡述與 TAG、課程大綱、課程資料有異動時，在這裡上傳新的檔案。上傳後會刪除該學期原有的同一種資料，改用新檔案；其他學期不受影響。</p>
+  <div class="top">
+    <div>
+      <h1>課程資料上傳</h1>
+      <p class="lead">上傳新檔案會取代該學期原有的同一種資料，其他學期不受影響。</p>
+    </div>
+    <div class="sem" id="sem-wrap">
+      <label for="semester">更新學期</label>
+      <select id="semester"></select>
+      <span id="reload-slot"></span>
+    </div>
+  </div>
 
-  <section id="login" class="box" hidden>
+  <section id="login" class="panel login" hidden>
     <h2>登入</h2>
     <p class="hint">請用管理者給你的帳號密碼登入。登入 8 小時內有效，關閉分頁就會登出。</p>
     <form id="login-form">
-      <div class="row"><label style="flex:1"><span class="lbl">帳號</span><input id="user" type="text" autocomplete="username" autocapitalize="off" spellcheck="false"></label></div>
-      <div class="row"><label style="flex:1"><span class="lbl">密碼</span><input id="password" type="password" autocomplete="current-password"></label></div>
-      <div class="row"><button class="btn" type="submit">登入</button></div>
+      <label><span>帳號</span><input id="user" type="text" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
+      <label><span>密碼</span><input id="password" type="password" autocomplete="current-password"></label>
+      <div id="login-submit"></div>
     </form>
     <div id="login-msg"></div>
   </section>
 
   <div id="app" hidden>
-    <section class="box">
-      <div class="semrow">
-        <label><span class="lbl">要更新哪一個學期</span><select id="semester"></select></label>
-        <button type="button" class="btn secondary" id="reload">重新整理狀態</button>
-      </div>
-      <p id="sem-note"></p>
+    <p id="sem-note"></p>
+    <div class="cards" id="cards"></div>
+    <section class="panel" style="margin-top: 22px">
+      <h2 id="history-title">上傳紀錄</h2>
+      <div id="history"></div>
     </section>
-    <div id="cards"></div>
-    <p class="hint">登入帳號：<span id="who"></span>　<button type="button" class="btn secondary" id="logout" style="min-height:32px">登出</button></p>
   </div>
 </main>
 <script src="admin.js" defer></script>

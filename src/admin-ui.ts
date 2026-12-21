@@ -1,0 +1,78 @@
+// 上傳頁的共用元件：每個元件是一個回傳 HTML 字串的函式，樣式在 scripts/admin.html 的對應 class。
+// 畫面上同一種東西一律用這裡的元件產生，不要在 admin.ts 另外手寫標記，外觀才會一致。
+
+export const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+type Attrs = Record<string, string | boolean | undefined>;
+const attrs = (a: Attrs = {}) => Object.entries(a)
+  .filter(([, v]) => v !== undefined && v !== false)
+  .map(([k, v]) => (v === true ? ` ${k}` : ` ${k}="${esc(String(v))}"`)).join('');
+
+// ---- 圖示（線條 SVG，跟著文字顏色） ----
+export const icons = {
+  download: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>',
+  upload: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 16V4m0 0-5 5m5-5 5 5M4 20h16"/></svg>',
+};
+
+// ---- 按鈕：主要（primary）／次要（secondary），small 是圓角小按鈕 ----
+export type ButtonOpts = { variant?: 'primary' | 'secondary'; small?: boolean; grow?: boolean; id?: string; action?: string; type?: 'button' | 'submit'; disabled?: boolean; icon?: string };
+export function button(label: string, o: ButtonOpts = {}): string {
+  const cls = ['btn', o.variant === 'secondary' ? 'secondary' : '', o.small ? 'small' : '', o.grow ? 'grow' : ''].filter(Boolean).join(' ');
+  return `<button${attrs({ type: o.type ?? 'button', class: cls, id: o.id, 'data-action': o.action, disabled: o.disabled })}>${o.icon ?? ''}${esc(label)}</button>`;
+}
+
+/** 文字連結（含下載範本這種帶圖示的連結）；external 會開新分頁 */
+export function link(label: string, href: string, o: { icon?: string; download?: string; external?: boolean; strong?: boolean } = {}): string {
+  return `<a${attrs({ class: o.strong ? 'link strong' : 'link', href, download: o.download, target: o.external ? '_blank' : undefined, rel: o.external ? 'noopener' : undefined })}>${o.icon ?? ''}${esc(label)}</a>`;
+}
+
+/** 一排按鈕 */
+export const actions = (...buttons: string[]) => `<div class="actions">${buttons.join('')}</div>`;
+
+// ---- 標籤 ----
+export type PillState = 'ok' | 'bad' | 'wait';
+const PILL_TEXT: Record<PillState, string> = { ok: '已套用', bad: '失敗', wait: '匯入中' };
+/** 處理結果標籤：已套用／失敗／匯入中 */
+export const pill = (state: PillState) => `<span class="pill ${state}">${PILL_TEXT[state]}</span>`;
+/** 檔案類型標籤（Excel 綠、HTML 藍） */
+export const badge = (type: 'Excel' | 'HTML') => `<span class="badge${type === 'HTML' ? ' html' : ''}">${type}</span>`;
+
+// ---- 訊息與區塊 ----
+export type Tone = 'info' | 'done' | 'error';
+/** 一行訊息：done 綠底、error 紅字；內容已是 HTML 時用 html: true */
+export function message(text: string, tone: Tone = 'info', o: { html?: boolean } = {}): string {
+  return `<p class="msg ${tone}">${o.html ? text : esc(text)}</p>`;
+}
+export const hint = (html: string) => `<p class="hint">${html}</p>`;
+/** 卡片內的淡色框（檢查結果、處理中、完成）；error 為淡紅底 */
+export const box = (inner: string, tone: 'normal' | 'error' = 'normal') => `<div class="box${tone === 'error' ? ' error-box' : ''}">${inner}</div>`;
+/** 不確定要多久的進度條（細的來回滑動條，與搜尋頁的載入條一致） */
+export const progressBar = () => '<div class="bar" role="progressbar" aria-label="處理中"><i></i></div>';
+/** 可展開的處理紀錄 */
+export const logDetails = (lines: string[], summary = '處理紀錄') => (lines.length ? `<details><summary>${esc(summary)}</summary><pre>${esc(lines.join('\n'))}</pre></details>` : '');
+/** 檢查結果清單：good 前面打勾，note 灰字 */
+export const checks = (items: { text: string; tone: 'good' | 'note' }[]) => `<ul class="checks">${items.map(i => `<li class="${i.tone}">${esc(i.text)}</li>`).join('')}</ul>`;
+
+// ---- 卡片 ----
+/** 卡片標題列：圓形編號＋標題＋類型標籤 */
+export const cardHead = (no: number, title: string, id: string, type: 'Excel' | 'HTML') =>
+  `<div class="card-head"><span class="no">${no}</span><h2 id="${esc(id)}">${esc(title)}</h2>${badge(type)}</div>`;
+
+/** 「目前使用」的一列：標籤、檔名、小字說明、右側可選的結果標籤 */
+export function statusRow(label: string, value: string, sub?: string, state?: PillState): string {
+  return `<li><span class="k">${esc(label)}</span><span class="v">${esc(value)}${sub ? `<br><small>${esc(sub)}</small>` : ''}</span>${state ? pill(state) : ''}</li>`;
+}
+export const statusList = (rows: string[]) => `<ul class="status">${rows.join('')}</ul>`;
+
+/** 拖放上傳區（也可以點一下選檔） */
+export function dropzone(text: string, accept: string): string {
+  return `<label class="drop">${icons.upload}<span>${esc(text)}</span><span class="link strong">或選擇檔案</span><input type="file" accept="${esc(accept)}"></label>`;
+}
+
+// ---- 表格（上傳紀錄） ----
+/** 窄螢幕時每列變成一張小卡；cell 的 label 會成為 data-l，供手機版排版 */
+export function table(headers: { label: string; hidden?: boolean }[], rows: { label: string; html: string; cls?: string }[][]): string {
+  const th = headers.map(h => `<th>${h.hidden ? `<span class="sr">${esc(h.label)}</span>` : esc(h.label)}</th>`).join('');
+  const body = rows.map(r => `<tr>${r.map(c => `<td data-l="${esc(c.label)}"${c.cls ? ` class="${c.cls}"` : ''}>${c.html}</td>`).join('')}</tr>`).join('');
+  return `<div class="table-wrap"><table><thead><tr>${th}</tr></thead><tbody>${body}</tbody></table></div>`;
+}

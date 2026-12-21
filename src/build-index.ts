@@ -458,7 +458,10 @@ export const uploadsDir = 'uploads';
 export const uploadsManifest = (dataDir: string) => path.join(dataDir, 'uploads.json');
 /** 每個上傳檔最後一次匯入的結果（上傳頁顯示用）。meta 是上傳頁一起存的 <檔名>.meta.json（原始檔名、上傳時間） */
 export type UploadRecord = { sha256: string; importedAt: string; ok: boolean; log: string[]; name?: string; uploadedAt?: string; uploader?: string };
-export type UploadsFile = Record<string, UploadRecord>;
+/** files：每個上傳檔最後一次的結果；history：最近的上傳紀錄（新到舊，最多 HISTORY_MAX 筆） */
+export type UploadHistory = UploadRecord & { path: string };
+export type UploadsFile = { files: Record<string, UploadRecord>; history: UploadHistory[] };
+const HISTORY_MAX = 200;
 
 const KIND_ORDER = ['offerings', 'syllabus-pdf', 'syllabus-txt', 'briefs'];
 /**
@@ -466,7 +469,9 @@ const KIND_ORDER = ['offerings', 'syllabus-pdf', 'syllabus-txt', 'briefs'];
  * 一次推送多個檔案、或排程合併了多次推送時，全部一起處理。回傳有沒有匯入失敗。
  */
 export async function importUploads(dataDir: string, root = uploadsDir, log: (m: string) => void = () => {}, now = () => new Date()): Promise<{ imported: string[]; failed: string[] }> {
-  const manifest = await readJson<UploadsFile>(uploadsManifest(dataDir), {});
+  const stored = await readJson<Partial<UploadsFile>>(uploadsManifest(dataDir), {});
+  const manifest: Record<string, UploadRecord> = stored.files ?? {};
+  const history: UploadHistory[] = stored.history ?? [];
   const files: string[] = [];
   for (const sem of (await readdir(root).catch(() => [] as string[])).filter(d => /^\d{5}$/.test(d)).sort()) {
     for (const f of await readdir(path.join(root, sem))) if (!f.endsWith('.meta.json')) files.push(`uploads/${sem}/${f}`);
@@ -497,11 +502,13 @@ export async function importUploads(dataDir: string, root = uploadsDir, log: (m:
       sha256, importedAt: now().toISOString(), ok, log: lines.slice(-12),
       ...(meta.name ? { name: meta.name } : {}), ...(meta.uploadedAt ? { uploadedAt: meta.uploadedAt } : {}), ...(meta.uploader ? { uploader: meta.uploader } : {}),
     };
+    history.unshift({ path: rel, ...manifest[rel] });
     (ok ? imported : failed).push(rel);
   }
   if (imported.length || failed.length) {
-    const sorted = Object.fromEntries(Object.entries(manifest).sort(([a], [b]) => a.localeCompare(b)));
-    await writeAtomic(uploadsManifest(dataDir), JSON.stringify(sorted, null, 2) + '\n');
+    const files = Object.fromEntries(Object.entries(manifest).sort(([a], [b]) => a.localeCompare(b)));
+    const out: UploadsFile = { files, history: history.slice(0, HISTORY_MAX) };
+    await writeAtomic(uploadsManifest(dataDir), JSON.stringify(out, null, 2) + '\n');
   }
   return { imported, failed };
 }
