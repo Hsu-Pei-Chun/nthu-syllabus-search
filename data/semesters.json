@@ -4,15 +4,15 @@
     "label": "115 學年度第 2 學期",
     "sources": [
       "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11520_pdf_syllabus_1151215.htm",
-      "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/11520_txt_syllabus_1151215.htm"
+      "uploads/11520/syllabus-txt.htm.gz"
     ],
-    "updatedAt": "2026-12-20T22:12:09.492Z",
-    "count": 2133,
+    "updatedAt": "2026-12-21T09:39:51.155Z",
+    "count": 2303,
     "pdf": 947,
-    "textDocs": 1185,
+    "textDocs": 1351,
     "briefs": 2119,
     "briefSource": "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/10510_10520(updating)_tag_desc.xlsx",
-    "noText": 18,
+    "noText": 23,
     "failed": 0,
     "failures": []
   },
