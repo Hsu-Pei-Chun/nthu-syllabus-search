@@ -457,7 +457,7 @@ export async function importSemester(opts: Options, loaded?: Awaited<ReturnType<
 export const uploadsDir = 'uploads';
 export const uploadsManifest = (dataDir: string) => path.join(dataDir, 'uploads.json');
 /** 每個上傳檔最後一次匯入的結果（上傳頁顯示用）。meta 是上傳頁一起存的 <檔名>.meta.json（原始檔名、上傳時間） */
-export type UploadRecord = { sha256: string; importedAt: string; ok: boolean; log: string[]; name?: string; uploadedAt?: string };
+export type UploadRecord = { sha256: string; importedAt: string; ok: boolean; log: string[]; name?: string; uploadedAt?: string; uploader?: string };
 export type UploadsFile = Record<string, UploadRecord>;
 
 const KIND_ORDER = ['offerings', 'syllabus-pdf', 'syllabus-txt', 'briefs'];
@@ -492,8 +492,11 @@ export async function importUploads(dataDir: string, root = uploadsDir, log: (m:
       say(`匯入失敗：${e instanceof Error ? e.message : e}`);
       ok = false;
     }
-    const meta = await readJson<{ name?: string; uploadedAt?: string }>(abs + '.meta.json', {});
-    manifest[rel] = { sha256, importedAt: now().toISOString(), ok, log: lines.slice(-12), ...(meta.name ? { name: meta.name } : {}), ...(meta.uploadedAt ? { uploadedAt: meta.uploadedAt } : {}) };
+    const meta = await readJson<{ name?: string; uploadedAt?: string; uploader?: string }>(abs + '.meta.json', {});
+    manifest[rel] = {
+      sha256, importedAt: now().toISOString(), ok, log: lines.slice(-12),
+      ...(meta.name ? { name: meta.name } : {}), ...(meta.uploadedAt ? { uploadedAt: meta.uploadedAt } : {}), ...(meta.uploader ? { uploader: meta.uploader } : {}),
+    };
     (ok ? imported : failed).push(rel);
   }
   if (imported.length || failed.length) {
