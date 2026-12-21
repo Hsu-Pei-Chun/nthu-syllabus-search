@@ -160,14 +160,17 @@ describe('上傳檔只取代該學期', () => {
     await put('11520/offerings.xlsx', makeXlsx([offHeader, off('11510AAA 100100', '只有上學期')]));
     const r1 = await importUploads(dataDir, root, () => {}, () => new Date('2026-12-20T10:05:00Z'));
     expect(r1).toEqual({ imported: ['uploads/11520/briefs.xlsx'], failed: ['uploads/11520/offerings.xlsx'] });
-    const m = JSON.parse(await readFile(uploadsManifest(dataDir), 'utf8')) as UploadsFile;
+    const { files: m, history } = JSON.parse(await readFile(uploadsManifest(dataDir), 'utf8')) as UploadsFile;
     expect(m['uploads/11520/briefs.xlsx']).toMatchObject({ ok: true, name: '11520_tag_desc(1220).xlsx', uploadedAt: '2026-12-20T10:00:00Z', importedAt: '2026-12-20T10:05:00.000Z' });
     expect(m['uploads/11520/offerings.xlsx'].ok).toBe(false);
     expect(m['uploads/11520/offerings.xlsx'].log.join('\n')).toContain('Excel 裡沒有 115 學年度第 2 學期');
+    expect(history.map(h => [h.path, h.ok])).toEqual([['uploads/11520/briefs.xlsx', true], ['uploads/11520/offerings.xlsx', false]]);
 
     // 沒變的不重做；改了的才重做
     expect(await importUploads(dataDir, root)).toEqual({ imported: [], failed: [] });
     await put('11520/offerings.xlsx', makeXlsx([offHeader, off('11520AAA 100100', '甲')]));
     expect(await importUploads(dataDir, root)).toEqual({ imported: ['uploads/11520/offerings.xlsx'], failed: [] });
+    const after = JSON.parse(await readFile(uploadsManifest(dataDir), 'utf8')) as UploadsFile;
+    expect(after.history.map(h => [h.path, h.ok])).toEqual([['uploads/11520/offerings.xlsx', true], ['uploads/11520/briefs.xlsx', true], ['uploads/11520/offerings.xlsx', false]]);
   });
 });

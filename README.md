@@ -30,6 +30,8 @@ GitHub Pages：widget.js ＋ data/
 
 小工具以 Shadow DOM 隔離樣式，CMS 的版型不會影響它，它也不會影響 CMS。
 
+畫面元件集中在 `src/widget-ui.ts`（按鈕的四種樣式、展開／收合按鈕、條件標籤、開課期間切換鈕、外部連結、標籤、說明文字、載入條、表單欄位、勾選框組、可展開區塊、表格），樣式在 `src/widget-style.ts`；`src/widget.ts` 只負責組版面與行為，不另外手寫標記。
+
 ### 中英雙語
 
 小工具右上角有「English／中文」切換鈕，預設繁體中文，使用者的選擇會記在瀏覽器（localStorage），下次開啟沿用。
@@ -87,11 +89,14 @@ npx tsx src/build-index.ts 給培鈞_近5年課程.xlsx
 | ② 課程大綱 | 課綱總表 HTML（.htm），PDF 檔總表或文字檔總表，自動辨別 | PDF 總表取代該學期全部 PDF 課綱；文字檔總表取代該學期全部文字檔課綱（另一種不動） |
 | ③ 課程資料 | Excel（.xlsx），格式同課務組提供的開課資料（`C_KEY`、課名、教師、上課時間…） | 刪除該學期原有的開課資料，改用新檔 |
 
+- 版面（2026-12-21 設計稿 A）：三欄卡片（窄螢幕直排），每張卡片顯示目前使用的檔案與狀態、拖放上傳區、範本下載連結；下方是該學期的上傳紀錄（時間、種類、檔名、上傳者、結果、處理紀錄）。畫面元件集中在 `src/admin-ui.ts`（按鈕、連結、標籤、訊息、進度條、卡片標題、狀態列、上傳區、表格），樣式在 `scripts/admin.html`
+- Excel 範本：`scripts/templates/briefs-template.xlsx`、`offerings-template.xlsx`（欄位標題同課務組現行的檔案，附兩筆示範資料與「說明」工作表），發布在 `templates/`。課程大綱總表由校務系統產生，不提供範本，卡片上連到課務組「整合查詢系統各項資料」頁
+- 示範頁右下角有「管理者登入」連結到上傳頁（學校 CMS 頁面只嵌入搜尋，不會出現）
 - 先選學期（預設最新學期，也可選下一個新學期），再選檔案。上傳前頁面會先檢查：檔案種類對不對（例如把課程資料放到簡述那欄會提醒）、是不是所選學期的資料、共幾門課；Excel 裡其他學期的列不會匯入
 - **只影響所選的學期**，其他學期的資料原樣保留
 - 上傳後 GitHub Actions 自動匯入（課綱 PDF 只下載有變動的）並重新發布網站，通常 2–10 分鐘；頁面會顯示處理紀錄，失敗時搜尋頁沿用原本的資料
 - 登入：帳號密碼。由一個 Cloudflare Worker（`worker/upload-worker.js`）驗證帳密並保管 GitHub 權杖，代為存檔；它只轉送上傳需要的幾個 GitHub API，而且只准寫入 `uploads/<學期>/` 底下的四個檔名，不能改程式或其他資料。登入 8 小時有效、關閉分頁即登出；提交訊息與上傳頁都會記下上傳者帳號
-- 運作方式：檔案存進 repo 的 `uploads/<學期>/`（`briefs.xlsx`、`offerings.xlsx`、`syllabus-pdf.htm.gz`、`syllabus-txt.htm.gz`，HTML 壓縮後存；旁邊的 `.meta.json` 記原始檔名與上傳時間），每學期每種只有一個檔，新上傳的直接取代。推送到 main 時 workflow 執行 `npx tsx src/build-index.ts --uploads`，匯入內容有變的上傳檔，結果記在 `data/uploads.json`
+- 運作方式：檔案存進 repo 的 `uploads/<學期>/`（`briefs.xlsx`、`offerings.xlsx`、`syllabus-pdf.htm.gz`、`syllabus-txt.htm.gz`，HTML 壓縮後存；旁邊的 `.meta.json` 記原始檔名與上傳時間），每學期每種只有一個檔，新上傳的直接取代。推送到 main 時 workflow 執行 `npx tsx src/build-index.ts --uploads`，匯入內容有變的上傳檔，結果記在 `data/uploads.json`（`files`：每個上傳檔最後一次的結果；`history`：最近 200 筆上傳紀錄）
 - 上傳過的檔案之後也是該學期的來源：每週排程重新整理最新學期時會重新讀取（PDF 課綱有改的會重抓）；用網址匯入多學期的簡述 Excel 時，已由上傳頁更新的學期不會被覆蓋
 ### 上傳服務（Cloudflare Worker）的設定（只需做一次）
 

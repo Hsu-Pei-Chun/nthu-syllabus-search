@@ -7,23 +7,27 @@
 // 而且只准寫 uploads/ 底下的檔案。Worker 網址寫在 admin.html 的 <meta name="nss-upload-api">。
 import { checkUpload, nextSemester, type CheckResult, type UploadKind } from './upload-check.ts';
 import { semesterLabel } from './semester.ts';
+import * as ui from './admin-ui.ts';
+import { esc } from './admin-ui.ts';
 
 const WORKER = ((document.querySelector('meta[name="nss-upload-api"]') as HTMLMetaElement | null)?.content ?? '').replace(/\/+$/, '');
 const TOKEN_KEY = 'nss-admin-session';
 
 type SemInfo = { id: string; sources: string[]; pdf: number; textDocs: number; briefs: number; briefSource: string; updatedAt: string };
 type UploadRecord = { sha256: string; importedAt: string; ok: boolean; log: string[]; name?: string; uploadedAt?: string; uploader?: string };
+type UploadHistory = UploadRecord & { path: string };
+type UploadsFile = { files: Record<string, UploadRecord>; history: UploadHistory[] };
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
-const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
-const fmtTime = (iso: string) => new Date(iso).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 const short = (id: string) => `${id.slice(0, 3)}${({ '10': '上', '20': '下', '30': '暑' } as Record<string, string>)[id.slice(3)] ?? ''}`;
 const baseName = (u: string) => decodeURIComponent(u.split('/').pop() ?? u);
 
 let token = sessionStorage.getItem(TOKEN_KEY) ?? '';
 let account = '';
 let semesters: SemInfo[] = [];
-let manifest: Record<string, UploadRecord> = {};
+let manifest: UploadsFile = { files: {}, history: [] };
+/** 剛上傳、還在等匯入的檔案（上傳紀錄先列「匯入中」） */
+const pending = new Map<string, { name: string; uploadedAt: string; uploader: string; sha256: string; runUrl?: string }>();
 
 /** 經 Worker 呼叫 GitHub API；pathname 是 repo 底下的路徑，例如 /git/blobs */
 async function gh<T>(pathname: string, init: RequestInit = {}): Promise<T> {
@@ -89,19 +93,29 @@ async function commitFiles(files: { path: string; bytes: Uint8Array }[], message
 }
 
 // ---------------- 畫面 ----------------
+// 版面：三欄卡片（窄螢幕直排）＋上傳紀錄（2026-12-21 設計稿 A）。畫面上的元件都來自 src/admin-ui.ts。
 
-const CARDS: { kind: UploadKind; title: string; desc: string; accept: string }[] = [
-  { kind: 'briefs', title: '① 課程簡述與 TAG', desc: 'Excel 檔（.xlsx）：當學期課程的 TAG 與簡述，格式與課務組網站上的相同。', accept: '.xlsx' },
-  { kind: 'syllabus', title: '② 課程大綱', desc: 'HTML 檔（.htm）：課程大綱總表，PDF 檔總表或文字檔總表都可以，系統會自動辨別。PDF 總表只取代 PDF 課綱，文字檔總表只取代文字檔課綱。', accept: '.htm,.html,text/html' },
-  { kind: 'offerings', title: '③ 課程資料', desc: 'Excel 檔（.xlsx）：中英文課名、上課時間、任課教師等開課資料，格式與課務組提供的相同。', accept: '.xlsx' },
+const SYLLABUS_PAGE = 'https://curricul.site.nthu.edu.tw/p/404-1208-320850.php';
+
+type Card = { kind: UploadKind; no: number; title: string; badge: 'Excel' | 'HTML'; accept: string; drop: string; desc: string; template?: { href: string; name: string } };
+const CARDS: Card[] = [
+  { kind: 'briefs', no: 1, title: '課程簡述與 TAG', badge: 'Excel', accept: '.xlsx', drop: '把 Excel 拖到這裡', desc: '當學期課程的 TAG（關鍵字）與簡述', template: { href: 'templates/briefs-template.xlsx', name: '範本_課程簡述與TAG.xlsx' } },
+  { kind: 'syllabus', no: 2, title: '課程大綱', badge: 'HTML', accept: '.htm,.html,text/html', drop: '把總表 .htm 拖到這裡', desc: 'PDF 檔總表或文字檔總表，系統自動辨別，只取代同一種課綱' },
+  { kind: 'offerings', no: 3, title: '課程資料', badge: 'Excel', accept: '.xlsx', drop: '把 Excel 拖到這裡', desc: '中英文課名、上課時間、教師等開課資料', template: { href: 'templates/offerings-template.xlsx', name: '範本_課程資料.xlsx' } },
 ];
+const KIND_LABEL: Record<string, string> = { 'briefs.xlsx': '課程簡述與 TAG', 'offerings.xlsx': '課程資料', 'syllabus-pdf.htm.gz': '課程大綱（PDF）', 'syllabus-txt.htm.gz': '課程大綱（文字檔）' };
+const n = (x: number) => x.toLocaleString('en-US');
+const stateOf = (r: { ok: boolean }): ui.PillState => (r.ok ? 'ok' : 'bad');
+const shortTime = (iso: string) => new Date(iso).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', hour12: false, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 function currentSemester(): string { return ($<HTMLSelectElement>('#semester')).value; }
 
 function renderLogin(msg = '') {
   $('#login').hidden = false;
   $('#app').hidden = true;
-  $('#login-msg').innerHTML = msg ? `<p class="error">${esc(msg)}</p>` : '';
+  $('#sem-wrap').hidden = true;
+  $('#account').hidden = true;
+  $('#login-msg').innerHTML = msg ? ui.message(msg, 'error') : '';
 }
 
 function expire() {
@@ -112,14 +126,16 @@ function expire() {
 async function showApp(user: string) {
   account = user;
   $('#who').textContent = user;
+  $('#account').hidden = false;
   $('#login').hidden = true;
   $('#app').hidden = false;
+  $('#sem-wrap').hidden = false;
   await loadState();
 }
 
 async function login(user: string, password: string) {
   if (!user.trim() || !password) return renderLogin('請輸入帳號和密碼。');
-  $('#login-msg').innerHTML = '<p class="hint">登入中…</p>';
+  $('#login-msg').innerHTML = ui.hint('登入中…');
   try {
     const res = await fetch(`${WORKER}/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user: user.trim(), password }) });
     const body = await res.json().catch(() => ({})) as { token?: string; user?: string; message?: string };
@@ -143,144 +159,211 @@ async function resume() {
   } catch { expire(); renderLogin(); }
 }
 
+async function fetchManifest(): Promise<UploadsFile> {
+  const m = await readRepoJson<Partial<UploadsFile>>('data/uploads.json', {});
+  return { files: m.files ?? {}, history: m.history ?? [] };
+}
+
 async function loadState() {
-  [semesters, manifest] = await Promise.all([
-    readRepoJson<SemInfo[]>('data/semesters.json', []),
-    readRepoJson<Record<string, UploadRecord>>('data/uploads.json', {}),
-  ]);
+  [semesters, manifest] = await Promise.all([readRepoJson<SemInfo[]>('data/semesters.json', []), fetchManifest()]);
   const sel = $<HTMLSelectElement>('#semester');
   const prev = sel.value;
   const ids = semesters.map(s => s.id).filter(id => /^\d{5}$/.test(id));
   const latest = ids[0];
   const options = latest ? [nextSemester(latest), ...ids] : [];
-  sel.innerHTML = options.map(id => `<option value="${id}">${esc(`${short(id)}　${semesterLabel(id)}`)}${id === latest ? '（目前最新）' : !ids.includes(id) ? '（新學期）' : ''}</option>`).join('');
+  sel.innerHTML = options.map(id => `<option value="${id}">${esc(`${short(id)}　${semesterLabel(id)}`)}${id === latest ? '（最新）' : !ids.includes(id) ? '（新學期）' : ''}</option>`).join('');
   sel.value = prev && options.includes(prev) ? prev : latest ?? '';
-  renderCards();
+  render();
 }
 
-function uploadRecord(file: string): UploadRecord | undefined { return manifest[`uploads/${currentSemester()}/${file}`]; }
+const fileKey = (file: string) => `uploads/${currentSemester()}/${file}`;
 
-function recordLine(label: string, r: UploadRecord | undefined, fallback: string): string {
-  if (!r) return `<li><span class="k">${label}</span>${fallback}</li>`;
-  const when = (r.uploadedAt ? `上傳於 ${fmtTime(r.uploadedAt)}` : `匯入於 ${fmtTime(r.importedAt)}`) + (r.uploader ? `，${esc(r.uploader)}` : '');
-  const status = r.ok ? '<span class="ok">已套用</span>' : '<span class="bad">匯入失敗</span>';
-  return `<li><span class="k">${label}</span>${esc(r.name ?? '')}（${when}）${status}
-    <details><summary>處理紀錄</summary><pre>${esc(r.log.join('\n'))}</pre></details></li>`;
+/** 卡片上「目前使用」：上傳頁上傳過的以上傳紀錄為準，否則是課務組網站來的資料 */
+function statusLines(kind: UploadKind): string {
+  const info = semesters.find(s => s.id === currentSemester());
+  const row = (label: string, file: string, fallback: [string, string?]) => {
+    const p = pending.get(fileKey(file));
+    if (p) return ui.statusRow(label, p.name, `${shortTime(p.uploadedAt)} 上傳・${p.uploader}`, 'wait');
+    const r = manifest.files[fileKey(file)];
+    if (r) return ui.statusRow(label, r.name ?? file, `${shortTime(r.uploadedAt ?? r.importedAt)} 上傳${r.uploader ? `・${r.uploader}` : ''}`, stateOf(r));
+    return ui.statusRow(label, ...fallback);
+  };
+  const site = (u: string | undefined, count: number): [string, string?] => (count ? [u ? baseName(u) : '課務組網站', `${n(count)} 門・課務組網站`] : ['尚無資料']);
+  if (kind === 'briefs') return ui.statusList([row('目前使用', 'briefs.xlsx', site(info?.briefSource, info?.briefs ?? 0))]);
+  if (kind === 'offerings') return ui.statusList([row('目前使用', 'offerings.xlsx', ['課務組提供的歷年開課資料'])]);
+  const src = (re: RegExp) => info?.sources.find(s => re.test(baseName(s)));
+  return ui.statusList([
+    row('PDF 總表', 'syllabus-pdf.htm.gz', site(src(/pdf/i), info?.pdf ?? 0)),
+    row('文字檔總表', 'syllabus-txt.htm.gz', site(src(/txt/i), info?.textDocs ?? 0)),
+  ]);
 }
 
-function currentStatus(kind: UploadKind): string {
-  const id = currentSemester();
-  const info = semesters.find(s => s.id === id);
-  const fromSite = (u: string | undefined) => (u ? `課務組網站：${esc(baseName(u))}` : '尚無資料');
-  if (kind === 'briefs') {
-    const r = uploadRecord('briefs.xlsx');
-    return recordLine('目前使用', r, info?.briefs ? `${fromSite(info.briefSource)}（${info.briefs.toLocaleString('en-US')} 門）` : '尚無資料');
-  }
-  if (kind === 'syllabus') {
-    const pdfSrc = info?.sources.find(s => /pdf/i.test(baseName(s)));
-    const txtSrc = info?.sources.find(s => /txt/i.test(baseName(s)));
-    return recordLine('PDF 總表', uploadRecord('syllabus-pdf.htm.gz'), info?.pdf ? `${fromSite(pdfSrc)}（${info.pdf.toLocaleString('en-US')} 門）` : '尚無資料')
-      + recordLine('文字檔總表', uploadRecord('syllabus-txt.htm.gz'), info?.textDocs ? `${fromSite(txtSrc)}（${info.textDocs.toLocaleString('en-US')} 門）` : '尚無資料');
-  }
-  return recordLine('目前使用', uploadRecord('offerings.xlsx'), '課務組提供的歷年開課資料');
+const idleSlot = (c: Card) => ui.dropzone(c.drop, c.accept) + ui.hint(esc(c.desc));
+
+function cardHtml(c: Card): string {
+  const foot = c.template
+    ? ui.link('下載 Excel 範本', c.template.href, { icon: ui.icons.download, download: c.template.name })
+    : ui.hint(`總表由校務系統產生，不需範本。${ui.link('到課務組網站下載', SYLLABUS_PAGE, { external: true })}`);
+  return `
+    <section class="card" data-kind="${c.kind}" aria-labelledby="t-${c.kind}">
+      ${ui.cardHead(c.no, c.title, `t-${c.kind}`, c.badge)}
+      ${statusLines(c.kind)}
+      <div class="slot">${idleSlot(c)}</div>
+      <div class="foot">${foot}</div>
+    </section>`;
 }
 
-function renderCards() {
+function historyHtml(): string {
+  const prefix = `uploads/${currentSemester()}/`;
+  const rows: { at: string; kind: string; name: string; who: string; state: ui.PillState; log: string[] }[] = [];
+  for (const [path, p] of pending) if (path.startsWith(prefix)) rows.push({ at: p.uploadedAt, kind: KIND_LABEL[path.slice(prefix.length)] ?? '', name: p.name, who: p.uploader, state: 'wait', log: [] });
+  for (const h of manifest.history) if (h.path.startsWith(prefix)) rows.push({ at: h.uploadedAt ?? h.importedAt, kind: KIND_LABEL[h.path.slice(prefix.length)] ?? '', name: h.name ?? '', who: h.uploader ?? '', state: stateOf(h), log: h.log });
+  if (rows.length === 0) return ui.hint('這個學期還沒有從這裡上傳過檔案。');
+  return ui.table(
+    [{ label: '時間' }, { label: '種類' }, { label: '檔案' }, { label: '上傳者' }, { label: '結果' }, { label: '處理紀錄', hidden: true }],
+    rows.slice(0, 30).map(r => [
+      { label: '時間', html: shortTime(r.at) }, { label: '種類', html: esc(r.kind) }, { label: '檔案', html: esc(r.name), cls: 'file' },
+      { label: '上傳者', html: esc(r.who) }, { label: '結果', html: ui.pill(r.state) }, { label: '處理紀錄', html: ui.logDetails(r.log) },
+    ]),
+  );
+}
+
+function render() {
   const id = currentSemester();
   const ids = semesters.map(s => s.id);
-  $('#sem-note').textContent = id && ids[0] && id !== ids[0] && ids.includes(id)
-    ? `注意：${semesterLabel(id)}不是最新學期。過去學期的資料原則上已固定，確定要更新再上傳。`
-    : '';
-  $('#cards').innerHTML = CARDS.map(c => `
-    <section class="card" data-kind="${c.kind}">
-      <h2>${c.title}</h2>
-      <p class="hint">${c.desc}</p>
-      <ul class="status">${currentStatus(c.kind)}</ul>
-      <label class="file"><span class="btn secondary">選擇檔案</span><input type="file" accept="${c.accept}"><span class="fname">尚未選擇</span></label>
-      <div class="result" aria-live="polite"></div>
-    </section>`).join('');
-  for (const card of document.querySelectorAll<HTMLElement>('.card')) {
-    const input = card.querySelector('input[type=file]') as HTMLInputElement;
-    input.addEventListener('change', () => void onFile(card, input));
-  }
+  $('#sem-note').textContent = id && ids[0] && id !== ids[0] && ids.includes(id) ? `${semesterLabel(id)}不是最新學期，過去學期的資料原則上已固定，確定要更新再上傳。` : '';
+  $('#cards').innerHTML = CARDS.map(cardHtml).join('');
+  $('#history-title').textContent = `上傳紀錄（${short(id)}）`;
+  $('#history').innerHTML = historyHtml();
+  for (const card of document.querySelectorAll<HTMLElement>('.card')) wireCard(card);
 }
 
-async function onFile(card: HTMLElement, input: HTMLInputElement) {
+function resetCard(card: HTMLElement) {
+  const c = CARDS.find(x => x.kind === card.dataset.kind)!;
+  setSlot(card, idleSlot(c));
+  wireCard(card);
+}
+
+function wireCard(card: HTMLElement) {
+  const input = card.querySelector('input[type=file]') as HTMLInputElement;
+  const drop = card.querySelector('.drop') as HTMLElement;
+  input.addEventListener('change', () => { const f = input.files?.[0]; if (f) void onFile(card, f); });
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', e => {
+    e.preventDefault();
+    drop.classList.remove('over');
+    const f = e.dataTransfer?.files[0];
+    if (f) void onFile(card, f);
+  });
+}
+
+function setSlot(card: HTMLElement, html: string, active = false) {
+  (card.querySelector('.slot') as HTMLElement).innerHTML = html;
+  card.classList.toggle('active', active);
+  // 「換檔案」回到這張卡片的上傳區（其他卡片的狀態不動）
+  card.querySelector<HTMLButtonElement>('[data-action="again"]')?.addEventListener('click', () => resetCard(card));
+}
+const againButton = () => ui.button('換檔案', { variant: 'secondary', action: 'again' });
+const errorSlot = (card: HTMLElement, html: string) => setSlot(card, ui.box(html + ui.actions(againButton()), 'error'));
+
+async function onFile(card: HTMLElement, file: File) {
   const kind = card.dataset.kind as UploadKind;
-  const file = input.files?.[0];
-  const out = card.querySelector('.result') as HTMLElement;
-  (card.querySelector('.fname') as HTMLElement).textContent = file?.name ?? '尚未選擇';
-  if (!file) { out.innerHTML = ''; return; }
-  out.innerHTML = '<p class="hint">檢查檔案中…</p>';
+  setSlot(card, ui.box(ui.hint('檢查檔案中…') + ui.progressBar()));
   const bytes = new Uint8Array(await file.arrayBuffer());
   const semester = currentSemester();
   const check: CheckResult = checkUpload(kind, bytes, semester);
-  if (!check.ok) { out.innerHTML = `<p class="error">${esc(check.error)}</p>`; return; }
+  const fname = `<b class="fname">${esc(file.name)}</b>`;
+  if (!check.ok) return errorSlot(card, fname + ui.message(check.error, 'error'));
   const label = semesterLabel(semester);
-  const what = kind === 'syllabus' ? `${label}原有的${check.syllabusType === 'pdf' ? ' PDF ' : '文字檔'}課綱（另一種總表的課綱不受影響）` : `${label}原有的${kind === 'briefs' ? '簡述與 TAG' : '課程資料'}`;
-  out.innerHTML = `
-    <div class="preview">
-      <p><strong>✓ ${esc(check.summary)}</strong></p>
-      ${check.others ? `<p class="hint">檔案裡另有 ${check.others.toLocaleString('en-US')} 筆其他學期的資料，不會匯入。</p>` : ''}
-      <p>上傳後會刪除 ${esc(what)}，改用這個檔案。其他學期不受影響。</p>
-      <div class="actions"><button type="button" class="btn go">上傳並取代</button><button type="button" class="btn secondary cancel">取消</button></div>
-    </div>`;
-  (out.querySelector('.cancel') as HTMLButtonElement).onclick = () => { input.value = ''; (card.querySelector('.fname') as HTMLElement).textContent = '尚未選擇'; out.innerHTML = ''; };
-  const go = out.querySelector('.go') as HTMLButtonElement;
+  const what = kind === 'syllabus' ? `${short(semester)} 原有的${check.syllabusType === 'pdf' ? ' PDF ' : '文字檔'}課綱` : `${short(semester)} 原有的${kind === 'briefs' ? '簡述與 TAG' : '課程資料'}`;
+  setSlot(card, ui.box(
+    fname
+    + ui.checks([
+      { text: check.summary.replace(/。$/, ''), tone: 'good' },
+      ...(check.others ? [{ text: `另有 ${n(check.others)} 筆其他學期的資料，不會匯入`, tone: 'note' as const }] : []),
+    ])
+    + `<p>上傳後會取代 ${esc(what)}，其他學期不受影響。</p>`
+    + ui.actions(ui.button('上傳並取代', { action: 'go', grow: true }), againButton()),
+  ), true);
+  const go = card.querySelector('[data-action="go"]') as HTMLButtonElement;
   go.onclick = async () => {
-    go.disabled = true;
-    (out.querySelector('.cancel') as HTMLButtonElement).disabled = true;
+    card.querySelectorAll('button').forEach(b => { b.disabled = true; });
     try {
-      await upload(out, semester, check.file, file.name, bytes);
+      await upload(kind, semester, check.file, file.name, bytes, label);
     } catch (e) {
-      out.innerHTML = `<p class="error">上傳失敗：${esc(e instanceof Error ? e.message : String(e))}</p>`;
+      errorSlot(cardOf(kind)!, ui.message(`上傳失敗：${e instanceof Error ? e.message : String(e)}`, 'error'));
     }
   };
 }
 
-async function upload(out: HTMLElement, semester: string, target: string, name: string, raw: Uint8Array) {
-  out.innerHTML = '<p class="hint">上傳中…</p>';
+const cardOf = (kind: UploadKind) => document.querySelector<HTMLElement>(`.card[data-kind="${kind}"]`);
+
+async function upload(kind: UploadKind, semester: string, target: string, name: string, raw: Uint8Array, label: string) {
+  setSlot(cardOf(kind)!, ui.box('<b>上傳中…</b>' + ui.progressBar()), true);
   const bytes = target.endsWith('.gz') ? await gzip(raw) : raw;
   const path = `uploads/${semester}/${target}`;
-  const meta = new TextEncoder().encode(JSON.stringify({ name, uploadedAt: new Date().toISOString(), uploader: account }) + '\n');
+  const uploadedAt = new Date().toISOString();
+  const meta = new TextEncoder().encode(JSON.stringify({ name, uploadedAt, uploader: account }) + '\n');
   const sha = await commitFiles([{ path, bytes }, { path: path + '.meta.json', bytes: meta }], `上傳 ${short(semester)} ${target}：${name}`);
   const digest = await sha256(bytes);
-  out.innerHTML = `<p class="hint">已上傳。系統正在匯入並更新網站，課綱 PDF 有變動時需要下載，通常 2–10 分鐘。這個頁面可以先關掉，回來時重新整理就會看到結果。</p><p class="hint run"></p>`;
+  pending.set(path, { name, uploadedAt, uploader: account, sha256: digest });
+  const importing = () => {
+    const c = cardOf(kind);
+    if (!c || currentSemester() !== semester) return;
+    const run = pending.get(path)?.runUrl;
+    setSlot(c, ui.box(
+      `<b>匯入中：${esc(KIND_LABEL[target] ?? '')}</b>` + ui.progressBar()
+      + ui.hint(`${target.startsWith('syllabus-pdf') ? '正在下載有變動的 PDF，約 2–10 分鐘。' : '通常 1–3 分鐘。'}可以先關掉這頁，回來重新整理就會看到結果。`)
+      + (run ? ui.link('查看處理進度', run, { external: true }) : ''),
+    ), true);
+  };
+  render();
+  importing();
+  const finish = (html: string, tone: 'normal' | 'error') => {
+    render();
+    const c = cardOf(kind);
+    if (c && currentSemester() === semester) setSlot(c, ui.box(html, tone), true);
+  };
   const started = Date.now();
-  const runEl = out.querySelector('.run') as HTMLElement;
   while (Date.now() - started < 40 * 60_000) {
     await new Promise(r => setTimeout(r, 10_000));
     const runs = await gh<{ workflow_runs: { html_url: string; status: string; conclusion: string | null }[] }>(`/actions/runs?head_sha=${sha}`).catch(() => null);
     const run = runs?.workflow_runs[0];
-    if (run) runEl.innerHTML = `<a href="${esc(run.html_url)}" target="_blank" rel="noopener">查看處理進度（GitHub Actions）</a>`;
-    const m = await readRepoJson<Record<string, UploadRecord>>('data/uploads.json', {});
-    const r = m[path];
+    if (run && pending.has(path)) { pending.get(path)!.runUrl = run.html_url; importing(); }
+    const m = await fetchManifest();
+    const r = m.files[path];
     if (r && r.sha256 === digest) {
+      pending.delete(path);
       manifest = m;
       semesters = await readRepoJson<SemInfo[]>('data/semesters.json', semesters);
-      const ok = r.ok;
-      renderCards();
-      const card = document.querySelector(`.card[data-kind="${target.startsWith('syllabus') ? 'syllabus' : target.replace('.xlsx', '')}"] .result`) as HTMLElement;
-      card.innerHTML = ok
-        ? `<p class="done">✓ 已匯入並取代。搜尋頁約 1–2 分鐘後更新。</p><pre>${esc(r.log.join('\n'))}</pre>`
-        : `<p class="error">匯入失敗，搜尋頁仍使用之前的資料。</p><pre>${esc(r.log.join('\n'))}</pre>`;
-      return;
+      return r.ok
+        ? finish(ui.message(`已匯入並取代 ${label} 的資料。搜尋頁約 1–2 分鐘後更新。`, 'done') + ui.logDetails(r.log), 'normal')
+        : finish(ui.message('匯入失敗，搜尋頁仍使用之前的資料。', 'error') + ui.logDetails(r.log, '失敗原因'), 'error');
     }
     if (run?.status === 'completed' && run.conclusion === 'failure') {
-      out.innerHTML = `<p class="error">處理失敗，搜尋頁仍使用之前的資料。<a href="${esc(run.html_url)}" target="_blank" rel="noopener">查看錯誤</a></p>`;
-      return;
+      pending.delete(path);
+      return finish(ui.message(`處理失敗，搜尋頁仍使用之前的資料。${ui.link('查看錯誤', run.html_url, { external: true })}`, 'error', { html: true }), 'error');
     }
   }
-  out.innerHTML = '<p class="error">等候太久，請稍後重新整理這個頁面查看結果。</p>';
+  finish(ui.message('等候太久，請稍後重新整理這個頁面查看結果。', 'error'), 'error');
+}
+
+/** 頁面固定的按鈕也用同一個元件產生 */
+function mountStatic() {
+  $('#account-actions').innerHTML = ui.button('登出', { variant: 'secondary', small: true, id: 'logout' });
+  $('#reload-slot').innerHTML = ui.button('重新整理', { variant: 'secondary', id: 'reload' });
+  $('#login-submit').innerHTML = ui.button('登入', { type: 'submit' });
 }
 
 function init() {
+  mountStatic();
   $<HTMLFormElement>('#login-form').addEventListener('submit', e => {
     e.preventDefault();
     void login($<HTMLInputElement>('#user').value, $<HTMLInputElement>('#password').value);
   });
   $('#logout').addEventListener('click', () => { expire(); renderLogin(); });
-  $('#semester').addEventListener('change', renderCards);
+  $('#semester').addEventListener('change', render);
   $('#reload').addEventListener('click', () => void loadState());
   if (!WORKER) return renderLogin('上傳服務尚未設定（admin.html 缺少 nss-upload-api 網址）。');
   if (token) void resume(); else renderLogin();

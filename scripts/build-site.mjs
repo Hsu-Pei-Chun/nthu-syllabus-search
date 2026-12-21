@@ -14,6 +14,8 @@ await build({
   target: ['es2020'], outfile: 'site/admin.js', legalComments: 'none',
 });
 await cp('scripts/admin.html', 'site/admin.html');
+// 上傳頁的 Excel 範本（欄位標題同課務組現行的檔案，附兩筆 115 下的資料當示範，另有「說明」工作表）
+await cp('scripts/templates', 'site/templates', { recursive: true });
 // offerings.json 是匯入用的原始資料、uploads.json 是上傳紀錄（上傳頁直接讀 repo），小工具用不到，不必發布
 await cp('data', 'site/data', { recursive: true, filter: src => !src.endsWith('.tmp') && !src.endsWith('offerings.json') && !src.endsWith('uploads.json') });
 // 課綱檔裡匯入用的欄位（etag、lastModified、pages、error、source）小工具用不到，發布時拿掉以減少下載量
@@ -38,9 +40,8 @@ await writeFile('site/index.html', `<!doctype html>
   main { max-width: 1024px; margin: 0 auto; padding: 24px 16px 48px; }
   h1 { color: #721F6E; margin: 0 0 4px; font-size: 28px; }
   p.lead { margin: 0 0 20px; color: #555; }
-  details.embed { margin-top: 32px; background: #fff; border: 1px solid #CFC8CF; border-radius: 8px; padding: 12px 16px; }
-  details.embed summary { cursor: pointer; font-weight: 600; min-height: 32px; }
-  pre { background: #F6F4F6; padding: 12px; border-radius: 8px; overflow-x: auto; }
+  footer { max-width: 1024px; margin: 0 auto; padding: 0 16px 32px; text-align: right; font-size: 13px; }
+  footer a { color: #7E537B; }
 </style>
 </head>
 <body>
@@ -49,15 +50,9 @@ await writeFile('site/index.html', `<!doctype html>
   <h1 data-en="Course &amp; Syllabus Search">課程與課綱搜尋</h1>
   <p class="lead" data-en="Search past course offerings plus every published syllabus (PDF and text), course description and tag.">搜尋歷年開課紀錄，以及校方公告的課程大綱（PDF 與文字檔）、課程簡述與 TAG，找出相關課程。</p>
   <div id="nthu-syllabus-search"></div>
-  <details class="embed">
-    <summary data-en="How to embed in the university CMS">嵌入學校 CMS 的方法</summary>
-    <p data-en="Paste this into the HTML source of the CMS page (add data-lang=&quot;en&quot; to the div to default to English):">在 CMS 頁面的 HTML 原始碼貼上（div 加上 data-lang="en" 可預設英文）：</p>
-    <pre><code>&lt;div id="nthu-syllabus-search"&gt;&lt;/div&gt;
-&lt;script src="<span id="src"></span>" defer&gt;&lt;/script&gt;</code></pre>
-  </details>
 </main>
+<footer><a href="admin.html" data-en="Admin sign-in">管理者登入</a></footer>
 <script>
-document.getElementById('src').textContent = new URL('widget.js', location.href).href;
 // 示範頁跟著小工具的語言切換（小工具切換時會發出 nss-langchange 事件）
 const texts = [...document.querySelectorAll('[data-en]')].map(el => [el, el.textContent]);
 function applyLang(lang) {
