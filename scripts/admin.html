@@ -27,9 +27,7 @@
   .link { display: inline-flex; align-items: center; gap: 6px; color: var(--primary); font-size: 14px; }
   .link.strong { font-weight: 700; text-decoration: underline; }
 
-  header { background: var(--primary); color: #fff; }
-  .bar-in { max-width: 1160px; margin: 0 auto; padding: 0 20px; min-height: 60px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-  .brand { font-weight: 700; font-size: 17px; } .brand span { font-weight: 400; opacity: .85; }
+  /*SITE_HEADER_CSS*/
   #account { display: flex; align-items: center; gap: 12px; font-size: 14px; }
   #account .btn.secondary { background: transparent; color: #fff; border-color: rgb(255 255 255 / .6); }
   #account .btn.secondary:hover { background: rgb(255 255 255 / .12); }
@@ -109,23 +107,28 @@
     td[data-l="檔案"], td:last-child { grid-column: 1 / -1; font-size: 13px; }
   }
 
-  .login { max-width: 420px; }
-  .login form { display: flex; flex-direction: column; gap: 14px; margin-top: 12px; }
+  /* 未登入：只顯示置中的登入卡片 */
+  body.signed-out .top { display: none; }
+  body.signed-out main { min-height: calc(100vh - 60px); justify-content: center; align-items: center; padding-top: 40px; padding-bottom: 80px; }
+  .login { width: 100%; max-width: 400px; padding: 32px 32px 28px; box-shadow: 0 8px 28px rgba(0, 0, 0, .06); }
+  .login .login-title { margin: 0; font-size: 22px; color: var(--primary); }
+  .login .lead { margin: 6px 0 0; }
+  .login form { display: flex; flex-direction: column; gap: 14px; margin-top: 22px; }
   .login label span { display: block; font-weight: 700; font-size: 14px; margin-bottom: 4px; }
   .login input { width: 100%; }
+  .login .btn { width: 100%; justify-content: center; margin-top: 4px; }
+  .login .note { margin: 18px 0 0; text-align: center; font-size: 13px; }
+  .login-foot { margin-top: 16px; text-align: center; font-size: 14px; }
+  @media (max-width: 600px) { .login { padding: 24px 20px; } }
   @media (max-width: 600px) {
     h1 { font-size: 24px; }
-    .brand { font-size: 15px; } .brand span { display: none; }
     .sem { width: 100%; } .sem label { flex: 1 1 100%; } .sem select { min-width: 0; flex: 1 1 0; }
     .box .msg.done { padding: 0; background: none; }
   }
 </style>
 </head>
 <body>
-<header><div class="bar-in">
-  <div class="brand">國立清華大學 課綱搜尋<span>｜資料上傳</span></div>
-  <div id="account" hidden><span id="who"></span><span id="account-actions"></span></div>
-</div></header>
+<!--SITE_HEADER-->
 <main>
   <div class="top">
     <div>
@@ -139,15 +142,19 @@
     </div>
   </div>
 
-  <section id="login" class="panel login" hidden>
-    <h2>登入</h2>
-    <p class="hint">請用管理者給你的帳號密碼登入。登入 8 小時內有效，關閉分頁就會登出。</p>
-    <form id="login-form">
-      <label><span>帳號</span><input id="user" type="text" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
-      <label><span>密碼</span><input id="password" type="password" autocomplete="current-password"></label>
-      <div id="login-submit"></div>
-    </form>
-    <div id="login-msg"></div>
+  <section id="login" class="login-wrap" hidden>
+    <div class="panel login">
+      <h1 class="login-title">管理者登入</h1>
+      <p class="lead">登入後可上傳當學期的課程簡述、課綱總表與開課資料。</p>
+      <form id="login-form">
+        <label><span>帳號</span><input id="user" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
+        <label><span>密碼</span><input id="password" type="password" autocomplete="current-password" required></label>
+        <div id="login-msg"></div>
+        <div id="login-submit"></div>
+      </form>
+      <p class="hint note">登入 8 小時內有效，關閉分頁就會登出。</p>
+    </div>
+    <p class="login-foot"><a class="link" href="./">← 回課綱搜尋</a></p>
   </section>
 
   <div id="app" hidden>

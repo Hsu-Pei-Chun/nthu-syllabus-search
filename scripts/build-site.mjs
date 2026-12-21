@@ -1,6 +1,7 @@
 // 產生 GitHub Pages 網站：site/widget.js（打包的小工具）、site/data/（資料檔）、site/index.html（示範與嵌入說明）
 import { build } from 'esbuild';
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { HEADER_CSS, PAGE_WIDTH, headerHtml } from './site-header.mjs';
 
 await rm('site', { recursive: true, force: true });
 await mkdir('site', { recursive: true });
@@ -13,7 +14,11 @@ await build({
   entryPoints: ['src/admin.ts'], bundle: true, minify: true, format: 'iife',
   target: ['es2020'], outfile: 'site/admin.js', legalComments: 'none',
 });
-await cp('scripts/admin.html', 'site/admin.html');
+// 上傳頁：把共用頁首放進 admin.html 的 <!--SITE_HEADER--> 與 /*SITE_HEADER_CSS*/
+const adminHtml = (await readFile('scripts/admin.html', 'utf8'))
+  .replace('/*SITE_HEADER_CSS*/', HEADER_CSS)
+  .replace('<!--SITE_HEADER-->', headerHtml({ sub: '｜資料上傳', right: '<div id="account" hidden><span id="who"></span><span id="account-actions"></span></div>' }));
+await writeFile('site/admin.html', adminHtml);
 // 上傳頁的 Excel 範本（欄位標題同課務組現行的檔案，附兩筆 115 下的資料當示範，另有「說明」工作表）
 await cp('scripts/templates', 'site/templates', { recursive: true });
 // offerings.json 是匯入用的原始資料、uploads.json 是上傳紀錄（上傳頁直接讀 repo），小工具用不到，不必發布
@@ -36,16 +41,16 @@ await writeFile('site/index.html', `<!doctype html>
 <title>清大課綱搜尋</title>
 <style>
   body { margin: 0; background: #F6F4F6; color: #222; font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; }
-  header { background: #721F6E; color: #fff; padding: 14px 16px; font-weight: 700; }
-  main { max-width: 1024px; margin: 0 auto; padding: 24px 16px 48px; }
+${HEADER_CSS}
+  main { max-width: ${PAGE_WIDTH}px; margin: 0 auto; padding: 28px 20px 48px; box-sizing: border-box; }
   h1 { color: #721F6E; margin: 0 0 4px; font-size: 28px; }
   p.lead { margin: 0 0 20px; color: #555; }
-  footer { max-width: 1024px; margin: 0 auto; padding: 0 16px 32px; text-align: right; font-size: 13px; }
+  footer { max-width: ${PAGE_WIDTH}px; margin: 0 auto; padding: 0 20px 32px; box-sizing: border-box; text-align: right; font-size: 13px; }
   footer a { color: #7E537B; }
 </style>
 </head>
 <body>
-<header data-en="National Tsing Hua University · Syllabus Search">國立清華大學 課綱搜尋</header>
+${headerHtml({ brandEn: 'National Tsing Hua University · Syllabus Search' })}
 <main>
   <h1 data-en="Course &amp; Syllabus Search">課程與課綱搜尋</h1>
   <p class="lead" data-en="Search past course offerings plus every published syllabus (PDF and text), course description and tag.">搜尋歷年開課紀錄，以及校方公告的課程大綱（PDF 與文字檔）、課程簡述與 TAG，找出相關課程。</p>

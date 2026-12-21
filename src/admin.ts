@@ -111,6 +111,7 @@ const shortTime = (iso: string) => new Date(iso).toLocaleString('zh-TW', { timeZ
 function currentSemester(): string { return ($<HTMLSelectElement>('#semester')).value; }
 
 function renderLogin(msg = '') {
+  document.body.classList.add('signed-out');
   $('#login').hidden = false;
   $('#app').hidden = true;
   $('#sem-wrap').hidden = true;
@@ -127,6 +128,7 @@ async function showApp(user: string) {
   account = user;
   $('#who').textContent = user;
   $('#account').hidden = false;
+  document.body.classList.remove('signed-out');
   $('#login').hidden = true;
   $('#app').hidden = false;
   $('#sem-wrap').hidden = false;
