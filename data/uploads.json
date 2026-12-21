@@ -1,0 +1,33 @@
+{
+  "files": {
+    "uploads/11520/offerings.xlsx": {
+      "sha256": "0457ce7c9c35eef0007e8ca88f01af0df6dc1df423aaf61a9063eebf60002d37",
+      "importedAt": "2026-12-21T09:18:19.355Z",
+      "ok": true,
+      "log": [
+        "== uploads/11520/offerings.xlsx",
+        "115 學年度第 2 學期：以新檔取代此學期的開課資料（原有 2947 門次）",
+        "歷年開課資料：46988 門次，23 個學期（10810–11520）"
+      ],
+      "name": "only_11520(draft).xlsx",
+      "uploadedAt": "2026-12-21T09:17:50.043Z",
+      "uploader": "nthu"
+    }
+  },
+  "history": [
+    {
+      "path": "uploads/11520/offerings.xlsx",
+      "sha256": "0457ce7c9c35eef0007e8ca88f01af0df6dc1df423aaf61a9063eebf60002d37",
+      "importedAt": "2026-12-21T09:18:19.355Z",
+      "ok": true,
+      "log": [
+        "== uploads/11520/offerings.xlsx",
+        "115 學年度第 2 學期：以新檔取代此學期的開課資料（原有 2947 門次）",
+        "歷年開課資料：46988 門次，23 個學期（10810–11520）"
+      ],
+      "name": "only_11520(draft).xlsx",
+      "uploadedAt": "2026-12-21T09:17:50.043Z",
+      "uploader": "nthu"
+    }
+  ]
+}
