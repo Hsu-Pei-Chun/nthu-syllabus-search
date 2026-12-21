@@ -13,6 +13,28 @@
       "uploadedAt": "2026-12-21T09:17:50.043Z",
       "uploader": "nthu"
     },
+    "uploads/11520/syllabus-pdf.htm.gz": {
+      "sha256": "1370bff0be1ffeff55cbf55fec16aecafb53f12d586450e06348c8cafd2dc1ba",
+      "importedAt": "2026-12-21T09:49:24.922Z",
+      "ok": true,
+      "log": [
+        "  PDF 已處理 200 / 1130",
+        "  PDF 已處理 300 / 1130",
+        "  PDF 已處理 400 / 1130",
+        "  PDF 已處理 500 / 1130",
+        "  PDF 已處理 600 / 1130",
+        "  PDF 已處理 700 / 1130",
+        "  PDF 已處理 800 / 1130",
+        "  PDF 已處理 900 / 1130",
+        "  PDF 已處理 1000 / 1130",
+        "  PDF 已處理 1100 / 1130",
+        "  PDF 已處理 1130 / 1130",
+        "完成：新增或更新 185、未變更 945、失敗 0、移除 0；此學期共 2482 門（PDF 1130、文字檔 1351）"
+      ],
+      "name": "11520_all_syllabus_pdf_1151221.htm",
+      "uploadedAt": "2026-12-21T09:40:22.103Z",
+      "uploader": "nthu"
+    },
     "uploads/11520/syllabus-txt.htm.gz": {
       "sha256": "734fe50e80f2700a949c7a3269069935d92fb6ef53a8c8478ef96954579449ce",
       "importedAt": "2026-12-21T09:39:51.320Z",
@@ -28,6 +50,29 @@
     }
   },
   "history": [
+    {
+      "path": "uploads/11520/syllabus-pdf.htm.gz",
+      "sha256": "1370bff0be1ffeff55cbf55fec16aecafb53f12d586450e06348c8cafd2dc1ba",
+      "importedAt": "2026-12-21T09:49:24.922Z",
+      "ok": true,
+      "log": [
+        "  PDF 已處理 200 / 1130",
+        "  PDF 已處理 300 / 1130",
+        "  PDF 已處理 400 / 1130",
+        "  PDF 已處理 500 / 1130",
+        "  PDF 已處理 600 / 1130",
+        "  PDF 已處理 700 / 1130",
+        "  PDF 已處理 800 / 1130",
+        "  PDF 已處理 900 / 1130",
+        "  PDF 已處理 1000 / 1130",
+        "  PDF 已處理 1100 / 1130",
+        "  PDF 已處理 1130 / 1130",
+        "完成：新增或更新 185、未變更 945、失敗 0、移除 0；此學期共 2482 門（PDF 1130、文字檔 1351）"
+      ],
+      "name": "11520_all_syllabus_pdf_1151221.htm",
+      "uploadedAt": "2026-12-21T09:40:22.103Z",
+      "uploader": "nthu"
+    },
     {
       "path": "uploads/11520/syllabus-txt.htm.gz",
       "sha256": "734fe50e80f2700a949c7a3269069935d92fb6ef53a8c8478ef96954579449ce",
