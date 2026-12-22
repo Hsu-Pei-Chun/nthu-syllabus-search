@@ -1,5 +1,18 @@
 {
   "files": {
+    "uploads/10910/offerings.xlsx": {
+      "sha256": "132b91605ed0fc98862babb3e65457f9e51c1e8c9653ea4b2fc43450912c0f3c",
+      "importedAt": "2026-12-22T09:02:37.105Z",
+      "ok": true,
+      "log": [
+        "== uploads/10910/offerings.xlsx",
+        "109 學年度第 1 學期：以新檔取代此學期的開課資料（原有 2850 門次）",
+        "歷年開課資料：46988 門次，23 個學期（10810–11520）"
+      ],
+      "name": "10910.xlsx",
+      "uploadedAt": "2026-12-22T09:01:56.710Z",
+      "uploader": "nthu"
+    },
     "uploads/10920/offerings.xlsx": {
       "sha256": "dd33d7c8fc218a83cb9b5d053fae3dbaa992eecf29bc86c92d813cdb4b5ceb99",
       "importedAt": "2026-12-22T09:00:46.394Z",
@@ -284,6 +297,20 @@
     }
   },
   "history": [
+    {
+      "path": "uploads/10910/offerings.xlsx",
+      "sha256": "132b91605ed0fc98862babb3e65457f9e51c1e8c9653ea4b2fc43450912c0f3c",
+      "importedAt": "2026-12-22T09:02:37.105Z",
+      "ok": true,
+      "log": [
+        "== uploads/10910/offerings.xlsx",
+        "109 學年度第 1 學期：以新檔取代此學期的開課資料（原有 2850 門次）",
+        "歷年開課資料：46988 門次，23 個學期（10810–11520）"
+      ],
+      "name": "10910.xlsx",
+      "uploadedAt": "2026-12-22T09:01:56.710Z",
+      "uploader": "nthu"
+    },
     {
       "path": "uploads/10920/offerings.xlsx",
       "sha256": "dd33d7c8fc218a83cb9b5d053fae3dbaa992eecf29bc86c92d813cdb4b5ceb99",
