@@ -1,5 +1,18 @@
 {
   "files": {
+    "uploads/11130/offerings.xlsx": {
+      "sha256": "3aef8a93b7cb4c032a94d2e4b39209007fea3c575da9df3674e01203d84615ff",
+      "importedAt": "2026-12-22T08:46:04.364Z",
+      "ok": true,
+      "log": [
+        "== uploads/11130/offerings.xlsx",
+        "111 學年度暑期：以新檔取代此學期的開課資料（原有 52 門次）",
+        "歷年開課資料：46988 門次，23 個學期（10810–11520），沒有變動"
+      ],
+      "name": "11130.xlsx",
+      "uploadedAt": "2026-12-22T08:45:23.751Z",
+      "uploader": "nthu"
+    },
     "uploads/11210/offerings.xlsx": {
       "sha256": "5bf9ed679810e748fda0804f7177555b4738bd4eaae56272ecc310bc566f2688",
       "importedAt": "2026-12-22T08:40:58.185Z",
@@ -180,6 +193,20 @@
     }
   },
   "history": [
+    {
+      "path": "uploads/11130/offerings.xlsx",
+      "sha256": "3aef8a93b7cb4c032a94d2e4b39209007fea3c575da9df3674e01203d84615ff",
+      "importedAt": "2026-12-22T08:46:04.364Z",
+      "ok": true,
+      "log": [
+        "== uploads/11130/offerings.xlsx",
+        "111 學年度暑期：以新檔取代此學期的開課資料（原有 52 門次）",
+        "歷年開課資料：46988 門次，23 個學期（10810–11520），沒有變動"
+      ],
+      "name": "11130.xlsx",
+      "uploadedAt": "2026-12-22T08:45:23.751Z",
+      "uploader": "nthu"
+    },
     {
       "path": "uploads/11210/offerings.xlsx",
       "sha256": "5bf9ed679810e748fda0804f7177555b4738bd4eaae56272ecc310bc566f2688",
