@@ -74,6 +74,10 @@
   .checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
   .checks .good { color: var(--ok); } .checks .good::before { content: "✓ "; }
   .checks .note { color: var(--muted); }
+  .warn { color: var(--wait); background: var(--wait-bg); border: 1px solid currentColor; border-radius: 8px; padding: 10px 12px; }
+  .warn p { color: var(--fg); margin-top: 2px; }
+  .check { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; cursor: pointer; }
+  .check input { width: 18px; height: 18px; margin: 2px 0 0; flex: none; accent-color: var(--primary); }
   .actions { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
   .btn.grow { flex: 1; }
   .msg { margin: 0; border-radius: 8px; padding: 8px 12px; }

@@ -5,7 +5,7 @@
 // 推送後 GitHub Actions（.github/workflows/site.yml）自動匯入，只取代該學期，然後重新發布網站。
 // 使用者以帳號密碼登入 Cloudflare Worker（worker/upload-worker.js），由它保管 GitHub 權杖並代為存檔，
 // 而且只准寫 uploads/ 底下的檔案。Worker 網址寫在 admin.html 的 <meta name="nss-upload-api">。
-import { checkUpload, nextSemester, type CheckResult, type UploadKind } from './upload-check.ts';
+import { checkUpload, isBigDrop, nextSemester, type CheckResult, type UploadKind } from './upload-check.ts';
 import { semesterLabel } from './semester.ts';
 import * as ui from './admin-ui.ts';
 import { esc } from './admin-ui.ts';
@@ -16,7 +16,7 @@ const TOKEN_KEY = 'nss-admin-session';
 type SemInfo = { id: string; sources: string[]; pdf: number; textDocs: number; briefs: number; briefSource: string; updatedAt: string };
 type UploadRecord = { sha256: string; importedAt: string; ok: boolean; log: string[]; name?: string; uploadedAt?: string; uploader?: string };
 type UploadHistory = UploadRecord & { path: string };
-type UploadsFile = { files: Record<string, UploadRecord>; history: UploadHistory[] };
+type UploadsFile = { files: Record<string, UploadRecord>; history: UploadHistory[]; offerings?: Record<string, number> };
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
 const short = (id: string) => `${id.slice(0, 3)}${({ '10': '上', '20': '下', '30': '暑' } as Record<string, string>)[id.slice(3)] ?? ''}`;
@@ -163,7 +163,7 @@ async function resume() {
 
 async function fetchManifest(): Promise<UploadsFile> {
   const m = await readRepoJson<Partial<UploadsFile>>('data/uploads.json', {});
-  return { files: m.files ?? {}, history: m.history ?? [] };
+  return { files: m.files ?? {}, history: m.history ?? [], offerings: m.offerings };
 }
 
 async function loadState() {
@@ -269,30 +269,47 @@ function setSlot(card: HTMLElement, html: string, active = false) {
 const againButton = () => ui.button('換檔案', { variant: 'secondary', action: 'again' });
 const errorSlot = (card: HTMLElement, html: string) => setSlot(card, ui.box(html + ui.actions(againButton()), 'error'));
 
+/** 這次上傳會取代掉的現有筆數 */
+function existingCount(kind: UploadKind, semester: string, syllabusType?: 'pdf' | 'txt'): number {
+  if (kind === 'offerings') return manifest.offerings?.[semester] ?? 0;
+  const info = semesters.find(s => s.id === semester);
+  return (kind === 'briefs' ? info?.briefs : syllabusType === 'pdf' ? info?.pdf : info?.textDocs) ?? 0;
+}
+
 async function onFile(card: HTMLElement, file: File) {
   const kind = card.dataset.kind as UploadKind;
   setSlot(card, ui.box(ui.hint('檢查檔案中…') + ui.progressBar()));
-  const bytes = new Uint8Array(await file.arrayBuffer());
+  const raw = new Uint8Array(await file.arrayBuffer());
+  await new Promise(r => setTimeout(r, 50)); // 大檔案要檢查好幾秒，先讓「檢查檔案中」畫出來
   const semester = currentSemester();
-  const check: CheckResult = checkUpload(kind, bytes, semester);
+  const check: CheckResult = checkUpload(kind, raw, semester);
   const fname = `<b class="fname">${esc(file.name)}</b>`;
   if (!check.ok) return errorSlot(card, fname + ui.message(check.error, 'error'));
   const label = semesterLabel(semester);
   const what = kind === 'syllabus' ? `${short(semester)} 原有的${check.syllabusType === 'pdf' ? ' PDF ' : '文字檔'}課綱` : `${short(semester)} 原有的${kind === 'briefs' ? '簡述與 TAG' : '課程資料'}`;
+  const unit = kind === 'offerings' ? '門次' : '門';
+  const existing = existingCount(kind, semester, check.syllabusType);
+  const drop = isBigDrop(check.count, existing);
   setSlot(card, ui.box(
     fname
     + ui.checks([
       { text: check.summary.replace(/。$/, ''), tone: 'good' },
       ...(check.others ? [{ text: `另有 ${n(check.others)} 筆其他學期的資料，不會匯入`, tone: 'note' as const }] : []),
+      ...(check.blankRows ? [{ text: `已自動略過 ${n(check.blankRows)} 列空白列`, tone: 'note' as const }] : []),
     ])
-    + `<p>上傳後會取代 ${esc(what)}，其他學期不受影響。</p>`
-    + ui.actions(ui.button('上傳並取代', { action: 'go', grow: true }), againButton()),
+    + (drop
+      ? ui.warning(`比現有資料少很多：${n(existing)} ${unit} → ${n(check.count)} ${unit}`, `上傳會整份取代，不在這個檔案裡的課會從 ${short(semester)} 移除。如果檔案只列了有異動的課，請改用完整的檔案。`)
+        + ui.checkbox('我確認這是完整的檔案，要取代現有資料', 'confirm')
+      : `<p>上傳後會取代 ${esc(what)}，其他學期不受影響。</p>`)
+    + ui.actions(ui.button('上傳並取代', { action: 'go', grow: true, disabled: drop }), againButton()),
   ), true);
   const go = card.querySelector('[data-action="go"]') as HTMLButtonElement;
+  const confirm = card.querySelector<HTMLInputElement>('[data-action="confirm"]');
+  confirm?.addEventListener('change', () => { go.disabled = !confirm.checked; });
   go.onclick = async () => {
-    card.querySelectorAll('button').forEach(b => { b.disabled = true; });
+    card.querySelectorAll<HTMLButtonElement | HTMLInputElement>('button, .check input').forEach(b => { b.disabled = true; });
     try {
-      await upload(kind, semester, check.file, file.name, bytes, label);
+      await upload(kind, semester, check.file, file.name, check.bytes, label);
     } catch (e) {
       errorSlot(cardOf(kind)!, ui.message(`上傳失敗：${e instanceof Error ? e.message : String(e)}`, 'error'));
     }
