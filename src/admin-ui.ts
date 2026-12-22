@@ -48,6 +48,10 @@ export const hint = (html: string) => `<p class="hint">${html}</p>`;
 export const box = (inner: string, tone: 'normal' | 'error' = 'normal') => `<div class="box${tone === 'error' ? ' error-box' : ''}">${inner}</div>`;
 /** 不確定要多久的進度條（細的來回滑動條，與搜尋頁的載入條一致） */
 export const progressBar = () => '<div class="bar" role="progressbar" aria-label="處理中"><i></i></div>';
+/** 需要使用者留意的警告（黃底）：標題＋說明 */
+export const warning = (title: string, text: string) => `<div class="warn" role="alert"><b>${esc(title)}</b><p>${esc(text)}</p></div>`;
+/** 勾選框（例：確認後才能按上傳） */
+export const checkbox = (label: string, action: string) => `<label class="check"><input type="checkbox" data-action="${esc(action)}"><span>${esc(label)}</span></label>`;
 /** 可展開的處理紀錄 */
 export const logDetails = (lines: string[], summary = '處理紀錄') => (lines.length ? `<details><summary>${esc(summary)}</summary><pre>${esc(lines.join('\n'))}</pre></details>` : '');
 /** 檢查結果清單：good 前面打勾，note 灰字 */

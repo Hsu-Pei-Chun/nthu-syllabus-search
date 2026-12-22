@@ -460,7 +460,11 @@ export const uploadsManifest = (dataDir: string) => path.join(dataDir, 'uploads.
 export type UploadRecord = { sha256: string; importedAt: string; ok: boolean; log: string[]; name?: string; uploadedAt?: string; uploader?: string };
 /** files：每個上傳檔最後一次的結果；history：最近的上傳紀錄（新到舊，最多 HISTORY_MAX 筆） */
 export type UploadHistory = UploadRecord & { path: string };
-export type UploadsFile = { files: Record<string, UploadRecord>; history: UploadHistory[] };
+export type UploadsFile = {
+  files: Record<string, UploadRecord>; history: UploadHistory[];
+  /** 各學期現有的開課資料門次：上傳頁用來判斷新檔是不是少了很多 */
+  offerings?: Record<string, number>;
+};
 const HISTORY_MAX = 200;
 
 const KIND_ORDER = ['offerings', 'syllabus-pdf', 'syllabus-txt', 'briefs'];
@@ -507,10 +511,23 @@ export async function importUploads(dataDir: string, root = uploadsDir, log: (m:
   }
   if (imported.length || failed.length) {
     const files = Object.fromEntries(Object.entries(manifest).sort(([a], [b]) => a.localeCompare(b)));
-    const out: UploadsFile = { files, history: history.slice(0, HISTORY_MAX) };
+    const out: UploadsFile = { ...stored, files, history: history.slice(0, HISTORY_MAX) };
     await writeAtomic(uploadsManifest(dataDir), JSON.stringify(out, null, 2) + '\n');
   }
   return { imported, failed };
+}
+
+/** 把各學期現有的開課資料門次記進 uploads.json（有變動才寫） */
+export async function writeOfferingCounts(dataDir: string): Promise<void> {
+  const off = await readJson<OfferingsFile | null>(offeringsFile(dataDir), null);
+  if (!off) return;
+  const offerings: Record<string, number> = {};
+  for (const id of off.semesters) offerings[id] = 0;
+  for (const o of off.offerings) offerings[o.code.slice(0, 5)]++;
+  const stored = await readJson<Partial<UploadsFile>>(uploadsManifest(dataDir), {});
+  if (JSON.stringify(stored.offerings) === JSON.stringify(offerings)) return;
+  const out: UploadsFile = { files: stored.files ?? {}, history: stored.history ?? [], offerings };
+  await writeAtomic(uploadsManifest(dataDir), JSON.stringify(out, null, 2) + '\n');
 }
 
 /** 排程重新整理用：網址，或還在 repo 裡的上傳檔 */
@@ -523,6 +540,7 @@ async function main() {
   let urls = process.argv.slice(2).flatMap(a => (/^\s*https?:/i.test(a) ? a.split(/[\s,，]+/) : [a.trim()])).filter(Boolean);
   if (urls.length === 1 && urls[0] === '--uploads') {
     const r = await importUploads(dataDir, path.resolve(uploadsDir), m => console.log(m));
+    await writeOfferingCounts(dataDir);
     if (r.imported.length + r.failed.length === 0) { console.log('沒有新上傳的檔案'); return; }
     const c = await writeCatalog(dataDir);
     console.log(`\n跨學期彙整：${c.semesters.length} 個學期、${c.courses.length} 門課`);

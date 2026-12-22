@@ -5,7 +5,7 @@ import path from 'node:path';
 import { gzipSync, strToU8 } from 'fflate';
 import { makeXlsx } from './helpers/xlsx.ts';
 import {
-  briefFile, importAny, importSemester, importUploads, offeringsFile, semesterFile, semestersFile, uploadSemester, uploadsManifest,
+  briefFile, importAny, importSemester, importUploads, offeringsFile, semesterFile, semestersFile, uploadSemester, uploadsManifest, writeOfferingCounts,
   type BriefFile, type OfferingsFile, type SemesterFile, type SemesterInfo, type UploadsFile,
 } from '../src/build-index.ts';
 
@@ -172,5 +172,18 @@ describe('上傳檔只取代該學期', () => {
     expect(await importUploads(dataDir, root)).toEqual({ imported: ['uploads/11520/offerings.xlsx'], failed: [] });
     const after = JSON.parse(await readFile(uploadsManifest(dataDir), 'utf8')) as UploadsFile;
     expect(after.history.map(h => [h.path, h.ok])).toEqual([['uploads/11520/offerings.xlsx', true], ['uploads/11520/briefs.xlsx', true], ['uploads/11520/offerings.xlsx', false]]);
+  });
+
+  it('各學期開課門次記進 uploads.json，之後匯入上傳檔時保留', async () => {
+    await importAny({ url: await put('x/all.xlsx', makeXlsx([offHeader, off('11510AAA 100100', '上'), off('11520AAA 100100', '下'), off('11520AAA 200200', '下二')])), dataDir });
+    await writeOfferingCounts(dataDir);
+    const read = async () => JSON.parse(await readFile(uploadsManifest(dataDir), 'utf8')) as UploadsFile;
+    expect((await read()).offerings).toEqual({ 11510: 1, 11520: 2 });
+    await put('11520/offerings.xlsx', makeXlsx([offHeader, off('11520AAA 100100', '甲')]));
+    await importUploads(dataDir, root);
+    expect((await read()).offerings).toEqual({ 11510: 1, 11520: 2 });
+    await writeOfferingCounts(dataDir);
+    expect((await read()).offerings).toEqual({ 11510: 1, 11520: 1 });
+    expect((await read()).history).toHaveLength(1);
   });
 });
