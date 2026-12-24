@@ -1,4 +1,21 @@
 // 小工具樣式（只作用在 Shadow DOM 內）。色彩取自清大官網：清華紫 #721F6E。
+/** 共用下拉選單（src/combobox.ts）的樣式，搜尋頁與上傳頁共用 */
+export const COMBO_CSS = `/* 下拉選單：自訂箭頭並和右邊框保持距離 */
+select.input, .combo-input { appearance: none; -webkit-appearance: none; padding-right: 40px; cursor: pointer; text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23555555' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 14px center; background-size: 16px 16px; background-repeat: no-repeat; }
+/* ---- 可搜尋的下拉選單 ---- */
+.combo { position: relative; min-width: 0; }
+.combo-input { cursor: pointer; text-overflow: ellipsis; }
+.combo.open .combo-input:not([readonly]) { cursor: text; }
+.combo.open .combo-input { border-color: var(--primary); box-shadow: 0 0 0 3px rgb(114 31 110 / .25); }
+.combo-list { position: absolute; z-index: 10; top: calc(100% + 4px); left: 0; right: 0; max-height: 280px; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 6px 16px rgb(0 0 0 / .12); }
+.combo-option { display: flex; align-items: center; min-height: 40px; padding: 6px 10px; border-radius: 6px; font-size: 15px; line-height: 1.4; cursor: pointer; overflow-wrap: anywhere; }
+.combo-option.active { background: var(--tint); }
+.combo-option[aria-selected="true"] { color: var(--primary); font-weight: 600; }
+.combo-empty { padding: 10px; font-size: 14px; color: var(--muted); }
+`;
+
 export const CSS = `
 :host {
   --primary: #721F6E; --primary-hover: #44033F; --link: #7E537B;
@@ -26,15 +43,18 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 .panel { display: flex; flex-direction: column; gap: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin: 0; }
 .search-line { display: flex; gap: 8px; }
 .input-wrap { position: relative; flex: 1; min-width: 0; }
+.kw-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 16px; margin-bottom: -4px; }
+/* 熱門搜尋：浮在搜尋框下方，不推動版面 */
+.suggest { position: absolute; z-index: 9; top: calc(100% + 8px); left: 0; right: 0; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 22px rgb(0 0 0 / .14); }
+.suggest-title { margin: 0; font-size: 14px; font-weight: 700; color: var(--muted); }
+.suggest-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.suggest-btn { min-height: 44px; max-width: 100%; padding: 0 16px; border: 0; border-radius: 999px; background: var(--tint); color: var(--primary); font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; overflow-wrap: anywhere; }
+.suggest-btn:hover { background: rgb(114 31 110 / .16); }
 .input-wrap .icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; color: var(--muted); pointer-events: none; }
 .input { display: block; width: 100%; height: 44px; border: 1px solid var(--border); border-radius: var(--radius); background-color: var(--surface); color: inherit; font: inherit; font-size: 16px; padding: 0 12px; transition: border-color .15s, box-shadow .15s; }
 .input:hover { border-color: var(--primary); }
 .input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgb(114 31 110 / .25); }
 .input.q { height: 52px; border-width: 1.5px; border-radius: 10px; font-size: 17px; padding-left: 44px; }
-/* 下拉選單：自訂箭頭並和右邊框保持距離 */
-select.input, .combo-input { appearance: none; -webkit-appearance: none; padding-right: 40px; cursor: pointer; text-overflow: ellipsis;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23555555' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-position: right 14px center; background-size: 16px 16px; background-repeat: no-repeat; }
 .hint { margin: 0; font-size: 14px; color: var(--muted); }
 .hint.small { font-size: 13px; }
 .icon { display: inline-flex; width: 18px; height: 18px; flex-shrink: 0; }
@@ -63,16 +83,7 @@ select.input, .combo-input { appearance: none; -webkit-appearance: none; padding
 .chip-btn .x { display: inline-grid; place-items: center; width: 22px; font-size: 16px; line-height: 1; }
 .clear-all { color: var(--muted); text-decoration: underline; padding: 0 6px; }
 
-/* ---- 可搜尋的下拉選單 ---- */
-.combo { position: relative; min-width: 0; }
-.combo-input { cursor: pointer; text-overflow: ellipsis; }
-.combo.open .combo-input { cursor: text; border-color: var(--primary); box-shadow: 0 0 0 3px rgb(114 31 110 / .25); }
-.combo-list { position: absolute; z-index: 10; top: calc(100% + 4px); left: 0; right: 0; max-height: 280px; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 6px 16px rgb(0 0 0 / .12); }
-.combo-option { display: flex; align-items: center; min-height: 40px; padding: 6px 10px; border-radius: 6px; font-size: 15px; line-height: 1.4; cursor: pointer; overflow-wrap: anywhere; }
-.combo-option.active { background: var(--tint); }
-.combo-option[aria-selected="true"] { color: var(--primary); font-weight: 600; }
-.combo-empty { padding: 10px; font-size: 14px; color: var(--muted); }
-
+${COMBO_CSS}
 /* ---- 篩選面板 ---- */
 .filters { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
 .filters-head { display: none; }
@@ -177,6 +188,7 @@ td .linkish { min-height: 0; text-align: left; }
   .panel { padding: 14px; }
   .btn.search-btn { padding: 0 16px; }
   .btn.search-btn .btn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .suggest { right: -60px; } /* 延伸到搜尋按鈕下方，和整列同寬 */
   .scope { width: 100%; }
   .seg { width: 100%; flex-wrap: nowrap; }
   .seg button { flex: 1 1 auto; padding: 0 6px; }

@@ -115,6 +115,29 @@ npx tsx src/build-index.ts 給培鈞_近5年課程.xlsx
 
 - 本機也可以直接匯入某學期的檔案：把檔案放到 `uploads/<學期>/` 後執行 `npx tsx src/build-index.ts uploads/11520/briefs.xlsx`（路徑在 `uploads/<學期>/` 下就只取代該學期）
 
+## 搜尋分析：學生最常找哪些課
+
+上傳頁的「搜尋分析」頁籤（同一組管理者帳號）顯示搜尋次數、熱門關鍵字、最常點開的課、搜了卻找不到的關鍵字，可選期間、下載 Excel。資料由另一個 Cloudflare Worker（`worker/analytics/`）收集，存在 D1 資料庫。
+
+- **目前狀態**看 `scripts/site-config.mjs`：`ANALYTICS_URL` 是服務網址（空的＝還沒部署，頁籤顯示尚未啟用）；`RECORD_SEARCHES` 是搜尋頁要不要記錄。`false` 時搜尋頁和沒有這個功能時完全相同
+- **記錄什麼**：按「搜尋」時的關鍵字、用了哪些條件（教師條件只記有用，不記姓名）、有沒有找到課；展開明細或開啟課綱時是哪一門課。換開課期間、移除條件、連按同樣的搜尋不另外計
+- **不記什麼**：IP、瀏覽器資訊、任何識別碼或 cookie。Worker 收到後直接加總成「某天某關鍵字幾次」，沒有逐筆紀錄。像學號、身分證字號、電話、email、網址或超過 40 字的內容，在瀏覽器就濾掉，Worker 再濾一次（`src/keyword.ts`）。姓名無法完全濾掉，所以報表只列 5 次以上的關鍵字。統計保留一年，每天自動刪除過期的
+- **開始記錄後**，搜尋框上方會顯示「搜尋內容會匿名統計…」
+- **熱門搜尋**：點搜尋框、還沒打字時列出近 30 天最多人搜的 8 個關鍵字，按了直接搜尋。預設不公開，由管理者在報表勾選開啟，也可隱藏個別字詞。教師姓名、不到 10 次、多半找不到課的不會出現；從熱門搜尋點進來的次數另外計。每小時更新
+- 數字是次數，不是人數；收統計的網址是公開的，有心人可以灌次數，報表供參考
+
+### 部署（只需做一次）
+
+在 `worker/analytics/` 執行（要登入 Cloudflare，且上傳服務 `nthu-syllabus-upload` 已部署，登入驗證由它負責）：
+
+```bash
+npx wrangler d1 create nthu-syllabus-analytics     # 把顯示的 database_id 填進 wrangler.jsonc
+npx wrangler d1 execute nthu-syllabus-analytics --remote --file schema.sql
+npx wrangler deploy
+```
+
+把部署後的網址填進 `scripts/site-config.mjs` 的 `ANALYTICS_URL`；確認過個資事項後，把 `RECORD_SEARCHES` 改成 `true`，推送到 main 就會開始記錄。
+
 ## 新學期匯入
 
 每學期有三個來源，都要匯入（同一學期會合併；順序不拘，也可以分次執行）：

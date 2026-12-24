@@ -1,6 +1,7 @@
 // 產生 GitHub Pages 網站：site/widget.js（打包的小工具）、site/data/（資料檔）、site/index.html（示範與嵌入說明）
 import { build } from 'esbuild';
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { ANALYTICS_URL, RECORD_SEARCHES } from './site-config.mjs';
 import { HEADER_CSS, PAGE_WIDTH, headerHtml } from './site-header.mjs';
 
 await rm('site', { recursive: true, force: true });
@@ -8,16 +9,18 @@ await mkdir('site', { recursive: true });
 await build({
   entryPoints: ['src/widget.ts'], bundle: true, minify: true, format: 'iife',
   target: ['es2020'], outfile: 'site/widget.js', legalComments: 'none',
+  define: { __ANALYTICS_URL__: JSON.stringify(RECORD_SEARCHES ? ANALYTICS_URL : '') },
 });
 // 上傳頁（admin.html）：管理者上傳當學期更新後的檔案，見 src/admin.ts
 await build({
   entryPoints: ['src/admin.ts'], bundle: true, minify: true, format: 'iife',
   target: ['es2020'], outfile: 'site/admin.js', legalComments: 'none',
+  define: { __ANALYTICS_URL__: JSON.stringify(ANALYTICS_URL) },
 });
 // 上傳頁：把共用頁首放進 admin.html 的 <!--SITE_HEADER--> 與 /*SITE_HEADER_CSS*/
 const adminHtml = (await readFile('scripts/admin.html', 'utf8'))
   .replace('/*SITE_HEADER_CSS*/', HEADER_CSS)
-  .replace('<!--SITE_HEADER-->', headerHtml({ sub: '｜資料上傳', right: '<div id="account" hidden><span id="who"></span><span id="account-actions"></span></div>' }));
+  .replace('<!--SITE_HEADER-->', headerHtml({ sub: '｜管理', right: '<div id="account" hidden><nav id="tabs" aria-label="管理功能"></nav><span id="who"></span><span id="account-actions"></span></div>' }));
 await writeFile('site/admin.html', adminHtml);
 // 上傳頁的 Excel 範本（欄位標題同課務組現行的檔案，附兩筆 115 下的資料當示範，另有「說明」工作表）
 await cp('scripts/templates', 'site/templates', { recursive: true });

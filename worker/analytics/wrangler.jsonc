@@ -1,0 +1,18 @@
+// 部署：見 README「搜尋分析」一節
+{
+  "name": "nthu-syllabus-analytics",
+  "main": "index.js",
+  "compatibility_date": "2026-12-01",
+  // 不留執行紀錄（Cloudflare 的紀錄含連線資訊）
+  "observability": { "enabled": false },
+  "d1_databases": [
+    // database_id 在建立資料庫後填入（wrangler d1 create 會顯示）
+    { "binding": "DB", "database_name": "nthu-syllabus-analytics", "database_id": "" }
+  ],
+  // 管理者登入由上傳服務驗證，這裡不另存帳號密碼
+  "services": [{ "binding": "AUTH", "service": "nthu-syllabus-upload" }],
+  // 全站合計的流量上限，避免有人大量灌次數把每日免費額度用完；不以 IP 區分
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "4101", "simple": { "limit": 600, "period": 60 } }],
+  // 每天刪除超過保留期限的統計（UTC 18:30＝台灣 02:30）
+  "triggers": { "crons": ["30 18 * * *"] }
+}

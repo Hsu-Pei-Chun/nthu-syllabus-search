@@ -59,6 +59,22 @@ export function chipButton(label: string, ariaLabel: string, onRemove: () => voi
   return button({ cls: 'chip-btn', attrs: { 'aria-label': ariaLabel }, onClick: onRemove }, label, h('span', { 'aria-hidden': 'true', class: 'x' }, '×'));
 }
 
+/** 搜尋框下方的建議字詞（熱門搜尋）：show([]) 收起 */
+export function suggestions(uid: string) {
+  const title = h('p', { class: 'suggest-title', id: `suggest-${uid}` });
+  const row = h('div', { class: 'suggest-row' });
+  const el = h('div', { class: 'suggest', role: 'group', 'aria-labelledby': title.id, hidden: '' }, title, row);
+  el.addEventListener('mousedown', e => e.preventDefault()); // 按下時不讓搜尋框失焦，否則清單會先收起來
+  return {
+    el,
+    setTitle(text: string) { title.textContent = text; },
+    show(words: string[], onPick: (w: string) => void = () => {}) {
+      row.replaceChildren(...words.map(w => button({ cls: 'suggest-btn', onClick: () => onPick(w) }, w)));
+      el.hidden = words.length === 0;
+    },
+  };
+}
+
 /** 一組互斥按鈕（開課期間）：選中的按鈕 aria-pressed=true */
 export function segmented<V extends string>(values: readonly V[], labelledBy: string, onPick: (v: V) => void) {
   const items = values.map(v => ({ v, el: button({ attrs: { 'data-scope': v, 'aria-pressed': 'false' }, onClick: () => onPick(v) }) }));

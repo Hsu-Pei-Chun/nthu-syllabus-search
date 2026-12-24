@@ -9,6 +9,9 @@ import { checkUpload, isBigDrop, nextSemester, type CheckResult, type UploadKind
 import { semesterLabel } from './semester.ts';
 import * as ui from './admin-ui.ts';
 import { esc } from './admin-ui.ts';
+import { combobox, type Combobox } from './combobox.ts';
+import { COMBO_CSS } from './widget-style.ts';
+import { createReport } from './admin-report.ts';
 
 const WORKER = ((document.querySelector('meta[name="nss-upload-api"]') as HTMLMetaElement | null)?.content ?? '').replace(/\/+$/, '');
 const TOKEN_KEY = 'nss-admin-session';
@@ -108,12 +111,30 @@ const n = (x: number) => x.toLocaleString('en-US');
 const stateOf = (r: { ok: boolean }): ui.PillState => (r.ok ? 'ok' : 'bad');
 const shortTime = (iso: string) => new Date(iso).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', hour12: false, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-function currentSemester(): string { return ($<HTMLSelectElement>('#semester')).value; }
+const semSelect = $<HTMLSelectElement>('#semester');
+let semCombo: Combobox | undefined;
+function currentSemester(): string { return semSelect.value; }
+
+const report = createReport($('#report'), {
+  token: () => token,
+  onExpired: () => { expire(); renderLogin('登入已過期，請重新登入'); },
+});
+/** 網址的 #report 決定顯示哪一頁，重新整理後停在同一頁 */
+function showTab() {
+  if (!token || document.body.classList.contains('signed-out')) return;
+  const onReport = location.hash === '#report';
+  $('#tabs').innerHTML = ui.tab('資料上傳', '#upload', !onReport) + ui.tab('搜尋分析', '#report', onReport);
+  $('#upload-top').hidden = onReport;
+  $('#app').hidden = onReport;
+  $('#report').hidden = !onReport;
+  if (onReport) void report.show();
+}
 
 function renderLogin(msg = '') {
   document.body.classList.add('signed-out');
   $('#login').hidden = false;
   $('#app').hidden = true;
+  $('#report').hidden = true;
   $('#sem-wrap').hidden = true;
   $('#account').hidden = true;
   $('#login-msg').innerHTML = msg ? ui.message(msg, 'error') : '';
@@ -130,8 +151,8 @@ async function showApp(user: string) {
   $('#account').hidden = false;
   document.body.classList.remove('signed-out');
   $('#login').hidden = true;
-  $('#app').hidden = false;
   $('#sem-wrap').hidden = false;
+  showTab();
   await loadState();
 }
 
@@ -168,13 +189,14 @@ async function fetchManifest(): Promise<UploadsFile> {
 
 async function loadState() {
   [semesters, manifest] = await Promise.all([readRepoJson<SemInfo[]>('data/semesters.json', []), fetchManifest()]);
-  const sel = $<HTMLSelectElement>('#semester');
+  const sel = semSelect;
   const prev = sel.value;
   const ids = semesters.map(s => s.id).filter(id => /^\d{5}$/.test(id));
   const latest = ids[0];
   const options = latest ? [nextSemester(latest), ...ids] : [];
   sel.innerHTML = options.map(id => `<option value="${id}">${esc(`${short(id)}　${semesterLabel(id)}`)}${id === latest ? '（最新）' : !ids.includes(id) ? '（新學期）' : ''}</option>`).join('');
   sel.value = prev && options.includes(prev) ? prev : latest ?? '';
+  semCombo?.sync();
   render();
 }
 
@@ -370,6 +392,10 @@ async function upload(kind: UploadKind, semester: string, target: string, name: 
 
 /** 頁面固定的按鈕也用同一個元件產生 */
 function mountStatic() {
+  const style = document.createElement('style');
+  style.textContent = COMBO_CSS;
+  document.head.append(style);
+  semCombo = combobox(semSelect, { noMatch: '沒有符合的學期', listLabel: '更新學期' });
   $('#account-actions').innerHTML = ui.button('登出', { variant: 'secondary', small: true, id: 'logout' });
   $('#reload-slot').innerHTML = ui.button('重新整理', { variant: 'secondary', id: 'reload' });
   $('#login-submit').innerHTML = ui.button('登入', { type: 'submit' });
@@ -382,7 +408,8 @@ function init() {
     void login($<HTMLInputElement>('#user').value, $<HTMLInputElement>('#password').value);
   });
   $('#logout').addEventListener('click', () => { expire(); renderLogin(); });
-  $('#semester').addEventListener('change', render);
+  semSelect.addEventListener('change', render);
+  addEventListener('hashchange', showTab);
   $('#reload').addEventListener('click', () => void loadState());
   if (!WORKER) return renderLogin('上傳服務尚未設定（admin.html 缺少 nss-upload-api 網址）。');
   if (token) void resume(); else renderLogin();
