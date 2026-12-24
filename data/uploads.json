@@ -322,20 +322,34 @@
       "uploader": "nthu"
     },
     "uploads/11520/syllabus-txt.htm.gz": {
-      "sha256": "734fe50e80f2700a949c7a3269069935d92fb6ef53a8c8478ef96954579449ce",
-      "importedAt": "2026-12-21T09:39:51.320Z",
+      "sha256": "c354120a635e4f5997aecdc22daebceb581df757f42e9b07e3a7da49047b7e07",
+      "importedAt": "2026-12-24T00:29:25.572Z",
       "ok": true,
       "log": [
         "== uploads/11520/syllabus-txt.htm.gz",
-        "115 學年度第 2 學期：總表 1351 門（PDF 0、文字檔 1351），此學期已有資料 2132 門",
-        "完成：新增或更新 1351、未變更 0、失敗 0、移除 4；此學期共 2303 門（PDF 947、文字檔 1351）"
+        "115 學年度第 2 學期：總表 1404 門（PDF 0、文字檔 1404），此學期已有資料 2481 門",
+        "完成：新增或更新 81、未變更 1323、失敗 0、移除 5；此學期共 2540 門（PDF 1130、文字檔 1404）"
       ],
-      "name": "11520_all_syllabus_txt_1151221.htm",
-      "uploadedAt": "2026-12-21T09:39:11.151Z",
+      "name": "11520all_txt_syllabus_1151224.htm",
+      "uploadedAt": "2026-12-24T00:28:49.467Z",
       "uploader": "nthu"
     }
   },
   "history": [
+    {
+      "path": "uploads/11520/syllabus-txt.htm.gz",
+      "sha256": "c354120a635e4f5997aecdc22daebceb581df757f42e9b07e3a7da49047b7e07",
+      "importedAt": "2026-12-24T00:29:25.572Z",
+      "ok": true,
+      "log": [
+        "== uploads/11520/syllabus-txt.htm.gz",
+        "115 學年度第 2 學期：總表 1404 門（PDF 0、文字檔 1404），此學期已有資料 2481 門",
+        "完成：新增或更新 81、未變更 1323、失敗 0、移除 5；此學期共 2540 門（PDF 1130、文字檔 1404）"
+      ],
+      "name": "11520all_txt_syllabus_1151224.htm",
+      "uploadedAt": "2026-12-24T00:28:49.467Z",
+      "uploader": "nthu"
+    },
     {
       "path": "uploads/11520/offerings.xlsx",
       "sha256": "5b24fed5b07fd860d47b73c69bb405efcc5331609765ffe10d66de49da150ea5",

@@ -39,7 +39,7 @@
 "ICMS5407|能量變分方法的數學建模":[{"sem":"11320","code":"11320ICMS540700","teacher":"呂旻哲","time":"M5M6M7","credits":"3","pdfUrl":"","text":true}],
 "ICMS5408|連續介質力學":[{"sem":"11410","code":"11410ICMS540800","teacher":"呂旻哲","time":"M5M6M7","credits":"3","pdfUrl":"","text":true}],
 "ICMS5408|連續介質力學導論":[{"sem":"11510","code":"11510ICMS540800","teacher":"呂旻哲","time":"M5M6M7","credits":"3","pdfUrl":"","text":true}],
-"ICMS5409|連續介質力學導論二":[{"sem":"11520","code":"11520ICMS540900","teacher":"呂旻哲","time":"M5M6M7","credits":"3","pdfUrl":"","text":false}],
+"ICMS5409|連續介質力學導論二":[{"sem":"11520","code":"11520ICMS540900","teacher":"呂旻哲","time":"M5M6M7","credits":"3","pdfUrl":"","text":true}],
 "ICMS5501|固定點理論一":[{"sem":"10820","code":"10820ICMS550100","teacher":"陳啟銘","time":"T2T3T4","credits":"3","pdfUrl":"","text":true}],
 "ICMS5502|偏微分方程與應用":[{"sem":"11520","code":"11520ICMS550200","teacher":"李俊璋","time":"M5M6M7","credits":"3","pdfUrl":"","text":true},{"sem":"11420","code":"11420ICMS550200","teacher":"李俊璋","time":"R5R6R7","credits":"3","pdfUrl":"","text":true},{"sem":"11320","code":"11320ICMS550200","teacher":"李俊璋","time":"R2R3R4","credits":"3","pdfUrl":"","text":true},{"sem":"11220","code":"11220ICMS550200","teacher":"李俊璋","time":"R2R3R4","credits":"3","pdfUrl":"","text":true},{"sem":"11110","code":"11110ICMS550200","teacher":"李俊璋","time":"T2T3T4","credits":"3","pdfUrl":"","text":true},{"sem":"10810","code":"10810ICMS550200","teacher":"李金龍","time":"W2W3W4","credits":"3","pdfUrl":"","text":true}],
 "ICMS5502|偏微方程與應用":[{"sem":"11010","code":"11010ICMS550200","teacher":"李俊璋","time":"T2T3T4","credits":"3","pdfUrl":"","text":true}],
