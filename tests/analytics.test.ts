@@ -48,17 +48,16 @@ async function setup(analytics = API) {
 }
 
 describe('搜尋頁的匿名統計', () => {
-  it('沒有設定網址時完全不記錄，也沒有說明與熱門搜尋', async () => {
+  it('沒有設定網址時完全不記錄，也沒有熱門搜尋', async () => {
     const { w, $, input, submit, settle } = await setup('');
     input.focus(); await settle();
     await submit('人工智慧');
     expect(sent).toEqual([]);
     expect($('.suggest')).toBeNull();
-    expect(w.root.textContent).not.toContain('匿名統計');
   });
   it('按搜尋才記一次；換開課期間、連按同樣的搜尋不重複計；不帶 cookie', async () => {
     const { w, $, submit, settle } = await setup();
-    expect($('.kw-head').textContent).toContain('匿名統計');
+    expect(w.root.textContent).not.toContain('匿名統計'); // 使用者決定搜尋頁不放說明文字
     expect(sent).toEqual([]);
     await submit('人工智慧、王小明');
     await submit('人工智慧、王小明');

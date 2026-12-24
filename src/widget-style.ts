@@ -43,7 +43,6 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 .panel { display: flex; flex-direction: column; gap: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin: 0; }
 .search-line { display: flex; gap: 8px; }
 .input-wrap { position: relative; flex: 1; min-width: 0; }
-.kw-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 16px; margin-bottom: -4px; }
 /* 熱門搜尋：浮在搜尋框下方，不推動版面 */
 .suggest { position: absolute; z-index: 9; top: calc(100% + 8px); left: 0; right: 0; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 22px rgb(0 0 0 / .14); }
 .suggest-title { margin: 0; font-size: 14px; font-weight: 700; color: var(--muted); }

@@ -258,7 +258,7 @@ function card(row: CourseRow, c: CardCtx) {
 
 export type MountOptions = {
   base?: string; lang?: Lang;
-  /** 搜尋統計服務的網址；空字串＝不記錄、不顯示說明與熱門搜尋 */
+  /** 搜尋統計服務的網址；空字串＝不記錄、不顯示熱門搜尋 */
   analytics?: string;
 };
 
@@ -294,7 +294,6 @@ export function mount(host: El, opts: string | MountOptions = {}) {
   more.hidden = true;
   const semLabel = ui.labelFor(select);
   const kwLabel = ui.labelFor(input, analytics ? undefined : 'sr-only');
-  const notice = ui.hint('', { small: true });
   const hint = ui.hint();
   const note = ui.hint('', { cls: 'note' });
   const help = h('div', { class: 'help', id: `help-${uid}`, hidden: '' }, hint, note);
@@ -377,7 +376,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
   }
 
   const form = h('form', { class: 'panel', role: 'search' },
-    analytics ? h('div', { class: 'kw-head' }, kwLabel, notice) : kwLabel,
+    kwLabel,
     h('div', { class: 'search-line' }, h('div', { class: 'input-wrap' }, ui.icon('search'), input, popular?.el), button),
     h('div', { class: 'bar' }, h('div', { class: 'scope' }, scopeLabel, scopeSeg.el), filterBtn, helpBtn),
     help, chipBar, panel);
@@ -598,7 +597,6 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     langBtn.setAttribute('aria-label', t.switchLabel);
     semLabel.textContent = t.semester;
     kwLabel.textContent = t.keyword;
-    notice.textContent = t.analyticsNotice;
     popular?.setTitle(t.popular);
     input.placeholder = t.placeholder;
     buttonText.textContent = t.search;

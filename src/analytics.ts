@@ -4,7 +4,7 @@ import { cleanKeyword } from './keyword.ts';
 import { nameOfKey, type CoursesFile } from './catalog.ts';
 import { splitZh } from './teachers.ts';
 
-// 網址由 scripts/site-config.mjs 設定，建置時代入；空字串表示不記錄（也不顯示說明與熱門搜尋）
+// 網址由 scripts/site-config.mjs 設定，建置時代入；空字串表示不記錄（也不顯示熱門搜尋）
 declare const __ANALYTICS_URL__: string;
 export const ANALYTICS_URL = typeof __ANALYTICS_URL__ === 'string' ? __ANALYTICS_URL__ : '';
 
