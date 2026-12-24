@@ -300,25 +300,25 @@
       "uploader": "nthu"
     },
     "uploads/11520/syllabus-pdf.htm.gz": {
-      "sha256": "1370bff0be1ffeff55cbf55fec16aecafb53f12d586450e06348c8cafd2dc1ba",
-      "importedAt": "2026-12-21T09:49:24.922Z",
+      "sha256": "d6b24b29b1f66cf8a48b82a5e0caedfd3e11dd5e39cd601a83c7f935e5c96b45",
+      "importedAt": "2026-12-24T00:40:25.824Z",
       "ok": true,
       "log": [
-        "  PDF 已處理 200 / 1130",
-        "  PDF 已處理 300 / 1130",
-        "  PDF 已處理 400 / 1130",
-        "  PDF 已處理 500 / 1130",
-        "  PDF 已處理 600 / 1130",
-        "  PDF 已處理 700 / 1130",
-        "  PDF 已處理 800 / 1130",
-        "  PDF 已處理 900 / 1130",
-        "  PDF 已處理 1000 / 1130",
-        "  PDF 已處理 1100 / 1130",
-        "  PDF 已處理 1130 / 1130",
-        "完成：新增或更新 185、未變更 945、失敗 0、移除 0；此學期共 2482 門（PDF 1130、文字檔 1351）"
+        "  PDF 已處理 300 / 1209",
+        "  PDF 已處理 400 / 1209",
+        "  PDF 已處理 500 / 1209",
+        "  PDF 已處理 600 / 1209",
+        "  PDF 已處理 700 / 1209",
+        "  PDF 已處理 800 / 1209",
+        "  PDF 已處理 900 / 1209",
+        "  PDF 已處理 1000 / 1209",
+        "  PDF 已處理 1100 / 1209",
+        "  PDF 已處理 1200 / 1209",
+        "  PDF 已處理 1209 / 1209",
+        "完成：新增或更新 92、未變更 1117、失敗 0、移除 0；此學期共 2614 門（PDF 1209、文字檔 1404）"
       ],
-      "name": "11520_all_syllabus_pdf_1151221.htm",
-      "uploadedAt": "2026-12-21T09:40:22.103Z",
+      "name": "11520all_pdf_syllabus_1151224.htm",
+      "uploadedAt": "2026-12-24T00:30:48.289Z",
       "uploader": "nthu"
     },
     "uploads/11520/syllabus-txt.htm.gz": {
@@ -336,6 +336,29 @@
     }
   },
   "history": [
+    {
+      "path": "uploads/11520/syllabus-pdf.htm.gz",
+      "sha256": "d6b24b29b1f66cf8a48b82a5e0caedfd3e11dd5e39cd601a83c7f935e5c96b45",
+      "importedAt": "2026-12-24T00:40:25.824Z",
+      "ok": true,
+      "log": [
+        "  PDF 已處理 300 / 1209",
+        "  PDF 已處理 400 / 1209",
+        "  PDF 已處理 500 / 1209",
+        "  PDF 已處理 600 / 1209",
+        "  PDF 已處理 700 / 1209",
+        "  PDF 已處理 800 / 1209",
+        "  PDF 已處理 900 / 1209",
+        "  PDF 已處理 1000 / 1209",
+        "  PDF 已處理 1100 / 1209",
+        "  PDF 已處理 1200 / 1209",
+        "  PDF 已處理 1209 / 1209",
+        "完成：新增或更新 92、未變更 1117、失敗 0、移除 0；此學期共 2614 門（PDF 1209、文字檔 1404）"
+      ],
+      "name": "11520all_pdf_syllabus_1151224.htm",
+      "uploadedAt": "2026-12-24T00:30:48.289Z",
+      "uploader": "nthu"
+    },
     {
       "path": "uploads/11520/syllabus-txt.htm.gz",
       "sha256": "c354120a635e4f5997aecdc22daebceb581df757f42e9b07e3a7da49047b7e07",
