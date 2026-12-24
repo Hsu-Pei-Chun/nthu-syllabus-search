@@ -6,8 +6,8 @@
   // 不留執行紀錄（Cloudflare 的紀錄含連線資訊）
   "observability": { "enabled": false },
   "d1_databases": [
-    // database_id 在建立資料庫後填入（wrangler d1 create 會顯示）
-    { "binding": "DB", "database_name": "nthu-syllabus-analytics", "database_id": "" }
+    // 重建資料庫時要換成新的 database_id（wrangler d1 create 會顯示）
+    { "binding": "DB", "database_name": "nthu-syllabus-analytics", "database_id": "c9ac587c-8aee-4ab7-ae8b-71020ca02ab9" }
   ],
   // 管理者登入由上傳服務驗證，這裡不另存帳號密碼
   "services": [{ "binding": "AUTH", "service": "nthu-syllabus-upload" }],
