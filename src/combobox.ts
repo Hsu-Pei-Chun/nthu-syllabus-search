@@ -14,6 +14,11 @@ export type ComboboxText = {
   listLabel?: string;
 };
 
+export type ComboboxOptions = {
+  /** false：選項少的選單，不能打字篩選，只點選（行為同一般下拉選單） */
+  searchable?: boolean;
+};
+
 export type Combobox = {
   /** 外層元素，放進版面裡取代原本的 select */
   el: HTMLElement;
@@ -30,7 +35,7 @@ const norm = (s: string) => s.toLowerCase().replace(/\s+/g, '');
 
 let seq = 0;
 
-export function combobox(select: HTMLSelectElement, text: ComboboxText): Combobox {
+export function combobox(select: HTMLSelectElement, text: ComboboxText, { searchable = true }: ComboboxOptions = {}): Combobox {
   const doc = select.ownerDocument;
   const id = `${select.id || 'combo'}-cb${++seq}`;
   const input = doc.createElement('input');
@@ -39,7 +44,8 @@ export function combobox(select: HTMLSelectElement, text: ComboboxText): Combobo
   input.autocomplete = 'off';
   input.spellcheck = false;
   input.setAttribute('role', 'combobox');
-  input.setAttribute('aria-autocomplete', 'list');
+  input.setAttribute('aria-autocomplete', searchable ? 'list' : 'none');
+  input.readOnly = !searchable;
   input.setAttribute('aria-expanded', 'false');
   input.setAttribute('aria-controls', `${id}-list`);
   // label for= 原本指向 select；改指向輸入框，select 只保留給程式讀寫
@@ -118,7 +124,7 @@ export function combobox(select: HTMLSelectElement, text: ComboboxText): Combobo
     list.hidden = false;
     el.classList.add('open');
     render('');
-    input.select();
+    if (searchable) input.select();
   }
 
   function close() {
@@ -138,8 +144,8 @@ export function combobox(select: HTMLSelectElement, text: ComboboxText): Combobo
     if (changed) select.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
-  input.addEventListener('focus', openList);
-  input.addEventListener('click', openList);
+  if (searchable) input.addEventListener('focus', openList);
+  input.addEventListener('click', () => { if (!searchable && open) close(); else openList(); });
   input.addEventListener('input', () => { if (!open) openList(); render(input.value); });
   input.addEventListener('blur', close);
   input.addEventListener('keydown', e => {
@@ -157,7 +163,12 @@ export function combobox(select: HTMLSelectElement, text: ComboboxText): Combobo
         break;
       case 'Home': if (open && n) { e.preventDefault(); setActive(0); } break;
       case 'End': if (open && n) { e.preventDefault(); setActive(n - 1); } break;
+      case ' ':
+        if (searchable) break;
+        // 只點選的選單：空白鍵和 Enter 一樣可以開啟、選取
+        // falls through
       case 'Enter':
+        if (!searchable && !open) { e.preventDefault(); openList(); return; }
         // 清單開著時 Enter 是選取，不送出表單
         if (open) { e.preventDefault(); if (shown[active]) choose(shown[active]); else close(); }
         break;

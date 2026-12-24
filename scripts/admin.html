@@ -6,9 +6,9 @@
 <meta name="robots" content="noindex">
 <!-- 上傳服務（Cloudflare Worker，worker/upload-worker.js）的網址 -->
 <meta name="nss-upload-api" content="https://nthu-syllabus-upload.philosophysis.workers.dev">
-<title>課程資料上傳｜清大課綱搜尋</title>
+<title>管理｜清大課綱搜尋</title>
 <style>
-  :root { --primary: #721F6E; --primary-hover: #44033F; --tint: #F7F1F7; --tint-2: #F1E8F0; --bg: #F6F4F6; --surface: #fff; --fg: #222; --muted: #555; --border: #CFC8CF; --line: #EEE;
+  :root { --primary: #721F6E; --primary-hover: #44033F; --tint: #F7F1F7; --tint-2: #F1E8F0; --bg: #F6F4F6; --surface: #fff; --fg: #222; --muted: #555; --border: #CFC8CF; --radius: 8px; --line: #EEE;
           --ok: #1E6B34; --ok-bg: #E3F3E7; --bad: #B3261E; --bad-bg: #FCE8E6; --wait: #8A5A00; --wait-bg: #FFF4DB; --html: #1D4F8C; --html-bg: #E5EEF9; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--fg); font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; font-size: 15px; line-height: 1.6; }
@@ -40,8 +40,10 @@
   .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
   .sem { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
   .sem label { font-weight: 700; font-size: 14px; }
-  select, input[type=text], input[type=password] { height: 44px; border: 1px solid var(--border); border-radius: 10px; padding: 0 12px; font: inherit; background: var(--surface); color: inherit; }
-  select { min-width: 260px; max-width: 100%; }
+  select, input[type=text], input[type=password] { height: 44px; border: 1px solid var(--border); border-radius: 10px; padding: 0 12px; font: inherit; background-color: var(--surface); color: inherit; }
+  .combo { width: 280px; max-width: 100%; }
+  .combo .combo-input { width: 100%; padding-right: 40px; }
+  .combo.open .combo-input { outline: none; }
   #sem-note { color: var(--wait); font-size: 14px; margin: -10px 0 0; }
   #sem-note:empty { display: none; }
 
@@ -111,6 +113,53 @@
     td[data-l="檔案"], td:last-child { grid-column: 1 / -1; font-size: 13px; }
   }
 
+  /* 頁籤：資料上傳／搜尋分析 */
+  #tabs { display: flex; gap: 4px; }
+  .tab { min-height: 44px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 8px; color: #fff; text-decoration: none; }
+  .tab:hover { color: #fff; background: rgb(255 255 255 / .12); }
+  .tab[aria-current] { background: #fff; color: var(--primary); font-weight: 700; }
+  .site-header :focus-visible { outline-color: #fff; }
+  @media (max-width: 760px) {
+    .site-header .bar-in { flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; gap: 4px 12px; }
+    #account { width: 100%; flex-wrap: wrap; justify-content: space-between; } #who { display: none; } .tab { padding: 0 10px; }
+  }
+
+  /* 搜尋分析（2026-12-24 設計稿） */
+  #report, #report-body { display: flex; flex-direction: column; gap: 20px; }
+  #report-msg:empty { display: none; }
+  .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .tools label { font-weight: 700; font-size: 14px; }
+  .tools .combo { width: 180px; }
+  .dates { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .dates input { height: 44px; border: 1px solid var(--border); border-radius: 10px; padding: 0 10px; font: inherit; background: var(--surface); color: inherit; }
+  .overview { display: flex; flex-wrap: wrap; gap: 20px 40px; }
+  .stats { flex: 1 1 260px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+  .stat .k { font-size: 14px; color: var(--muted); } .stat .v { font-size: 36px; line-height: 1.2; font-weight: 700; } .stat .s { font-size: 13px; color: var(--muted); }
+  .chart { flex: 2 1 480px; min-width: 0; }
+  .cols { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; align-items: end; height: 220px; margin: 0; padding: 0; list-style: none; }
+  .cols li { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .cols i { display: block; width: 100%; max-width: 44px; border-radius: 4px 4px 0 0; background: var(--primary); }
+  .cols li:hover i { background: var(--primary-hover); }
+  .cols .d { color: var(--muted); }
+  @media (max-width: 600px) { .cols { gap: 4px; } .cols li { font-size: 11px; } }
+  .two { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .two > div { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+  @media (max-width: 960px) { .two { grid-template-columns: minmax(0, 1fr); } }
+  #report .panel h2 { margin-bottom: 2px; } #report .panel .hint { margin-bottom: 12px; }
+  #report .chart h2 { margin-bottom: 10px; }
+  .rank { list-style: none; margin: 0; padding: 0; }
+  .rank li { display: flex; align-items: center; gap: 12px; min-height: 52px; border-top: 1px solid var(--line); }
+  .rank .i { flex: none; width: 22px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .meter { flex: 1; min-width: 0; padding: 6px 0; }
+  .meter .t { display: flex; justify-content: space-between; gap: 12px; } .meter .t > :first-child { overflow-wrap: anywhere; }
+  .meter small { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .meter b { font-variant-numeric: tabular-nums; }
+  .meter .track { height: 6px; margin-top: 4px; border-radius: 3px; background: var(--tint-2); } .meter .track i { display: block; height: 100%; border-radius: 3px; background: var(--primary); }
+  .state { flex: none; width: 56px; font-size: 13px; color: var(--muted); } .state.on { color: var(--ok); }
+  .act { flex: none; width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--primary); font: inherit; text-decoration: underline; cursor: pointer; }
+  .act:disabled { opacity: .5; }
+  .plain li { justify-content: space-between; min-height: 40px; } .plain span { overflow-wrap: anywhere; min-width: 0; }
+
   /* 未登入：只顯示置中的登入卡片 */
   body.signed-out .top { display: none; }
   body.signed-out main { min-height: calc(100vh - 60px); justify-content: center; align-items: center; padding-top: 40px; padding-bottom: 80px; }
@@ -126,7 +175,7 @@
   @media (max-width: 600px) { .login { padding: 24px 20px; } }
   @media (max-width: 600px) {
     h1 { font-size: 24px; }
-    .sem { width: 100%; } .sem label { flex: 1 1 100%; } .sem select { min-width: 0; flex: 1 1 0; }
+    .sem { width: 100%; } .sem label { flex: 1 1 100%; } .sem .combo { flex: 1 1 0; }
     .box .msg.done { padding: 0; background: none; }
   }
 </style>
@@ -134,7 +183,7 @@
 <body>
 <!--SITE_HEADER-->
 <main>
-  <div class="top">
+  <div class="top" id="upload-top">
     <div>
       <h1>課程資料上傳</h1>
       <p class="lead">上傳新檔案會取代該學期原有的同一種資料，其他學期不受影響。</p>
@@ -149,7 +198,7 @@
   <section id="login" class="login-wrap" hidden>
     <div class="panel login">
       <h1 class="login-title">管理者登入</h1>
-      <p class="lead">登入後可上傳當學期的課程簡述、課綱總表與開課資料。</p>
+      <p class="lead">登入後可上傳當學期的課程資料、查看搜尋分析。</p>
       <form id="login-form">
         <label><span>帳號</span><input id="user" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
         <label><span>密碼</span><input id="password" type="password" autocomplete="current-password" required></label>
@@ -169,6 +218,8 @@
       <div id="history"></div>
     </section>
   </div>
+
+  <div id="report" hidden></div>
 </main>
 <script src="admin.js" defer></script>
 </body>

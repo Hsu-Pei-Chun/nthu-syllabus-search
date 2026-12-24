@@ -29,6 +29,9 @@ export function link(label: string, href: string, o: { icon?: string; download?:
 /** 一排按鈕 */
 export const actions = (...buttons: string[]) => `<div class="actions">${buttons.join('')}</div>`;
 
+/** 頁首的頁籤（目前所在的頁籤反白） */
+export const tab = (label: string, href: string, current: boolean) => `<a${attrs({ class: 'tab', href, 'aria-current': current ? 'page' : undefined })}>${esc(label)}</a>`;
+
 // ---- 標籤 ----
 export type PillState = 'ok' | 'bad' | 'wait';
 const PILL_TEXT: Record<PillState, string> = { ok: '已套用', bad: '失敗', wait: '匯入中' };
@@ -80,3 +83,21 @@ export function table(headers: { label: string; hidden?: boolean }[], rows: { la
   const body = rows.map(r => `<tr>${r.map(c => `<td data-l="${esc(c.label)}"${c.cls ? ` class="${c.cls}"` : ''}>${c.html}</td>`).join('')}</tr>`).join('');
   return `<div class="table-wrap"><table><thead><tr>${th}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
+
+// ---- 搜尋分析 ----
+/** 總覽數字：名稱、數值、說明 */
+export const stat = (label: string, value: string, sub: string) => `<div class="stat"><div class="k">${esc(label)}</div><div class="v">${esc(value)}</div><div class="s">${esc(sub)}</div></div>`;
+
+/** 直條圖：每條上方標數值、下方標日期 */
+export function columns(items: { label: string; title: string; n: number }[]): string {
+  const max = Math.max(1, ...items.map(i => i.n));
+  return `<ol class="cols">${items.map(i => `<li title="${esc(`${i.title}：${i.n.toLocaleString('en-US')} 次`)}"><span>${i.n.toLocaleString('en-US')}</span><i style="height:${(i.n / max * 75).toFixed(1)}%"></i><span class="d">${esc(i.label)}</span></li>`).join('')}</ol>`;
+}
+
+/** 名稱、次數與橫條；max 是同一組最大的次數 */
+export const meter = (name: string, n: number, max: number, sub = '') =>
+  `<div class="meter"><div class="t"><span>${esc(name)}${sub ? ` <small>${esc(sub)}</small>` : ''}</span><b>${n.toLocaleString('en-US')}</b></div><div class="track"><i style="width:${(n / Math.max(1, max) * 100).toFixed(1)}%"></i></div></div>`;
+export const rankList = (rows: string[], cls = '') => `<ol class="rank${cls ? ` ${cls}` : ''}">${rows.map(r => `<li>${r}</li>`).join('')}</ol>`;
+/** 清單每列右側的文字按鈕（隱藏／恢復） */
+export const rowAction = (label: string, ariaLabel: string, data: Record<string, string>) =>
+  `<button${attrs({ type: 'button', class: 'act', 'aria-label': ariaLabel, ...Object.fromEntries(Object.entries(data).map(([k, v]) => [`data-${k}`, v])) })}>${esc(label)}</button>`;

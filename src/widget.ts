@@ -9,6 +9,7 @@ import { compactText, findHits, parseKeywords, prepare, search, withBriefs, type
 import type { SemesterInfo } from './build-index.ts';
 import { CSS } from './widget-style.ts';
 import { combobox } from './combobox.ts';
+import { ANALYTICS_URL, createAnalytics, teacherMatcher } from './analytics.ts';
 import * as ui from './widget-ui.ts';
 import { h } from './widget-ui.ts';
 import { semesterLabel, semesterLabelEn } from './semester.ts';
@@ -255,7 +256,11 @@ function card(row: CourseRow, c: CardCtx) {
       historyBlock(row, c))));
 }
 
-export type MountOptions = { base?: string; lang?: Lang };
+export type MountOptions = {
+  base?: string; lang?: Lang;
+  /** 搜尋統計服務的網址；空字串＝不記錄、不顯示說明與熱門搜尋 */
+  analytics?: string;
+};
 
 const EMPTY_CATALOG: CoursesFile = { latest: '', recentFrom: 0, keepFrom: 0, semesters: [], syllabusSems: [], offeringSems: [], depts: {}, courses: [] };
 
@@ -266,6 +271,9 @@ const EMPTY_CATALOG: CoursesFile = { latest: '', recentFrom: 0, keepFrom: 0, sem
 export function mount(host: El, opts: string | MountOptions = {}) {
   const o: MountOptions = typeof opts === 'string' ? { base: opts } : opts;
   const base = o.base ?? new URL('.', scriptSrc).href;
+  const analyticsUrl = o.analytics ?? ANALYTICS_URL;
+  let isTeacher: (word: string) => boolean = () => false; // 課程資料載入後才有教師名單
+  const analytics = analyticsUrl ? createAnalytics(analyticsUrl, w => isTeacher(w)) : null;
   const attrLang = host.getAttribute('data-lang');
   let lang: Lang = loadLang() ?? o.lang ?? (isLang(attrLang) ? attrLang : 'zh');
   let t = MESSAGES[lang];
@@ -285,7 +293,8 @@ export function mount(host: El, opts: string | MountOptions = {}) {
   const more = ui.button({ variant: 'secondary', cls: 'more', onClick: () => renderMore() });
   more.hidden = true;
   const semLabel = ui.labelFor(select);
-  const kwLabel = ui.labelFor(input, 'sr-only');
+  const kwLabel = ui.labelFor(input, analytics ? undefined : 'sr-only');
+  const notice = ui.hint('', { small: true });
   const hint = ui.hint();
   const note = ui.hint('', { cls: 'note' });
   const help = h('div', { class: 'help', id: `help-${uid}`, hidden: '' }, hint, note);
@@ -349,11 +358,34 @@ export function mount(host: El, opts: string | MountOptions = {}) {
   const filterBtn = ui.button({ variant: 'secondary', cls: 'filter-toggle', attrs: { 'aria-expanded': 'false', 'aria-controls': panel.id } }, ui.icon('filter'), filterText, filterCount);
   const chipBar = h('div', { class: 'chips', hidden: '' });
 
+  // ---- 熱門搜尋：點搜尋框、還沒打字時顯示，按一個就直接搜尋 ----
+  const popular = analytics ? ui.suggestions(uid) : null;
+  if (popular && analytics) {
+    let words: Promise<string[]> | null = null;
+    const update = async () => {
+      const list = await (words ??= Promise.all([analytics.popular(), ready]).then(([ws]) => ws.filter(w => !isTeacher(w))));
+      const focused = root.activeElement === input || popular.el.contains(root.activeElement);
+      popular.show(focused && !input.value ? list : [], w => {
+        input.value = w;
+        popular.show([]);
+        submitSearch(true);
+      });
+    };
+    input.addEventListener('focus', () => void update());
+    input.addEventListener('click', () => void update());
+    input.addEventListener('input', () => void update());
+  }
+
   const form = h('form', { class: 'panel', role: 'search' },
-    kwLabel,
-    h('div', { class: 'search-line' }, h('div', { class: 'input-wrap' }, ui.icon('search'), input), button),
+    analytics ? h('div', { class: 'kw-head' }, kwLabel, notice) : kwLabel,
+    h('div', { class: 'search-line' }, h('div', { class: 'input-wrap' }, ui.icon('search'), input, popular?.el), button),
     h('div', { class: 'bar' }, h('div', { class: 'scope' }, scopeLabel, scopeSeg.el), filterBtn, helpBtn),
     help, chipBar, panel);
+  if (popular) {
+    const inputWrap = input.parentElement!;
+    inputWrap.addEventListener('focusout', e => { if (!inputWrap.contains(e.relatedTarget as Node | null)) popular.show([]); });
+    inputWrap.addEventListener('keydown', e => { if (e.key === 'Escape' && !popular.el.hidden) { e.preventDefault(); input.focus(); popular.show([]); } });
+  }
   const wrap = h('div', { class: 'wrap' }, h('div', { class: 'lang-bar' }, langBtn), form,
     h('div', { class: 'status-row', role: 'status' }, status, busy.el), list, more);
   root.append(wrap);
@@ -566,6 +598,8 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     langBtn.setAttribute('aria-label', t.switchLabel);
     semLabel.textContent = t.semester;
     kwLabel.textContent = t.keyword;
+    notice.textContent = t.analyticsNotice;
+    popular?.setTitle(t.popular);
     input.placeholder = t.placeholder;
     buttonText.textContent = t.search;
     hint.textContent = t.hint;
@@ -689,11 +723,19 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     return s;
   }
 
-  const cardOf = (row: CourseRow) => card(row, {
-    t, lang, catalog, loadHistory, loadText,
-    semName: semNameById,
-    fullText: row.doc && !row.doc.pdfUrl ? byCode.get(row.doc.code)?.text : undefined,
-  });
+  const cardOf = (row: CourseRow) => {
+    const el = card(row, {
+      t, lang, catalog, loadHistory, loadText,
+      semName: semNameById,
+      fullText: row.doc && !row.doc.pdfUrl ? byCode.get(row.doc.code)?.text : undefined,
+    });
+    if (analytics) {
+      // 展開各學期明細、展開完整課綱、開啟 PDF 都算點開這門課（toggle 不會冒泡，用 capture 收）
+      el.addEventListener('toggle', e => { if ((e.target as HTMLElement).matches('details[open]:is(.history, .full)')) analytics.open(row.key); }, true);
+      el.addEventListener('click', e => { if ((e.target as HTMLElement).closest('a[href]')) analytics.open(row.key); });
+    }
+    return el;
+  };
 
   function updateMore() {
     const left = rows.length - shown;
@@ -722,6 +764,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
 
     if (keywords.length === 0 && activeChips().length === 0) {
       rows = []; shown = 0; more.hidden = true;
+      toRecord = null; // 什麼都沒輸入就按搜尋，不算一次搜尋
       const sem = syllabusScope()[0];
       list.replaceChildren();
       if (catalog.courses.length) setStatus(x => x.idle(label(x)));
@@ -753,8 +796,22 @@ export function mount(host: El, opts: string | MountOptions = {}) {
       // 第一次搜尋時先等最新學期（scope[0]）載完再顯示，之後每多一個學期更新一次
       if (!done && !indexes[0]) continue;
       render(scope, indexes, keywords, f, active, !done);
-      if (done) return;
+      if (done) { recordSearch(keywords); return; }
     }
+  }
+
+  /** 使用者按了「搜尋」、還沒記錄的那一次；等最終結果出來才知道有沒有找到。換開課期間、移除條件等不另外計 */
+  let toRecord: { popular: boolean } | null = null;
+  function recordSearch(keywords: string[]) {
+    if (!analytics || !toRecord) return;
+    const a = applied;
+    const conditions = [
+      ['college', a.college], ['dept', a.dept], ['level', a.level], ['lang', a.lang], ['credits', a.credits],
+      ['teacher', a.teacher && 'yes'], // 只記有用教師條件，不記姓名
+      ...a.days.map(d => ['day', d]), ...a.parts.map(p => ['part', p]),
+    ].filter(([, v]) => v).map(([k, v]) => `${k}:${v}`);
+    analytics.search({ keywords, popular: toRecord.popular, empty: rows.length === 0, filtered: conditions.length > 0, conditions: [`scope:${scope}`, ...conditions] });
+    toRecord = null;
   }
 
   function render(scope: SemesterInfo[], all: (Indexed[] | undefined)[], keywords: string[], f: ReturnType<typeof readFilter>, active: boolean, partial: boolean) {
@@ -878,12 +935,13 @@ export function mount(host: El, opts: string | MountOptions = {}) {
 
   // 關鍵字只在按「搜尋」或 Enter 時才搜尋；篩選面板的條件按「搜尋」（上方或面板底部）或「完成」才生效。
   // 搜尋框下方的開課期間與條件標籤是一次點擊就完成的操作，會立即重新搜尋。
-  form.addEventListener('submit', e => {
-    e.preventDefault();
+  function submitSearch(fromPopular = false) {
     query = input.value;
     applyPanel();
-    doSearch();
-  });
+    toRecord = { popular: fromPopular };
+    return doSearch();
+  }
+  form.addEventListener('submit', e => { e.preventDefault(); popular?.show([]); submitSearch(); });
   select.addEventListener('change', () => { syllabiChosen = true; });
   collegeSel.addEventListener('change', () => renderOptions()); // 系所選單只列該學院的系所
   filterBtn.addEventListener('click', () => {
@@ -892,9 +950,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
   });
   /** 面板底部的「搜尋」與「完成」：和上方搜尋相同（含搜尋框裡的關鍵字），並收起面板 */
   const applyAndClose = () => {
-    query = input.value;
-    applyPanel();
-    doSearch();
+    submitSearch();
     openPanel(false);
   };
   panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); restorePanel(); openPanel(false); } });
@@ -910,6 +966,7 @@ export function mount(host: El, opts: string | MountOptions = {}) {
       catalog = c && Array.isArray(c.courses) ? { ...EMPTY_CATALOG, ...c } : { ...EMPTY_CATALOG, courses: [] };
       byOffer = new Map(catalog.courses.flatMap(course => course.o.map(x => [codeOf(course.k, x), { course, t: x }] as [string, { course: CourseSummary; t: OfferTuple }])));
       searchable = new Map();
+      isTeacher = teacherMatcher(catalog);
       if (!list.length && !catalog.courses.length) { setStatus(x => x.noData); return; }
       if (!catalog.latest) scope = 'all';
       renderChrome();
