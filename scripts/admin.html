@@ -12,7 +12,7 @@
           --gap-tight: 6px; --gap-field: 16px; --gap-section: 20px;
           --ok: #1E6B34; --ok-bg: #E3F3E7; --bad: #B3261E; --bad-bg: #FCE8E6; --wait: #8A5A00; --wait-bg: #FFF4DB; --html: #1D4F8C; --html-bg: #E5EEF9; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--fg); font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; font-size: 15px; line-height: 1.6; }
+  body { color: var(--fg); font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; font-size: 15px; line-height: 1.6; }
   a { color: var(--primary); } a:hover { color: var(--primary-hover); }
   :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
   [hidden] { display: none !important; }
@@ -28,8 +28,9 @@
   .link { display: inline-flex; align-items: center; gap: 6px; color: var(--primary); font-size: 14px; }
   .link.strong { font-weight: 700; text-decoration: underline; }
 
-  /*SITE_HEADER_CSS*/
+  /*SITE_LAYOUT_CSS*/
   #account { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+  body.signed-out .brand-sub { display: none; }
   .site-header:has(#account:not([hidden])) .site-nav { display: none; } /* 登入後改顯示管理頁籤 */
 
   main { max-width: 1160px; margin: 0 auto; padding: 28px 20px 48px; display: flex; flex-direction: column; gap: 22px; }
@@ -255,7 +256,7 @@
 
   /* 未登入：只顯示置中的登入卡片 */
   body.signed-out .top { display: none; }
-  body.signed-out main { min-height: calc(100vh - 60px); justify-content: center; align-items: center; padding-top: 40px; padding-bottom: 80px; }
+  body.signed-out main { justify-content: center; align-items: center; padding-top: 40px; padding-bottom: 80px; }
   .login { width: 100%; max-width: 400px; padding: 32px 32px 28px; box-shadow: 0 8px 28px rgba(0, 0, 0, .06); }
   .login .login-title { margin: 0; font-size: 22px; color: var(--primary); }
   .login .lead { margin: 6px 0 0; }
@@ -314,6 +315,7 @@
 
   <div id="change" hidden></div>
 </main>
+<!--SITE_FOOTER-->
 <!-- 課程異動申請單：預覽與列印用的 A4 內容，放在 main 外面，列印時只印這一塊 -->
 <div id="change-sheet" hidden></div>
 <script src="admin.js" defer></script>

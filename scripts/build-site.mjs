@@ -1,8 +1,12 @@
 // 產生 GitHub Pages 網站：site/widget.js（打包的小工具）、site/data/（資料檔）、site/index.html（示範與嵌入說明）
 import { build } from 'esbuild';
+import { createHash } from 'node:crypto';
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { ANALYTICS_URL, COURSE_DATA_URL, RECORD_SEARCHES } from './site-config.mjs';
-import { HEADER_CSS, PAGE_WIDTH, headerHtml } from './site-header.mjs';
+import { LAYOUT_CSS, PAGE_WIDTH, footerHtml, headerHtml } from './site-header.mjs';
+
+// 網址帶上內容雜湊（widget.js?v=…）：GitHub Pages 讓瀏覽器快取 10 分鐘，沒有這個的話更新後新頁面會配到舊程式
+const versioned = async file => `${file}?v=${createHash('sha256').update(await readFile(`site/${file}`)).digest('hex').slice(0, 10)}`;
 
 await rm('site', { recursive: true, force: true });
 await mkdir('site', { recursive: true });
@@ -17,9 +21,11 @@ await build({
   target: ['es2020'], outfile: 'site/admin.js', legalComments: 'none',
   define: { __ANALYTICS_URL__: JSON.stringify(ANALYTICS_URL), __COURSE_DATA_URL__: JSON.stringify(COURSE_DATA_URL) },
 });
-// 上傳頁：把共用頁首放進 admin.html 的 <!--SITE_HEADER--> 與 /*SITE_HEADER_CSS*/
+// 上傳頁：把共用版型放進 admin.html 的 /*SITE_LAYOUT_CSS*/、<!--SITE_HEADER--> 與 <!--SITE_FOOTER-->
 const adminHtml = (await readFile('scripts/admin.html', 'utf8'))
-  .replace('/*SITE_HEADER_CSS*/', HEADER_CSS)
+  .replace('/*SITE_LAYOUT_CSS*/', LAYOUT_CSS)
+  .replace('src="admin.js"', `src="${await versioned('admin.js')}"`)
+  .replace('<!--SITE_FOOTER-->', footerHtml())
   .replace('<!--SITE_HEADER-->', headerHtml({ current: 'admin', sub: '｜管理', right: '<div id="account" hidden><nav id="tabs" aria-label="管理功能"></nav><span id="who"></span><span id="account-actions"></span></div>' }));
 await writeFile('site/admin.html', adminHtml);
 // 給系所秘書用的申請單頁面：不需登入，樣式沿用 admin.html 的 <style>
@@ -40,8 +46,9 @@ ${adminHtml.match(/<style>[\s\S]*?<\/style>/)[0]}
 <body>
 ${headerHtml({ current: 'change' })}
 <main><div id="change"></div></main>
+${footerHtml()}
 <div id="change-sheet" hidden></div>
-<script src="change-form.js" defer></script>
+<script src="${await versioned('change-form.js')}" defer></script>
 </body>
 </html>
 `);
@@ -71,18 +78,16 @@ await writeFile('site/index.html', `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>清大課綱搜尋</title>
 <style>
-  body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: #fff; color: #222; font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; }
-${HEADER_CSS}
+  body { color: #222; font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; }
+${LAYOUT_CSS}
   /* 還沒搜尋：標題與搜尋框置中。有搜尋條件（body.searching）：移到上方並加寬，讓出空間給結果 */
-  main { flex: 1; width: 100%; max-width: 900px; margin: 0 auto; padding: clamp(40px, 17vh, 170px) 20px 48px; box-sizing: border-box; }
+  main { max-width: 900px; margin: 0 auto; padding: clamp(40px, 17vh, 170px) 20px 48px; box-sizing: border-box; }
   h1 { color: #721F6E; margin: 0; font-size: 42px; line-height: 1.25; text-align: center; }
   p.lead { margin: 10px 0 24px; color: #555; font-size: 18px; text-align: center; }
-  .searching main { max-width: ${PAGE_WIDTH}px; padding-top: 24px; }
-  .searching h1 { margin-bottom: 14px; font-size: 26px; text-align: left; }
+  .searching main { max-width: ${PAGE_WIDTH}px; padding-top: 28px; }
+  .searching h1 { margin-bottom: 16px; font-size: 28px; text-align: left; }
   .searching p.lead { display: none; }
-  footer { border-top: 1px solid #CFC8CF; font-size: 14px; color: #555; }
-  footer div { max-width: ${PAGE_WIDTH}px; margin: 0 auto; padding: 18px 20px; box-sizing: border-box; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; }
-  @media (max-width: 600px) { h1 { font-size: 30px; } p.lead { font-size: 16px; } .searching h1 { font-size: 22px; } }
+  @media (max-width: 600px) { h1 { font-size: 30px; } p.lead { font-size: 16px; } .searching h1 { font-size: 24px; } }
 </style>
 </head>
 <body>
@@ -92,7 +97,7 @@ ${headerHtml({ current: 'home', right: '<button type="button" class="site-lang" 
   <p class="lead" data-en="Past offerings, syllabi and course descriptions in one search.">歷年開課紀錄、課程大綱與簡述，一次找到。</p>
   <div id="nthu-syllabus-search" data-layout="home"></div>
 </main>
-<footer><div><span data-en="Division of Curriculum, National Tsing Hua University">國立清華大學 課務組</span><span data-en="Ext. 31392–31395, 34438, 34439">分機 31392~31395、34438、34439</span></div></footer>
+${footerHtml()}
 <script>
 // 首頁的語言按鈕在頁首：按下時通知小工具（nss-setlang），小工具切換後發出 nss-langchange，整頁文字再跟著換
 const host = document.getElementById('nthu-syllabus-search'), langBtn = document.getElementById('lang');
@@ -115,7 +120,7 @@ langBtn.addEventListener('click', () => host.dispatchEvent(new CustomEvent('nss-
 document.addEventListener('nss-langchange', e => applyLang(e.detail.lang));
 document.addEventListener('nss-searchchange', e => document.body.classList.toggle('searching', e.detail.active));
 </script>
-<script src="widget.js" defer></script>
+<script src="${await versioned('widget.js')}" defer></script>
 </body>
 </html>
 `);
