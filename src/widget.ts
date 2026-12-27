@@ -385,7 +385,9 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     inputWrap.addEventListener('focusout', e => { if (!inputWrap.contains(e.relatedTarget as Node | null)) popular.show([]); });
     inputWrap.addEventListener('keydown', e => { if (e.key === 'Escape' && !popular.el.hidden) { e.preventDefault(); input.focus(); popular.show([]); } });
   }
-  const wrap = h('div', { class: 'wrap' }, h('div', { class: 'lang-bar' }, langBtn), form,
+  // 網站首頁（data-layout="home"）：語言切換放在頁首、還沒搜尋時不顯示學期標題。嵌入 CMS 時沒有這個屬性，畫面不變
+  const isHome = host.getAttribute('data-layout') === 'home';
+  const wrap = h('div', { class: 'wrap' }, isHome ? null : h('div', { class: 'lang-bar' }, langBtn), form,
     h('div', { class: 'status-row', role: 'status' }, status, busy.el), list, more);
   root.append(wrap);
 
@@ -760,12 +762,15 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     const active = isActive(f);
     const label = (x: Messages) => scopeText(x);
 
-    if (keywords.length === 0 && activeChips().length === 0) {
+    const nothing = keywords.length === 0 && activeChips().length === 0;
+    if (isHome) host.dispatchEvent(new CustomEvent('nss-searchchange', { detail: { active: !nothing }, bubbles: true }));
+    if (nothing) {
       rows = []; shown = 0; more.hidden = true;
       toRecord = null; // 什麼都沒輸入就按搜尋，不算一次搜尋
       const sem = syllabusScope()[0];
       list.replaceChildren();
-      if (catalog.courses.length) setStatus(x => x.idle(label(x)));
+      if (isHome) setStatus(() => '');
+      else if (catalog.courses.length) setStatus(x => x.idle(label(x)));
       else if (sem) setStatus(x => x.idle(semNameById(sem.id)));
       return;
     }
@@ -952,6 +957,9 @@ export function mount(host: El, opts: string | MountOptions = {}) {
     openPanel(false);
   };
   panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); restorePanel(); openPanel(false); } });
+
+  // 外層頁面自己放語言按鈕時，用這個事件切換
+  host.addEventListener('nss-setlang', e => { const v = (e as CustomEvent).detail?.lang; if (isLang(v)) setLang(v); });
 
   renderChrome();
   setStatus(() => '', x => x.loadingList);

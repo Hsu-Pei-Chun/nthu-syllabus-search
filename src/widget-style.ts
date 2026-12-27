@@ -190,6 +190,7 @@ td .linkish { min-height: 0; text-align: left; }
   .suggest { right: -60px; } /* 延伸到搜尋按鈕下方，和整列同寬 */
   .scope { width: 100%; }
   .seg { width: 100%; flex-wrap: nowrap; }
+  :host([data-layout="home"]) .seg { flex-wrap: wrap; } /* 首頁英文版的按鈕較長，放不下時換行 */
   .seg button { flex: 1 1 auto; padding: 0 6px; }
   .help-toggle { margin-left: 0; }
   /* 手機版的篩選是全螢幕面板，底部按鈕顯示符合的課程數 */

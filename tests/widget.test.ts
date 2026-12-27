@@ -596,4 +596,26 @@ describe('中英雙語', () => {
     w.setLang('en');
     expect(seen).toEqual(['en']);
   });
+
+  it('首頁版面：語言由外層按鈕切換，沒搜尋時不顯示學期標題，並通知外層是否有搜尋條件', async () => {
+    const seen: boolean[] = [];
+    const listen = (e: Event) => seen.push((e as CustomEvent).detail.active);
+    document.body.addEventListener('nss-searchchange', listen);
+    const w = await setup({ 'data-layout': 'home' });
+    expect(w.$('.lang-bar')).toBeNull();
+    expect(w.$('.status').textContent).toBe('');
+    (w.root as ShadowRoot).host.dispatchEvent(new CustomEvent('nss-setlang', { detail: { lang: 'en' } }));
+    expect(w.lang).toBe('en');
+    expect(seen.at(-1)).toBe(false);
+    await w.search('人工智慧');
+    expect(seen.at(-1)).toBe(true);
+    expect(w.$('.status').textContent).not.toBe('');
+    document.body.removeEventListener('nss-searchchange', listen);
+  });
+
+  it('嵌入版不受首頁版面影響', async () => {
+    const w = await setup();
+    expect(w.$('.lang-bar .lang-toggle')).not.toBeNull();
+    expect(w.$('.status').textContent).not.toBe('');
+  });
 });

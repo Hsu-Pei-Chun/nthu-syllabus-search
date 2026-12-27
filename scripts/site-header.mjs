@@ -1,21 +1,42 @@
-// 首頁與上傳頁共用的頁首（header）：同樣的高度、字級、內容寬度，品牌文字對齊下方內容的左緣。
-// build-site.mjs 把 HEADER_CSS 與 headerHtml() 放進兩個頁面；要改頁首只改這裡。
+// 首頁、申請單頁與管理頁共用的頁首（header）：同樣的高度、字級、內容寬度與選單，品牌文字對齊下方內容的左緣。
+// build-site.mjs 把 HEADER_CSS 與 headerHtml() 放進各頁面；要改頁首只改這裡。
 export const PAGE_WIDTH = 1160;
 
 export const HEADER_CSS = `
-  .site-header { background: #721F6E; color: #fff; }
-  .site-header .bar-in { max-width: ${PAGE_WIDTH}px; margin: 0 auto; padding: 0 20px; min-height: 60px; display: flex; justify-content: space-between; align-items: center; gap: 12px; box-sizing: border-box; }
-  .site-header .brand { color: #fff; text-decoration: none; font-weight: 700; font-size: 17px; }
-  .site-header .brand:hover { color: #fff; text-decoration: underline; }
-  .site-header .brand-sub { font-weight: 400; opacity: .85; }
-  @media (max-width: 600px) { .site-header .brand { font-size: 15px; } .site-header .brand-sub { display: none; } }
+  .site-header { background: #fff; color: #222; border-bottom: 1px solid #CFC8CF; }
+  .site-header .bar-in { max-width: ${PAGE_WIDTH}px; margin: 0 auto; padding: 8px 20px; min-height: 60px; display: flex; justify-content: space-between; align-items: center; gap: 4px 16px; box-sizing: border-box; }
+  .site-header .brand { color: #721F6E; text-decoration: none; font-weight: 700; font-size: 17px; }
+  .site-header .brand:hover { color: #44033F; text-decoration: underline; }
+  .site-header .brand-sub { font-weight: 400; }
+  .site-nav { display: flex; margin-left: auto; }
+  .site-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; color: #222; font-size: 15px; text-decoration: none; white-space: nowrap; }
+  .site-nav a:hover { color: #721F6E; }
+  .site-nav a[aria-current] { color: #721F6E; font-weight: 700; box-shadow: inset 0 -3px 0 #721F6E; }
+  .site-lang { min-height: 36px; padding: 0 14px; border: 1px solid #CFC8CF; border-radius: 999px; background: #fff; color: #721F6E; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .site-lang:hover { border-color: #721F6E; background: #F6F4F6; }
+  .site-header :focus-visible { outline: 2px solid #721F6E; outline-offset: 2px; }
+  /* 手機：品牌一行、選單一行 */
+  @media (max-width: 760px) {
+    .site-header .bar-in { flex-wrap: wrap; padding-bottom: 0; }
+    .site-header .brand { font-size: 16px; line-height: 44px; }
+    .site-nav { order: 9; width: 100%; margin: 0 -10px; }
+    .site-nav a { padding: 0 10px; }
+    .site-lang { min-height: 44px; }
+  }
 `;
 
-/** sub：品牌後的頁面名稱（如「｜資料上傳」）；right：右側內容（如帳號與登出鈕）；brandEn：英文介面的品牌文字 */
-export function headerHtml({ sub = '', right = '', brandEn = '' } = {}) {
-  const en = brandEn ? ` data-en="${brandEn}"` : '';
+const NAV = [
+  ['home', './', '課程搜尋', 'Courses'],
+  ['change', 'change-form.html', '課程異動申請', 'Course changes'],
+  ['admin', 'admin.html', '管理者登入', 'Sign in'],
+];
+
+/** current：目前頁面（home／change／admin）；sub：品牌後的頁面名稱（如「｜管理」）；right：右側內容（如帳號與登出鈕） */
+export function headerHtml({ current = '', sub = '', right = '' } = {}) {
+  const links = NAV.map(([id, href, zh, en]) => `<a href="${href}" data-en="${en}"${id === current ? ' aria-current="page"' : ''}>${zh}</a>`).join('');
   return `<header class="site-header"><div class="bar-in">
-  <a class="brand" href="./"><span${en}>國立清華大學 課綱搜尋</span>${sub ? `<span class="brand-sub">${sub}</span>` : ''}</a>
+  <a class="brand" href="./"><span data-en="NTHU Syllabus Search">國立清華大學 課綱搜尋</span>${sub ? `<span class="brand-sub">${sub}</span>` : ''}</a>
+  <nav class="site-nav" aria-label="主選單">${links}</nav>
   ${right}
 </div></header>`;
 }
