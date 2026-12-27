@@ -87,7 +87,7 @@ ${headerHtml({ brandEn: 'National Tsing Hua University · Syllabus Search' })}
   <p class="lead" data-en="Search past course offerings plus every published syllabus (PDF and text), course description and tag.">搜尋歷年開課紀錄，以及校方公告的課程大綱（PDF 與文字檔）、課程簡述與 TAG，找出相關課程。</p>
   <div id="nthu-syllabus-search"></div>
 </main>
-<footer><a href="change-form.html" data-en="Department staff: course change form">系所秘書：課程異動申請單</a><a href="admin.html" data-en="Admin sign-in">管理者登入</a></footer>
+<footer><a href="change-form.html" data-en="Course change form">課程異動申請</a><a href="admin.html" data-en="Admin sign-in">管理者登入</a></footer>
 <script>
 // 示範頁跟著小工具的語言切換（小工具切換時會發出 nss-langchange 事件）
 const texts = [...document.querySelectorAll('[data-en]')].map(el => [el, el.textContent]);
