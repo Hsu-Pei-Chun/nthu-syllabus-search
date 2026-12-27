@@ -1,10 +1,10 @@
 {
  "semester": "11520",
- "updatedAt": "2026-12-27T14:32:41.660Z",
+ "updatedAt": "2026-12-27T15:00:24.107Z",
  "updatedBy": "nthu",
  "phases": {
   "p1": {
-   "deadline": "2026-12-27",
+   "deadline": "2026-12-26",
    "start": "2026-12-28T00:00",
    "end": "2026-12-31T23:59"
   },
