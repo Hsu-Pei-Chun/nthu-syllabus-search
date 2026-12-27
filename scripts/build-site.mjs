@@ -22,6 +22,29 @@ const adminHtml = (await readFile('scripts/admin.html', 'utf8'))
   .replace('/*SITE_HEADER_CSS*/', HEADER_CSS)
   .replace('<!--SITE_HEADER-->', headerHtml({ sub: '｜管理', right: '<div id="account" hidden><nav id="tabs" aria-label="管理功能"></nav><span id="who"></span><span id="account-actions"></span></div>' }));
 await writeFile('site/admin.html', adminHtml);
+// 給系所秘書用的申請單頁面：不需登入，樣式沿用 admin.html 的 <style>
+await build({
+  entryPoints: ['src/change-page.ts'], bundle: true, minify: true, format: 'iife',
+  target: ['es2020'], outfile: 'site/change-form.js', legalComments: 'none',
+  define: { __COURSE_DATA_URL__: JSON.stringify(COURSE_DATA_URL) },
+});
+await writeFile('site/change-form.html', `<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>課程異動申請單｜國立清華大學</title>
+${adminHtml.match(/<style>[\s\S]*?<\/style>/)[0]}
+</head>
+<body>
+${headerHtml({ sub: '｜課程異動申請單' })}
+<main><div id="change"></div></main>
+<div id="change-sheet" hidden></div>
+<script src="change-form.js" defer></script>
+</body>
+</html>
+`);
 // 上傳頁的 Excel 範本（欄位標題同課務組現行的檔案，附兩筆 115 下的資料當示範，另有「說明」工作表）
 await cp('scripts/templates', 'site/templates', { recursive: true });
 // offerings.json 是匯入用的原始資料、uploads.json 是上傳紀錄（上傳頁直接讀 repo），小工具用不到，不必發布
