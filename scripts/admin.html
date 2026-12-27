@@ -113,7 +113,7 @@
     td[data-l="檔案"], td:last-child { grid-column: 1 / -1; font-size: 13px; }
   }
 
-  /* 頁籤：資料上傳／搜尋分析 */
+  /* 頁籤：資料上傳／課程異動申請單／搜尋分析 */
   #tabs { display: flex; gap: 4px; }
   .tab { min-height: 44px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 8px; color: #fff; text-decoration: none; }
   .tab:hover { color: #fff; background: rgb(255 255 255 / .12); }
@@ -160,6 +160,61 @@
   .act:disabled { opacity: .5; }
   .plain li { justify-content: space-between; min-height: 40px; } .plain span { overflow-wrap: anywhere; min-width: 0; }
 
+  /* 課程異動申請單 */
+  #change, #change-body, .change-list { display: flex; flex-direction: column; gap: 20px; }
+  #change .panel h2 { margin-bottom: 8px; } #change .panel > .hint, #change-preview .hint { margin-top: 10px; } #change .panel > .actions, #change-msg > * { margin-top: 14px; }
+  #change .msg.error { padding: 8px 12px; } #change-results:empty { display: none; }
+  #change input[type=text], #change textarea { width: 100%; }
+  textarea { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font: inherit; background: var(--surface); color: inherit; resize: vertical; }
+  #change input:disabled { background: var(--bg); color: var(--muted); }
+  .field { display: block; min-width: 0; } .field > span { display: block; font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+  .fields { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 14px; }
+  .results { list-style: none; margin: 10px 0 0; padding: 0; max-height: 380px; overflow-y: auto; }
+  .results li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .results .c { flex: 1; min-width: 0; overflow-wrap: anywhere; } .results small { display: block; color: var(--muted); font-size: 13px; }
+  .code { font-variant-numeric: tabular-nums; white-space: pre; }
+  .change-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .change-head p { margin: 0; color: var(--muted); font-size: 14px; }
+  .picks { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 10px 0 0; padding: 0; border: 0; } .picks legend { font-weight: 700; font-size: 14px; padding: 0; }
+  .edit { border-top: 1px solid var(--line); padding: 14px 0; display: grid; grid-template-columns: minmax(0, 35fr) minmax(0, 65fr); gap: 6px 20px; }
+  .edit h3 { grid-column: 1 / -1; margin: 0; font-size: 15px; color: var(--primary); }
+  .edit .was { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; } .edit .was p { margin: 0; }
+  .edit .now { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .row { display: flex; gap: 8px; align-items: flex-start; } .row > .field, .row > input { flex: 1; } .row > .btn { flex: none; height: 44px; }
+  .row .field + .field { flex: 1.2; } .row .field ~ .btn { margin-top: 26px; }
+  .count { font-size: 13px; color: var(--muted); } .count.over { color: var(--wait); }
+  .radios { margin: 0; padding: 0; border: 0; } .radios legend { font-weight: 700; font-size: 14px; padding: 0; }
+  .confirm { grid-column: 1 / -1; background: var(--tint); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+  .confirm p { margin: 0; overflow-wrap: anywhere; }
+  .problems { color: var(--bad); background: var(--bad-bg); border-radius: 8px; padding: 10px 12px; font-size: 14px; margin-bottom: 10px; } .problems ul { margin: 4px 0 0; padding-left: 20px; }
+  @media (max-width: 760px) { .fields, .edit { grid-template-columns: minmax(0, 1fr); } }
+
+  /* 申請單本體（A4 直式）：科號課名一欄，其餘寬度原始資料 35%、擬異動內容 65% */
+  #change-sheet { overflow-x: auto; padding: 4px 20px 48px; }
+  .sheet { width: 210mm; margin: 0 auto; padding: 14mm 12mm; background: #fff; color: #000; box-shadow: 0 2px 14px rgb(0 0 0 / .14); font-size: 10.5pt; line-height: 1.45; }
+  .sheet h1 { font-size: 17pt; text-align: center; color: #000; }
+  .sheet .meta { display: flex; justify-content: space-between; gap: 16px; margin: 8px 0 6px; }
+  .sheet .meta small { font-size: 9pt; }
+  .sheet table { display: table; table-layout: fixed; font-size: 10.5pt; }
+  .sheet thead { display: table-header-group; } .sheet tbody { display: table-row-group; break-inside: avoid; } .sheet tr { display: table-row; padding: 0; }
+  .sheet th, .sheet td { display: table-cell; border: 1px solid #000; padding: 5px 7px; color: #000; font-size: 10.5pt; white-space: normal; overflow-wrap: anywhere; vertical-align: top; }
+  .sheet th { text-align: center; background: #eee; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .sheet tr:last-child td { border-bottom: 1px solid #000; }
+  .sheet .code { font-weight: 700; }
+  .sheet td.after { font-size: 15pt; font-weight: 700; line-height: 1.35; }
+  .sheet td p { margin: 0; }
+  .sheet td.extra { font-size: 9pt; }
+  .sheet .sign { break-inside: avoid; margin-top: 12mm; display: flex; flex-direction: column; gap: 9mm; }
+  .sheet .sign div { display: flex; gap: 8mm; } .sheet .sign span { flex: 1; display: flex; align-items: flex-end; white-space: nowrap; }
+  .sheet .sign i { flex: 1; min-height: 1.5em; border-bottom: 1px solid #000; font-style: normal; padding: 0 4px; white-space: normal; }
+  @page { size: A4 portrait; margin: 12mm 12mm 15mm; @bottom-center { content: "第 " counter(page) " 頁，共 " counter(pages) " 頁"; font-size: 9pt; } }
+  @media print {
+    body.sheet-open { background: #fff; }
+    body.sheet-open > *:not(#change-sheet) { display: none !important; }
+    body.sheet-open #change-sheet { overflow: visible; padding: 0; }
+    .sheet { width: auto; margin: 0; padding: 0; box-shadow: none; }
+  }
+
   /* 未登入：只顯示置中的登入卡片 */
   body.signed-out .top { display: none; }
   body.signed-out main { min-height: calc(100vh - 60px); justify-content: center; align-items: center; padding-top: 40px; padding-bottom: 80px; }
@@ -198,7 +253,7 @@
   <section id="login" class="login-wrap" hidden>
     <div class="panel login">
       <h1 class="login-title">管理者登入</h1>
-      <p class="lead">登入後可上傳當學期的課程資料、查看搜尋分析。</p>
+      <p class="lead">登入後可上傳當學期的課程資料、產生課程異動申請單、查看搜尋分析。</p>
       <form id="login-form">
         <label><span>帳號</span><input id="user" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
         <label><span>密碼</span><input id="password" type="password" autocomplete="current-password" required></label>
@@ -220,7 +275,11 @@
   </div>
 
   <div id="report" hidden></div>
+
+  <div id="change" hidden></div>
 </main>
+<!-- 課程異動申請單：預覽與列印用的 A4 內容，放在 main 外面，列印時只印這一塊 -->
+<div id="change-sheet" hidden></div>
 <script src="admin.js" defer></script>
 </body>
 </html>

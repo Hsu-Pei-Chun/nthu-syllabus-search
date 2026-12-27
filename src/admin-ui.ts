@@ -15,10 +15,10 @@ export const icons = {
 };
 
 // ---- 按鈕：主要（primary）／次要（secondary），small 是圓角小按鈕 ----
-export type ButtonOpts = { variant?: 'primary' | 'secondary'; small?: boolean; grow?: boolean; id?: string; action?: string; type?: 'button' | 'submit'; disabled?: boolean; icon?: string };
+export type ButtonOpts = { variant?: 'primary' | 'secondary'; small?: boolean; grow?: boolean; id?: string; action?: string; type?: 'button' | 'submit'; disabled?: boolean; icon?: string; ariaLabel?: string; data?: Record<string, string> };
 export function button(label: string, o: ButtonOpts = {}): string {
   const cls = ['btn', o.variant === 'secondary' ? 'secondary' : '', o.small ? 'small' : '', o.grow ? 'grow' : ''].filter(Boolean).join(' ');
-  return `<button${attrs({ type: o.type ?? 'button', class: cls, id: o.id, 'data-action': o.action, disabled: o.disabled })}>${o.icon ?? ''}${esc(label)}</button>`;
+  return `<button${attrs({ type: o.type ?? 'button', class: cls, id: o.id, 'data-action': o.action, 'aria-label': o.ariaLabel, disabled: o.disabled, ...Object.fromEntries(Object.entries(o.data ?? {}).map(([k, v]) => [`data-${k}`, v])) })}>${o.icon ?? ''}${esc(label)}</button>`;
 }
 
 /** 文字連結（含下載範本這種帶圖示的連結）；external 會開新分頁 */
@@ -101,3 +101,18 @@ export const rankList = (rows: string[], cls = '') => `<ol class="rank${cls ? ` 
 /** 清單每列右側的文字按鈕（隱藏／恢復） */
 export const rowAction = (label: string, ariaLabel: string, data: Record<string, string>) =>
   `<button${attrs({ type: 'button', class: 'act', 'aria-label': ariaLabel, ...Object.fromEntries(Object.entries(data).map(([k, v]) => [`data-${k}`, v])) })}>${esc(label)}</button>`;
+
+// ---- 課程異動申請單 ----
+/** 表單欄位：標籤＋輸入元件（control 是 input()、textarea() 或自訂的 HTML） */
+export const field = (label: string, control: string, cls = '') => `<label class="field${cls ? ` ${cls}` : ''}"><span>${esc(label)}</span>${control}</label>`;
+export const input = (value: string, a: Attrs = {}) => `<input${attrs({ type: 'text', autocomplete: 'off', ...a, value })}>`;
+export const textarea = (value: string, a: Attrs = {}) => `<textarea${attrs({ rows: '3', ...a })}>${esc(value)}</textarea>`;
+/** 單一勾選（data-* 由呼叫端決定） */
+export const check = (label: string, checked: boolean, a: Attrs = {}) => `<label class="check"><input${attrs({ type: 'checkbox', checked, ...a })}><span>${esc(label)}</span></label>`;
+/** 一組單選 */
+export const radios = (legend: string, name: string, items: [value: string, label: string][], value: string, a: Attrs = {}) =>
+  `<fieldset class="radios"><legend>${esc(legend)}</legend>${items.map(([v, label]) => `<label class="check"><input${attrs({ type: 'radio', name, value: v, checked: v === value, ...a })}><span>${esc(label)}</span></label>`).join('')}</fieldset>`;
+/** 輸入建議清單（可以選，也可以自己打） */
+export const datalist = (id: string, values: string[]) => `<datalist id="${esc(id)}">${values.map(v => `<option value="${esc(v)}"></option>`).join('')}</datalist>`;
+/** 多項問題的紅底清單 */
+export const problems = (title: string, items: string[]) => `<div class="problems" role="alert"><b>${esc(title)}</b><ul>${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>`;
