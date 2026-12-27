@@ -1,0 +1,27 @@
+{
+ "semester": "11520",
+ "updatedAt": "2026-12-27T12:37:32.679Z",
+ "updatedBy": "nthu",
+ "phases": {
+  "p1": {
+   "deadline": "2026/01/27",
+   "start": "",
+   "end": ""
+  },
+  "p2": {
+   "deadline": "2027/01/10",
+   "start": "",
+   "end": ""
+  },
+  "p3": {
+   "deadline": "2027/01/18",
+   "start": "",
+   "end": ""
+  },
+  "add": {
+   "deadline": "",
+   "start": "",
+   "end": ""
+  }
+ }
+}
