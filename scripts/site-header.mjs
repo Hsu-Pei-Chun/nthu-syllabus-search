@@ -1,28 +1,32 @@
-// 首頁、申請單頁與管理頁共用的頁首（header）：同樣的高度、字級、內容寬度與選單，品牌文字對齊下方內容的左緣。
-// build-site.mjs 把 HEADER_CSS 與 headerHtml() 放進各頁面；要改頁首只改這裡。
+// 首頁、申請單頁與管理頁共用的版型：白底、頁首（header）、頁尾（footer）。品牌文字對齊下方內容的左緣，選單在每一頁的位置都相同。
+// build-site.mjs 把 LAYOUT_CSS、headerHtml() 與 footerHtml() 放進各頁面；要改頁首或頁尾只改這裡。
 export const PAGE_WIDTH = 1160;
 
-export const HEADER_CSS = `
-  .site-header { background: #fff; color: #222; border-bottom: 1px solid #CFC8CF; }
+export const LAYOUT_CSS = `
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: #fff; }
+  main { flex: 1; width: 100%; }
+  .site-header { background: #fff; color: #222; border-bottom: 1px solid #CFC8CF; line-height: 1.6; }
   .site-header .bar-in { max-width: ${PAGE_WIDTH}px; margin: 0 auto; padding: 8px 20px; min-height: 60px; display: flex; justify-content: space-between; align-items: center; gap: 4px 16px; box-sizing: border-box; }
   .site-header .brand { color: #721F6E; text-decoration: none; font-weight: 700; font-size: 17px; }
   .site-header .brand:hover { color: #44033F; text-decoration: underline; }
   .site-header .brand-sub { font-weight: 400; }
-  .site-nav { display: flex; margin-left: auto; }
+  .site-nav { display: flex; order: 2; margin-right: -14px; } /* 選單永遠靠右；語言按鈕（只有首頁有）放在選單左邊，選單才不會移位 */
   .site-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; color: #222; font-size: 15px; text-decoration: none; white-space: nowrap; }
   .site-nav a:hover { color: #721F6E; }
   .site-nav a[aria-current] { color: #721F6E; font-weight: 700; box-shadow: inset 0 -3px 0 #721F6E; }
-  .site-lang { min-height: 36px; padding: 0 14px; border: 1px solid #CFC8CF; border-radius: 999px; background: #fff; color: #721F6E; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .site-lang { margin-left: auto; min-height: 36px; padding: 0 14px; border: 1px solid #CFC8CF; border-radius: 999px; background: #fff; color: #721F6E; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
   .site-lang:hover { border-color: #721F6E; background: #F6F4F6; }
   .site-header :focus-visible { outline: 2px solid #721F6E; outline-offset: 2px; }
   /* 手機：品牌一行、選單一行 */
   @media (max-width: 760px) {
     .site-header .bar-in { flex-wrap: wrap; padding-bottom: 0; }
     .site-header .brand { font-size: 16px; line-height: 44px; }
-    .site-nav { order: 9; width: 100%; margin: 0 -10px; }
+    .site-nav { width: 100%; margin: 0 -10px; }
     .site-nav a { padding: 0 10px; }
     .site-lang { min-height: 44px; }
   }
+  .site-footer { border-top: 1px solid #CFC8CF; background: #fff; font-size: 14px; line-height: 1.6; color: #555; }
+  .site-footer div { max-width: ${PAGE_WIDTH}px; margin: 0 auto; padding: 18px 20px; box-sizing: border-box; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; }
 `;
 
 const NAV = [
@@ -40,3 +44,5 @@ export function headerHtml({ current = '', sub = '', right = '' } = {}) {
   ${right}
 </div></header>`;
 }
+
+export const footerHtml = () => `<footer class="site-footer"><div><span data-en="Division of Curriculum, National Tsing Hua University">國立清華大學 課務組</span><span data-en="Ext. 31392–31395, 34438, 34439">分機 31392~31395、34438、34439</span></div></footer>`;
