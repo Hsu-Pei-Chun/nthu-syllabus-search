@@ -216,7 +216,7 @@ export function createReport(root: HTMLElement, auth: { token: () => string; onE
       <div class="two">
         <section class="panel"><h2>熱門關鍵字</h2>
           ${ui.hint('只計學生自己輸入的次數，少於 5 次的不列出。')}
-          <label class="check"><input type="checkbox" data-action="popular"${r.popular.on ? ' checked' : ''}><span>在搜尋頁公開熱門搜尋（近 30 天前 8 名，不含教師姓名）</span></label>
+          ${ui.check('在搜尋頁公開熱門搜尋（近 30 天前 8 名，不含教師姓名）', r.popular.on, { 'data-action': 'popular' })}
           ${top.length || others.length ? ui.rankList([...top.map((k, i) => row(k, i + 1)), ...others.map(k => row(k, ''))]) : none}
         </section>
         <div>

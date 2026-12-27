@@ -334,7 +334,7 @@ async function onFile(card: HTMLElement, file: File) {
     ])
     + (drop
       ? ui.warning(`比現有資料少很多：${n(existing)} ${unit} → ${n(check.count)} ${unit}`, `上傳會整份取代，不在這個檔案裡的課會從 ${short(semester)} 移除。如果檔案只列了有異動的課，請改用完整的檔案。`)
-        + ui.checkbox('我確認這是完整的檔案，要取代現有資料', 'confirm')
+        + ui.check('我確認這是完整的檔案，要取代現有資料', false, { 'data-action': 'confirm' })
       : `<p>上傳後會取代 ${esc(what)}，其他學期不受影響。</p>`)
     + ui.actions(ui.button('上傳並取代', { action: 'go', grow: true, disabled: drop }), againButton()),
   ), true);
