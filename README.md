@@ -117,7 +117,7 @@ npx tsx src/build-index.ts 給培鈞_近5年課程.xlsx
 
 ## 課程異動申請單
 
-上傳頁的「課程異動申請單」頁籤（`admin.html#change`，同一組管理者帳號）。搜尋並加入課程、勾選要異動的項目、只填擬異動內容，再產生 A4 直式申請單，用瀏覽器列印或另存 PDF（2026-12-27 課務組需求）。
+給系所秘書用的頁面是 **https://hsu-pei-chun.github.io/nthu-syllabus-search/change-form.html** ，不需登入，只能產生申請單（不對外連結，搜尋引擎不收錄）；後台的「課程異動申請單」頁籤（`admin.html#change`）是同一個工具。後台帳號可以覆蓋課程資料，不要發給秘書。搜尋並加入課程、勾選要異動的項目、只填擬異動內容，再產生 A4 直式申請單，用瀏覽器列印或另存 PDF（2026-12-27 課務組需求）。
 
 - **資料來源**：學校公開課程 JSON（`open_course_data.json`，學校每天更新），第一次切到頁籤時下載。學校網站不允許其他網頁直接讀取，所以經 `nthu-courses-excel` 的 Cloudflare Worker 轉送，網址在 `scripts/site-config.mjs` 的 `COURSE_DATA_URL`；Worker 會快取最多約 1 小時。申請單印出擷取時間
 - **不儲存**：填寫內容只在該分頁，重新整理就清空，不會送到任何伺服器
@@ -125,7 +125,7 @@ npx tsx src/build-index.ts 給培鈞_近5年課程.xlsx
 - **檢查**：未選課、未勾選項目、和原始資料相同、人限不是 0–999 的整數、漏填。人限 0 是合法值（公開資料有 139 門）。內容超過公開資料欄位長度時只提醒，不擋
 - **時間異動**：另外顯示必選修說明、第一二專長對應，並要求確認課程屬性、學生通知；送件日期在 `CLASH_FROM`（116 年 2 月 1 日）以後還要填衝堂與協調情形。確認事項的文字在 `src/course-change.ts` 的 `CONFIRM`
 - 公開資料的授課語言只有「中」「英」，分不出英語授課與條件式英語授課
-- 程式：`src/course-change.ts`（解析、檢查、對照內容）、`src/admin-change.ts`（畫面），申請單樣式在 `scripts/admin.html`；開課單位名稱取自建置時產生的 `data/depts.json`
+- 程式：`src/course-change.ts`（解析、檢查、對照內容）、`src/admin-change.ts`（畫面）、`src/change-page.ts`（獨立頁面），申請單樣式在 `scripts/admin.html`；開課單位名稱取自建置時產生的 `data/depts.json`
 
 ## 搜尋分析：學生最常找哪些課
 
