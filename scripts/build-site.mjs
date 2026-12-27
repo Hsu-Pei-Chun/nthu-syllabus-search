@@ -1,7 +1,7 @@
 // 產生 GitHub Pages 網站：site/widget.js（打包的小工具）、site/data/（資料檔）、site/index.html（示範與嵌入說明）
 import { build } from 'esbuild';
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { ANALYTICS_URL, RECORD_SEARCHES } from './site-config.mjs';
+import { ANALYTICS_URL, COURSE_DATA_URL, RECORD_SEARCHES } from './site-config.mjs';
 import { HEADER_CSS, PAGE_WIDTH, headerHtml } from './site-header.mjs';
 
 await rm('site', { recursive: true, force: true });
@@ -15,7 +15,7 @@ await build({
 await build({
   entryPoints: ['src/admin.ts'], bundle: true, minify: true, format: 'iife',
   target: ['es2020'], outfile: 'site/admin.js', legalComments: 'none',
-  define: { __ANALYTICS_URL__: JSON.stringify(ANALYTICS_URL) },
+  define: { __ANALYTICS_URL__: JSON.stringify(ANALYTICS_URL), __COURSE_DATA_URL__: JSON.stringify(COURSE_DATA_URL) },
 });
 // 上傳頁：把共用頁首放進 admin.html 的 <!--SITE_HEADER--> 與 /*SITE_HEADER_CSS*/
 const adminHtml = (await readFile('scripts/admin.html', 'utf8'))
@@ -26,6 +26,9 @@ await writeFile('site/admin.html', adminHtml);
 await cp('scripts/templates', 'site/templates', { recursive: true });
 // offerings.json 是匯入用的原始資料、uploads.json 是上傳紀錄（上傳頁直接讀 repo），小工具用不到，不必發布
 await cp('data', 'site/data', { recursive: true, filter: src => !src.endsWith('.tmp') && !src.endsWith('offerings.json') && !src.endsWith('uploads.json') });
+// 系所代碼 → 名稱：課程異動申請單帶出開課單位用，不必為此下載整份 courses.json
+const { depts } = JSON.parse(await readFile('data/courses.json', 'utf8'));
+await writeFile('site/data/depts.json', JSON.stringify(Object.fromEntries(Object.entries(depts).map(([code, d]) => [code, d.zh]))));
 // 課綱檔裡匯入用的欄位（etag、lastModified、pages、error、source）小工具用不到，發布時拿掉以減少下載量
 const UNUSED = ['etag', 'lastModified', 'pages', 'error', 'source'];
 for (const name of await readdir('site/data')) {

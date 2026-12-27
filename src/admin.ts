@@ -12,6 +12,7 @@ import { esc } from './admin-ui.ts';
 import { combobox, type Combobox } from './combobox.ts';
 import { COMBO_CSS } from './widget-style.ts';
 import { createReport } from './admin-report.ts';
+import { createChangeForm } from './admin-change.ts';
 
 const WORKER = ((document.querySelector('meta[name="nss-upload-api"]') as HTMLMetaElement | null)?.content ?? '').replace(/\/+$/, '');
 const TOKEN_KEY = 'nss-admin-session';
@@ -119,15 +120,18 @@ const report = createReport($('#report'), {
   token: () => token,
   onExpired: () => { expire(); renderLogin('登入已過期，請重新登入'); },
 });
-/** 網址的 #report 決定顯示哪一頁，重新整理後停在同一頁 */
+const changeForm = createChangeForm($('#change'), $('#change-sheet'));
+const TABS = [['upload', '資料上傳'], ['change', '課程異動申請單'], ['report', '搜尋分析']] as const;
+/** 網址的 #report、#change 決定顯示哪一頁，重新整理後停在同一頁 */
 function showTab() {
   if (!token || document.body.classList.contains('signed-out')) return;
-  const onReport = location.hash === '#report';
-  $('#tabs').innerHTML = ui.tab('資料上傳', '#upload', !onReport) + ui.tab('搜尋分析', '#report', onReport);
-  $('#upload-top').hidden = onReport;
-  $('#app').hidden = onReport;
-  $('#report').hidden = !onReport;
-  if (onReport) void report.show();
+  const current = TABS.find(([id]) => location.hash === `#${id}`)?.[0] ?? 'upload';
+  $('#tabs').innerHTML = TABS.map(([id, label]) => ui.tab(label, `#${id}`, id === current)).join('');
+  $('#upload-top').hidden = current !== 'upload';
+  $('#app').hidden = current !== 'upload';
+  $('#report').hidden = current !== 'report';
+  changeForm.setVisible(current === 'change');
+  if (current === 'report') void report.show();
 }
 
 function renderLogin(msg = '') {
@@ -135,6 +139,7 @@ function renderLogin(msg = '') {
   $('#login').hidden = false;
   $('#app').hidden = true;
   $('#report').hidden = true;
+  changeForm.setVisible(false);
   $('#sem-wrap').hidden = true;
   $('#account').hidden = true;
   $('#login-msg').innerHTML = msg ? ui.message(msg, 'error') : '';
