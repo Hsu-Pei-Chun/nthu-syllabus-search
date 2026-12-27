@@ -22,6 +22,8 @@ export const CONFIRM = {
   /** 增開課程的課程性質 */
   nature: { before: '曾開設', approved: '課綱之前已審過，因故未開', first: '首次開設新課' },
   notice: { sent: '已通知修課學生', none: '目前沒有修課學生，無需通知' },
+  /** 停開時通知修課學生的情形；＿＿＿ 換成目前修課人數 */
+  stopNotice: { told: '目前修課人數＿＿＿人，已通知', none: '目前尚無學生選課，無須通知' },
   clash: { none: '已確認修課學生沒有衝堂', settled: '有學生衝堂，已協調完成' },
 } as const;
 type KeyOf<K extends keyof typeof CONFIRM> = keyof (typeof CONFIRM)[K];
@@ -40,9 +42,12 @@ export const TEXTS = {
     '學士班必修課程(含校定必修)停開：需檢附系課程委員會議的同意停開記錄。由課務組送交教務長核定。',
     '學士班選修及研究所課程停開：課務組逕行受理。',
   ],
+  stopNotify: '請利用「校務資訊管理系統→選課→修課名單暨點名單」之寄信功能，通知所有已選課學生（含已選上及待亂數分發者）本課程停開訊息，以利學生及早調整修課規劃。',
   nameZh: '中文課程名稱：限 20 個中文字以內（對應系統上限為 40 bytes）。請注意：標點符號與空格亦計入字數，超過部分將無法儲存或導致顯示異常。',
   nameEn: '英文課程名稱：限 100 bytes。以英文字母為主計算，若含特殊符號、空格或非英文字元亦納入總長度。',
   category: '此欄限通識中心才能異動',
+  /** 增開課程的通識類別 */
+  categoryNew: '由通識中心判定，系所可以略過不填。',
   /** 增開課程申請表另外加註 */
   added: '課務組儘可能於收件當天建置完成，請開課單位上網確認後，迅速通知教師上網維護課程大綱。',
   contact: ['課務組傳真5721960   分機31392~31395、34438、34439', '原則上課務組收件當天即會更新，請於次日上網確認異動結果。'],
@@ -155,7 +160,9 @@ export type Change = {
   slots: ChangeSlot[]; teachers: string[]; required: string[]; specialty: string[]; programs: string[];
   cap: string; noCap: boolean; reserve: string; limit: string; note: string; lang: string; credits: string; nameZh: string; nameEn: string;
   /** 通識對象的代碼；'' 還沒選，'none' 刪除 */
-  geTarget: string; geCategory: string; stopReason: string;
+  geTarget: string; geCategory: string;
+  /** 停開：理由、通知修課學生的情形、目前修課人數（已通知時才有） */
+  stopReason: string; stopNotice: '' | KeyOf<'stopNotice'>; stopCount: string;
 } & TimeAnswers;
 /** 時間異動要另外回答的事項；取消「上課時間」時全部清空 */
 type TimeAnswers = {
@@ -184,7 +191,7 @@ export function newChange(c: Course): Change {
   return {
     on: {}, slots: originalSlots(c), teachers: c.teachers.map(t => t.zh), required: [...c.required], specialty: [...c.specialty], programs: [...c.programs],
     cap: c.cap, noCap: false, reserve: c.reserve, limit: c.limit, note: c.note, lang: '', credits: c.credits, nameZh: c.nameZh, nameEn: c.nameEn,
-    geTarget: '', geCategory: c.geCategory, stopReason: '',
+    geTarget: '', geCategory: c.geCategory, stopReason: '', stopNotice: '', stopCount: '',
     ...timeAnswers(c),
   };
 }
@@ -211,7 +218,7 @@ export function toggleField(c: Course, ch: Change, field: Field, on: boolean): v
       break;
     }
     case 'teachers': case 'required': case 'specialty': case 'programs': ch[field] = fresh[field]; break;
-    case 'stop': ch.stopReason = ''; break;
+    case 'stop': ch.stopReason = ''; ch.stopNotice = ''; ch.stopCount = ''; break;
     case 'prereq': case 'noExtra': break;
     case 'cap': ch.cap = fresh.cap; ch.noCap = false; break;
     case 'name': ch.nameZh = fresh.nameZh; ch.nameEn = fresh.nameEn; break;
@@ -254,6 +261,8 @@ export function validate(c: Course, ch: Change, day: string): Problem[] {
   if (ch.on.stop) {
     if (c.stopped) bad('stop', '這門課已經停開。');
     if (printed(ch).some(f => f !== 'stop')) bad('stop', '停開不能和其他異動項目一起申請，請取消其他項目，或取消「停開」。');
+    if (!ch.stopNotice) bad('stop', '請選擇通知修課學生的情形。');
+    else if (ch.stopNotice === 'told' && !/^[1-9]\d{0,3}$/.test(ch.stopCount.trim())) bad('stop', '請填寫目前修課人數（1 以上的整數）。');
     if (!ch.stopReason.trim()) bad('stop', '請填寫停開理由。');
   }
 
@@ -365,22 +374,30 @@ export function changeItems(c: Course, ch: Change): Item[] {
   list('specialty');
   if (ch.on.programs) add(FIELDS.programs, [c.programs.join('、')], programLines(c, ch));
   list('required');
-  if (ch.on.stop) add('停開註記', [c.stopped ? '停開' : ''], ['停開']);
   return items;
 }
 
 const boxes = <K extends string>(options: Record<K, string>, on: readonly string[]) =>
   (Object.entries(options) as [K, string][]).map(([k, label]) => `${on.includes(k) ? '☑' : '☐'}${label}`).join('　');
 
-/** 一門課在申請單上另外附的說明（人限警語、時間異動的確認事項、停開的必選修說明與理由）；phase 是產生日期所在的選課階段 */
+/** 停開申請單「課程資料」一格的內容；兩種通知情形都列出，勾選的打勾 */
+export function stopInfo(c: Course, ch: Change): { label: string; text: string }[] {
+  const count = ch.stopNotice === 'told' ? ` ${Number(ch.stopCount)} ` : '＿＿＿';
+  return [
+    { label: '教師', text: c.teachers.map(t => t.zh).join('、') || '無資料' },
+    { label: '學分', text: c.credits || '無資料' },
+    { label: '必選修說明', text: c.required.join('、') || '無資料' },
+    ...(Object.entries(CONFIRM.stopNotice) as [KeyOf<'stopNotice'>, string][]).map(([k, t]) => ({ label: '', text: `${ch.stopNotice === k ? '☑' : '☐'}${t.replace('＿＿＿', count)}` })),
+  ];
+}
+
+/** 一門課在申請單上另外附的說明（人限警語、時間異動的確認事項）；停開的內容在 stopInfo；phase 是產生日期所在的選課階段 */
 export function extraLines(c: Course, ch: Change, day: string, phase = ''): { label: string; text: string }[] {
-  const required = { label: '必選修說明', text: c.required.join('、') || '無資料' };
-  if (ch.on.stop) return [required, { label: '停開理由', text: ch.stopReason.trim() }];
   const cap = phase && capCrosses(c, ch) ? [{ label: `※ 人限異動提醒（產生日期在${phase}期間）`, text: TEXTS.cap }] : [];
   if (!ch.on.time) return cap;
   return [
     ...cap,
-    required,
+    { label: '必選修說明', text: c.required.join('、') || '無資料' },
     { label: '第一二專長對應', text: c.specialty.join('、') || '無資料' },
     ...(requiredBy(c).length ? [
       { label: '專長必修', text: boxes(CONFIRM.majors, ch.majors) },
@@ -429,7 +446,7 @@ export function sheetNotes({ kind, list }: Sheet): { label: string; text: string
   return [
     ...(kind === 'time' ? [{ label: '必修課程時間異動申請流程', text: TEXTS.flow }, { label: '提出日期', text: TEXTS.flowDate }] : []),
     ...(list.some(e => e.change.on.time) ? [{ label: '時間異動注意事項', text: TEXTS.time[0] }, { label: '', text: TEXTS.time[1] }] : []),
-    ...(kind === 'stop' ? [{ label: '停開注意事項', text: TEXTS.stop[0] }, { label: '', text: TEXTS.stop[1] }] : []),
+    ...(kind === 'stop' ? [{ label: '停開注意事項', text: TEXTS.stop[0] }, { label: '', text: TEXTS.stop[1] }, { label: '', text: TEXTS.stopNotify }] : []),
   ];
 }
 
@@ -472,13 +489,16 @@ export function validateAdded(ch: Change, a: Added): Problem[] {
   return out;
 }
 
+/** 增開的課是不是通識；不是就不問、也不印通識類別 */
+export const isGe = (ch: Change) => !!ch.geTarget && ch.geTarget !== 'none';
+
 const meetingText = (m: Meeting) => `${m.year.trim() || '　　'} 學年度${m.term ? CONFIRM.terms[m.term] : '　　學期'}第 ${m.no.trim() || '　　'} 次`;
 
 /** 增開課程申請表的內容：沒有填的欄位不列 */
 export function addedItems(ch: Change, a: Added): Item[] {
   const items: Item[] = [];
   const add = (label: string, after: string[], note?: string) => { const lines = after.map(x => x.trim()).filter(Boolean); if (lines.length) items.push({ label, before: [], after: lines, note }); };
-  add('課程性質', [boxes(CONFIRM.nature, [a.nature])], a.nature === 'first' ? `經 ${meetingText(a.dept)}系(班)課委會通過，並經 ${meetingText(a.college)}院課委會通過（${a.later ? '☑' : '☐'}擬補送）` : undefined);
+  add('課程性質', [a.nature && `☑${CONFIRM.nature[a.nature]}`], a.nature === 'first' ? `經 ${meetingText(a.dept)}系(班)課委會通過，並經 ${meetingText(a.college)}院課委會通過${a.later ? '（☑擬補送）' : ''}` : undefined);
   add('科號', [a.code]);
   add('中文課名', [ch.nameZh]); add('英文課名', [ch.nameEn]);
   add('學分數', [ch.credits.trim() && String(Number(ch.credits))]);
@@ -488,7 +508,7 @@ export function addedItems(ch: Change, a: Added): Item[] {
   add('人限', [ch.noCap ? '無人數限制' : ch.cap.trim() && `${Number(ch.cap)} 人`]);
   add('新生保留人數', [ch.reserve.trim() && `${Number(ch.reserve)} 人`]);
   add('限制條件', ch.limit.split('\n')); add('備註文字', ch.note.split('\n'));
-  add('通識對象', [ch.geTarget === 'none' ? '' : geTargetText(ch.geTarget)]); add('通識類別', [ch.geCategory]);
+  if (isGe(ch)) { add('通識對象', [geTargetText(ch.geTarget)]); add('通識類別', [ch.geCategory]); }
   for (const f of ['specialty', 'programs', 'required'] as const) add(FIELDS[f], [filled(ch[f]).join('、')]);
   return items;
 }
