@@ -6,7 +6,7 @@ import { deptOf } from './catalog.ts';
 import { semesterLabel } from './semester.ts';
 import {
   COURSE_DATA_URL, CONFIRM, FIELDS, GE_TARGETS, GUIDES, LANGS, MAX_LENGTH, SHEET_TITLES, SIGNERS, TEXTS, addedItems, capCrosses, changeItems, deptsOf,
-  extraLines, geTargetText, halfWidth, needsClash, newAdded, newChange, normalizeTime, otherTerms, parseCourses, programLines, requiredBy, searchCourses,
+  extraLines, geTargetText, isGe, stopInfo, halfWidth, needsClash, newAdded, newChange, normalizeTime, otherTerms, parseCourses, programLines, requiredBy, searchCourses,
   sheetNotes, splitSheets, timeText, toggleField, toggleMajor, validate, validateAdded,
   type Added, type Change, type Course, type Field, type Item, type ListField, type Meeting, type Problem, type Sheet,
 } from './course-change.ts';
@@ -191,8 +191,8 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
       lang: () => ui.radios(FIELDS.lang, `lang-${i}`, LANGS.map(l => [l, l]), ch.lang, k('lang'), true) + (c.lang === '英' ? ui.hint('學校公開資料只標「英」，無法分辨目前是英語授課或條件式英語授課。') : ''),
       name: () => (['nameZh', 'nameEn'] as const).map(key =>
         ui.field(key === 'nameZh' ? '中文課名' : '英文課名', ui.input(ch[key], k(key, { 'data-max': String(MAX_LENGTH[key]), 'data-over': OVER_NAME })) + ui.counter(halfWidth(ch[key]), MAX_LENGTH[key], OVER_NAME) + `<span class="count">${esc(TEXTS[key])}</span>`)).join(''),
-      geTarget: () => ui.radios(FIELDS.geTarget, `target-${i}`, [...Object.keys(GE_TARGETS).map(t => [t, geTargetText(t)] as [string, string]), ['none', isNew ? '不是通識課程' : '刪除通識對象']], ch.geTarget, k('geTarget'), !isNew),
-      geCategory: () => ui.warning(isNew ? `${FIELDS.geCategory}：${TEXTS.category}` : TEXTS.category) + ui.field(label('geCategory'), ui.input(ch.geCategory, k('geCategory', { 'data-suggest': 'geCategory', 'aria-label': isNew ? FIELDS.geCategory : `新的${FIELDS.geCategory}` })) + (isNew ? '' : ui.hint('清空等於刪除。'))),
+      geTarget: () => ui.radios(FIELDS.geTarget, `target-${i}`, [...Object.keys(GE_TARGETS).map(t => [t, geTargetText(t)] as [string, string]), ['none', isNew ? '非通識課程' : '刪除通識對象']], ch.geTarget, k('geTarget'), !isNew),
+      geCategory: () => (isNew ? '' : ui.warning(TEXTS.category)) + ui.field(label('geCategory'), ui.input(ch.geCategory, k('geCategory', { 'data-suggest': 'geCategory', 'aria-label': isNew ? FIELDS.geCategory : `新的${FIELDS.geCategory}` })) + (isNew ? `<span class="count">${esc(TEXTS.categoryNew)}</span>` : ui.hint('清空等於刪除。'))),
       teachers: () => list('teachers'), required: () => list('required'), specialty: () => list('specialty'),
       programs: () => list('programs') + (isNew ? '' : `<div data-programs>${programsHtml(c, ch)}</div>`),
     };
@@ -231,7 +231,9 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
     for (const f of ['prereq', 'noExtra'] as const) part(f, c[f].split('\n'), ui.warning(GUIDES[f]!.title, GUIDES[f]!.text), '辦理方式');
     part('required', c.required, edit.required());
     part('stop', [c.stopped ? '已停開' : '未停開'], ui.box(TEXTS.stop.map(t => `<p>${esc(t)}</p>`).join('') + ui.defs([['必選修說明', c.required.join('、') || '無資料']]))
-      + ui.field('停開理由', ui.textarea(ch.stopReason, { 'data-k': 'stopReason', rows: '2' })));
+      + ui.stack(`<p>${esc(TEXTS.stopNotify)}</p>${ui.radios('通知修課學生的情形', `stop-${i}`, entriesOf(CONFIRM.stopNotice), ch.stopNotice, { 'data-k': 'stopNotice' })}`)
+      + (ch.stopNotice === 'told' ? ui.field('目前修課人數', ui.input(ch.stopCount, { 'data-k': 'stopCount', inputmode: 'numeric' }), 's') : '')
+      + ui.field('停開理由', ui.textarea(ch.stopReason, { 'data-k': 'stopReason', rows: '2' })), '停開資料');
 
     return `${cardHead(`<span class="code">${esc(c.code)}</span> ${esc(c.nameZh)}`, summary(c))}
       ${c.stopped ? ui.warning('這門課已標示停開', '請確認是否仍要申請異動。') : ''}
@@ -260,32 +262,35 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
       ${ui.formBlock(FIELDS.required, edit.required())}
       ${ui.formBlock(FIELDS.specialty, edit.specialty())}
       ${ui.formBlock(FIELDS.programs, edit.programs())}
-      ${ui.formBlock('通識', edit.geCategory() + edit.geTarget())}
+      ${ui.formBlock('通識', edit.geTarget() + (isGe(ch) ? edit.geCategory() : ''))}
       ${ui.hint(`擋修說明：${esc(GUIDES.prereq!.title)}。不可加簽說明：${esc(GUIDES.noExtra!.text)}`)}`;
   }
 
   function sheetHtml(s: Sheet, day: string): string {
     const lines = (a: string[]) => a.map(x => `<p>${esc(x)}</p>`).join('');
     const after = (it: Item) => `<td class="after">${lines(it.after)}${it.note ? `<p class="small">${esc(it.note)}</p>` : ''}</td>`;
+    const courseCell = (c: Course) => `<p class="code">${esc(c.code)}</p><p>${esc(c.nameZh)}</p>`;
     const phase = electionPhase(settings, semester(), nowMinute());
     const body = s.added
       ? `<tbody>${addedItems(s.list[0].change, s.added).map(it => `<tr><td>${esc(it.label)}</td>${after(it)}</tr>`).join('')}</tbody>`
+      : s.kind === 'stop' ? s.list.map(({ course: c, change: ch }) => `<tbody><tr><td>${courseCell(c)}</td><td>${stopInfo(c, ch).map(x => `<p>${x.label ? `${esc(x.label)}：` : ''}${esc(x.text)}</p>`).join('')}</td><td class="reason">${lines(ch.stopReason.trim().split('\n'))}</td></tr></tbody>`).join('')
       : s.list.map(({ course: c, change: ch }) => {
         const items = changeItems(c, ch), extra = extraLines(c, ch, day, phase);
-        const first = `<td rowspan="${items.length + (extra.length ? 1 : 0)}"><p class="code">${esc(c.code)}</p><p>${esc(c.nameZh)}</p></td>`;
+        const first = `<td rowspan="${items.length + (extra.length ? 1 : 0)}">${courseCell(c)}</td>`;
         return `<tbody>${items.map((it, i) => `<tr>${i ? '' : first}<td>${it.before.length > 1 ? `<p>${esc(it.label)}：</p>${lines(it.before)}` : lines([`${it.label}：${it.before[0]}`])}</td>${after(it)}</tr>`).join('')}
           ${extra.length ? `<tr><td class="extra" colspan="2">${extra.map(x => `<p><b>${esc(x.label)}</b>：${esc(x.text)}</p>`).join('')}</td></tr>` : ''}</tbody>`;
       }).join('');
-    const [widths, heads] = s.added ? [[27, 73], ['欄位', '內容']] : [[22, 27.3, 50.7], ['科號／課名', '原始資料', '擬異動內容']];
+    const [widths, heads] = s.added ? [[27, 73], ['欄位', '內容']] : s.kind === 'stop' ? [[22, 46, 32], ['科號／課名', '課程資料', '停開理由']] : [[22, 27.3, 50.7], ['科號／課名', '原始資料', '擬異動內容']];
     const terms = [...new Set(s.list.map(e => semesterLabel(e.course.code.slice(0, 5))))];
     return `<article class="sheet"><h1>${esc(terms.join('、'))}${SHEET_TITLES[s.kind]}</h1>
-      <div class="meta"><span>開課單位：${esc(form.unit)}</span>${s.added ? '' : `<small>課程資料擷取時間：${rocTime(fetchedAt)}</small>`}</div>
+      <p class="unit">開課單位：${esc(form.unit)}</p>
+      ${s.added ? '' : `<p class="fetched">課程資料擷取時間：${rocTime(fetchedAt)}</p>`}
       <table><colgroup>${widths.map(w => `<col style="width:${w}%">`).join('')}</colgroup>
       <thead><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead>${body}</table>
       <div class="notes">${sheetNotes(s).map(x => `<p>${x.label ? `<b>${esc(x.label)}</b>：` : ''}${esc(x.text)}</p>`).join('')}</div>
       <div class="sign"><div>${SIGNERS[s.kind].map(x => `<span>${esc(x)}：<i></i></span>`).join('')}</div>
       <div><span>單位聯絡人：<i>${esc(form.contact)}</i></span><span>分機：<i>${esc(form.ext)}</i></span><span>送件日期：${rocDate(day)}</span></div>
-      <footer>${lines([...TEXTS.contact, ...(s.added ? [TEXTS.added] : [])])}</footer></div></article>`;
+      <footer>${lines([...TEXTS.contact, ...(s.added ? [TEXTS.added] : [])])}<p class="receive"><span>課務組受理：<i></i></span><span>日期：<i></i></span></p></footer></div></article>`;
   }
 
   const check = (e: Entry, day: string) => (e.added ? validateAdded(e.change, e.added) : validate(e.course, e.change, day));
@@ -403,6 +408,8 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
     switch (key) {
       case 'on': toggleField(entry.course, ch, el.dataset.i as Field, el.checked); entry.problems = []; renderEntry(at); if (entries.every(e => !e.problems.length)) renderNote(); return;
       case 'noCap': ch.noCap = el.checked; renderEntry(at); return;
+      case 'stopNotice': ch.stopNotice = el.value as Change['stopNotice']; if (ch.stopNotice !== 'told') ch.stopCount = ''; renderEntry(at); return;
+      case 'geTarget': ch.geTarget = el.value; if (entry.added && !isGe(ch)) ch.geCategory = ''; if (entry.added) renderEntry(at); return;
       case 'clash': ch.clash = el.value as Change['clash']; renderEntry(at); return;
       case 'majors': toggleMajor(ch, el.dataset.i as Change['majors'][number], el.checked); renderEntry(at); return;
       case 'checks': case 'attach': {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  CLASH_FROM, LANGS, TEXTS, changeItems, decodeEntities, extraLines, halfWidth, newChange, normalizeTime, parseCourses, requiredBy, searchCourses, SIGNERS, addedItems, capCrosses, newAdded, sheetNotes, splitSheets, timeText,
+  CLASH_FROM, LANGS, TEXTS, changeItems, decodeEntities, extraLines, halfWidth, newChange, normalizeTime, parseCourses, requiredBy, searchCourses, SIGNERS, addedItems, capCrosses, stopInfo, newAdded, sheetNotes, splitSheets, timeText,
   toggleField, toggleMajor, validate, validateAdded, type Change, type Course, type Field,
 } from '../src/course-change.ts';
 
@@ -120,16 +120,23 @@ describe('檢查', () => {
   });
   it('停開：要有理由、不能和其他項目一起、已停開的課擋下；三關簽章', () => {
     const ch = edit(c, ['stop', 'cap'], { cap: '40' });
-    expect(texts(c, ch)).toHaveLength(2);
-    toggleField(c, ch, 'cap', false); ch.stopReason = '教師休假';
+    expect(texts(c, ch)).toHaveLength(3);
+    toggleField(c, ch, 'cap', false); ch.stopReason = '教師休假'; ch.stopNotice = 'told';
+    for (const n of ['', '0', 'x']) { ch.stopCount = n; expect(texts(c, ch)).toEqual(['請填寫目前修課人數（1 以上的整數）。']); }
+    ch.stopCount = '45';
     expect(texts(c, ch)).toEqual([]);
-    expect(extraLines(c, ch, BEFORE)).toEqual([{ label: '必選修說明', text: '資工系115BA 必修、電資院學士班115B 必修' }, { label: '停開理由', text: '教師休假' }]);
+    expect(changeItems(c, ch)).toEqual([]);
+    expect(extraLines(c, ch, BEFORE)).toEqual([]);
+    expect(stopInfo(c, ch).map(x => x.label)).toEqual(['教師', '學分', '必選修說明', '', '']);
+    expect(stopInfo(c, ch).slice(2).map(x => x.text)).toEqual(['資工系115BA 必修、電資院學士班115B 必修', '☑目前修課人數 45 人，已通知', '☐目前尚無學生選課，無須通知']);
+    ch.stopNotice = 'none'; expect(texts(c, ch)).toEqual([]);
+    expect(stopInfo(c, ch).slice(3).map(x => x.text)).toEqual(['☐目前修課人數＿＿＿人，已通知', '☑目前尚無學生選課，無須通知']);
     const sheets = splitSheets([{ course: c, change: ch }]);
     expect(sheets.map(s => s.kind)).toEqual(['stop']);
     expect(SIGNERS.stop).toEqual(['任課教師簽章', '單位主管簽章', '院長簽章']);
-    expect(sheetNotes(sheets[0]).map(n => n.text)).toEqual([...TEXTS.stop]);
+    expect(sheetNotes(sheets[0]).map(n => n.text)).toEqual([...TEXTS.stop, TEXTS.stopNotify]);
     const gone = course({ 停開註記: '停開' });
-    expect(texts(gone, edit(gone, ['stop'], { stopReason: 'x' }))).toEqual(['這門課已經停開。']);
+    expect(texts(gone, edit(gone, ['stop'], { stopReason: 'x', stopNotice: 'none' }))).toEqual(['這門課已經停開。']);
   });
   it('課名超過 40／100 bytes 擋下，剛好可以；沒改的那一種不檢查', () => {
     expect(texts(c, edit(c, ['name'], { nameZh: '課'.repeat(20) }))).toEqual([]);
@@ -150,7 +157,7 @@ describe('檢查', () => {
     const ch = edit(c, ['prereq', 'noExtra', 'cap'], { cap: '40' });
     expect(texts(c, ch)).toEqual([]);
     expect(changeItems(c, splitSheets([{ course: c, change: ch }])[0].list[0].change).map(i => i.label)).toEqual(['人限']);
-    expect(texts(c, edit(c, ['prereq', 'stop'], { stopReason: 'x' }))).toEqual([]);
+    expect(texts(c, edit(c, ['prereq', 'stop'], { stopReason: 'x', stopNotice: 'none' }))).toEqual([]);
   });
   it.each([['', '0', false, true], ['', '60', false, true], ['50', '50', true, true], ['50', '0', false, false], ['50', '60', false, false], ['', '', true, false], ['0', '60', false, false]])(
     '人限 %s → %s（無人限 %s）是否跨越有無人限：%s', (from, cap, noCap, crosses) => {
@@ -238,7 +245,7 @@ describe('增開課程', () => {
     const e = make();
     expect(probs(e)).toEqual([]);
     expect(addedItems(e.change, e.added).map(i => i.label)).toEqual(['課程性質', '中文課名', '學分數']);
-    expect(addedItems(e.change, e.added)[0].after).toEqual(['☑曾開設　☐課綱之前已審過，因故未開　☐首次開設新課']);
+    expect(addedItems(e.change, e.added)[0].after).toEqual(['☑曾開設']);
   });
   it('首次開設要填兩個課委會；院課委會可擬補送', () => {
     expect(probs(make({}, { nature: 'first' }))).toHaveLength(2);
@@ -248,13 +255,18 @@ describe('增開課程', () => {
     expect(probs(later)).toEqual([]);
     expect(addedItems(later.change, later.added)[0].note).toBe('經 115 學年度上學期第 2 次系(班)課委會通過，並經 　　 學年度　　學期第 　　 次院課委會通過（☑擬補送）');
     const both = make({}, { nature: 'first', dept, college: { year: '115', term: '20', no: '1' } });
-    expect(addedItems(both.change, both.added)[0].note).toContain('並經 115 學年度下學期第 1 次院課委會通過（☐擬補送）');
+    expect(addedItems(both.change, both.added)[0].note).toContain('並經 115 學年度下學期第 1 次院課委會通過');
+    expect(addedItems(both.change, both.added)[0].note).not.toContain('擬補送');
   });
   it('有填的欄位照樣檢查格式', () => {
     expect(probs(make({ cap: 'x', reserve: '-1', credits: 'a', nameEn: 'a'.repeat(101), slots: [{ room: '', time: 'X9', from: null }] }))).toHaveLength(5);
     expect(probs(make({ slots: [{ room: '', time: 'M1M2', from: null }, { room: '', time: 'M2', from: null }] }))).toEqual(['同一節次重複填寫。']);
     const e = make({ slots: [{ room: '旺宏館101', time: 't3t4', from: null }, { room: '', time: '', from: null }], cap: '0', geTarget: 'none' });
     expect(probs(e)).toEqual([]);
+    const labels = (set: Partial<Change>) => { const x = make(set); return addedItems(x.change, x.added).map(i => i.label).slice(3); };
+    expect(labels({ geTarget: '*1' })).toEqual(['通識對象']); // 類別由通識中心判定，可以不填
+    expect(labels({ geTarget: '*1', geCategory: '人文學領域' })).toEqual(['通識對象', '通識類別']);
+    expect(labels({ geTarget: 'none', geCategory: '人文學領域' })).toEqual([]);
     expect(addedItems(e.change, e.added).slice(3).map(i => [i.label, ...i.after])).toEqual([['上課時間與教室', 'T3T4（週二 3–4）　旺宏館101'], ['人限', '0 人']]);
   });
 });
