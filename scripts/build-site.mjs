@@ -52,6 +52,8 @@ await cp('data', 'site/data', { recursive: true, filter: src => !src.endsWith('.
 // 系所代碼 → 名稱：課程異動申請單帶出開課單位用，不必為此下載整份 courses.json
 const { depts } = JSON.parse(await readFile('data/courses.json', 'utf8'));
 await writeFile('site/data/depts.json', JSON.stringify(Object.fromEntries(Object.entries(depts).map(([code, d]) => [code, d.zh]))));
+// 課程異動申請單的時間異動期限（後台存在 uploads/change-form.json，還沒設定時是空的）
+await writeFile('site/data/change-settings.json', await readFile('uploads/change-form.json', 'utf8').catch(() => '{}\n'));
 // 課綱檔裡匯入用的欄位（etag、lastModified、pages、error、source）小工具用不到，發布時拿掉以減少下載量
 const UNUSED = ['etag', 'lastModified', 'pages', 'error', 'source'];
 for (const name of await readdir('site/data')) {

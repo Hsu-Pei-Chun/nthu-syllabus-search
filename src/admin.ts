@@ -13,6 +13,7 @@ import { combobox, type Combobox } from './combobox.ts';
 import { COMBO_CSS } from './widget-style.ts';
 import { createReport } from './admin-report.ts';
 import { createChangeForm } from './admin-change.ts';
+import { SETTINGS_PATH, parseSettings } from './change-settings.ts';
 
 const WORKER = ((document.querySelector('meta[name="nss-upload-api"]') as HTMLMetaElement | null)?.content ?? '').replace(/\/+$/, '');
 const TOKEN_KEY = 'nss-admin-session';
@@ -120,7 +121,14 @@ const report = createReport($('#report'), {
   token: () => token,
   onExpired: () => { expire(); renderLogin('登入已過期，請重新登入'); },
 });
-const changeForm = createChangeForm($('#change'), $('#change-sheet'));
+const changeForm = createChangeForm($('#change'), $('#change-sheet'), {
+  read: async () => { const raw = await readRepoJson<unknown>(SETTINGS_PATH, null); return raw ? parseSettings(raw) : null; },
+  save: async s => {
+    const saved = { ...s, updatedAt: new Date().toISOString(), updatedBy: account };
+    await commitFiles([{ path: SETTINGS_PATH, bytes: new TextEncoder().encode(JSON.stringify(saved, null, 1) + '\n') }], '更新課程異動申請單的時間異動期限');
+    return saved;
+  },
+});
 const TABS = [['upload', '資料上傳'], ['change', '課程異動申請單'], ['report', '搜尋分析']] as const;
 /** 網址的 #report、#change 決定顯示哪一頁，重新整理後停在同一頁 */
 function showTab() {

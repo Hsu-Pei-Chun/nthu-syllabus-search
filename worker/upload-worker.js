@@ -3,7 +3,7 @@
 // 為什麼存在：網站是 GitHub Pages 靜態網頁，上傳的檔案要存進 GitHub repo。
 // 讓每個上傳的人都產生 GitHub 權杖太麻煩，所以由這個 Worker 保管一把權杖，
 // 上傳的人只要用帳號密碼登入。Worker 只轉送上傳需要的少數 GitHub API，
-// 而且只准寫入 uploads/<學期>/ 底下那幾個檔名，不能改程式或資料。
+// 而且只准寫入 uploads/ 底下那幾個檔名，不能改程式或資料。
 //
 // 部署：見 README「上傳頁」一節（Cloudflare 後台建立 Worker，貼上這個檔，設定下面的變數）。
 //
@@ -18,7 +18,8 @@
 const REPO = 'Hsu-Pei-Chun/nthu-syllabus-search';
 const BRANCH = 'main';
 const SESSION_HOURS = 8;
-const UPLOAD_PATH = /^uploads\/\d{5}\/(briefs\.xlsx|offerings\.xlsx|syllabus-(pdf|txt)\.htm\.gz)(\.meta\.json)?$/;
+// change-form.json 是課程異動申請單的時間異動期限
+const UPLOAD_PATH = /^uploads\/(\d{5}\/(briefs\.xlsx|offerings\.xlsx|syllabus-(pdf|txt)\.htm\.gz)(\.meta\.json)?|change-form\.json)$/;
 
 /** 允許轉送的 GitHub API（方法＋路徑，都限定在這個 repo） */
 const ROUTES = [
@@ -29,7 +30,7 @@ const ROUTES = [
   ['POST', /^\/git\/commits$/, checkCommit],
   ['PATCH', /^\/git\/refs\/heads\/main$/, checkRef],
   ['GET', /^\/actions\/runs$/],
-  ['GET', /^\/contents\/data\/(semesters|uploads)\.json$/],
+  ['GET', /^\/contents\/(data\/(semesters|uploads)|uploads\/change-form)\.json$/],
 ];
 
 function checkTree(body) {
