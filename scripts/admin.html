@@ -9,6 +9,7 @@
 <title>管理｜清大課綱搜尋</title>
 <style>
   :root { --primary: #721F6E; --primary-hover: #44033F; --tint: #F7F1F7; --tint-2: #F1E8F0; --bg: #F6F4F6; --surface: #fff; --fg: #222; --muted: #555; --border: #CFC8CF; --radius: 8px; --line: #EEE;
+          --gap-tight: 6px; --gap-field: 16px; --gap-section: 20px;
           --ok: #1E6B34; --ok-bg: #E3F3E7; --bad: #B3261E; --bad-bg: #FCE8E6; --wait: #8A5A00; --wait-bg: #FFF4DB; --html: #1D4F8C; --html-bg: #E5EEF9; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--fg); font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; font-size: 15px; line-height: 1.6; }
@@ -77,12 +78,23 @@
   .checks .good { color: var(--ok); } .checks .good::before { content: "✓ "; }
   .checks .note { color: var(--muted); }
   .warn { color: var(--wait); background: var(--wait-bg); border: 1px solid currentColor; border-radius: 8px; padding: 10px 12px; }
-  .hint + .warn { margin-top: 10px; }
   .warn p { color: var(--fg); margin: 2px 0 0; }
   .check { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; cursor: pointer; }
   .check input { width: 18px; height: 18px; margin: 2px 0 0; flex: none; accent-color: var(--primary); }
   .actions { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
   .btn.grow { flex: 1; }
+
+  /* 表單排版（docs/design-guide.md）：間距只用這三種，寬度只用 s、m、佔滿 */
+  .field { display: flex; flex-direction: column; gap: var(--gap-tight); min-width: 0; max-width: 100%; position: relative; }
+  .field.s { width: 128px; } .field.m { width: 240px; }
+  .field > span:first-child, .field > label, .radios legend, .picks legend { font-weight: 700; font-size: 14px; line-height: 22px; padding: 0; }
+  .form-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--gap-field); }
+  .form-row > .field { flex: 1 1 240px; } .form-row > .field.s, .form-row > .field.m { flex: none; }
+  .stack { display: flex; flex-direction: column; gap: var(--gap-field); min-width: 0; } .stack.tight { gap: var(--gap-tight); }
+  .stack > .actions, .stack > .hint { margin: 0; }
+  .radios { margin: 0; padding: 0; border: 0; min-width: 0; }
+  .radios.inline .options { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; min-height: 44px; margin-top: var(--gap-tight); }
+  textarea { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font: inherit; background: var(--surface); color: inherit; resize: vertical; }
   .msg { margin: 0; border-radius: 8px; padding: 8px 12px; }
   .msg.error { color: var(--bad); background: var(--bad-bg); padding: 0; }
   #login-msg .msg.error { padding: 8px 12px; }
@@ -171,44 +183,41 @@
   .date-grid button { height: 38px; padding: 0; border: 1px solid transparent; border-radius: 8px; background: none; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
   .date-grid button:hover { background: var(--tint-2); } .date-grid .other { color: #767676; } .date-grid .today { border-color: var(--primary); }
   .date-grid button[aria-pressed="true"] { background: var(--primary); color: #fff; font-weight: 700; }
-  .date-time > span { display: block; font-weight: 700; font-size: 14px; margin-bottom: 4px; } .date-time input { width: 100%; }
+  .date-time > span { display: block; font-weight: 700; font-size: 14px; margin-bottom: var(--gap-tight); } .date-time input { width: 100%; }
   .dates .date { width: 150px; }
 
   /* 課程異動申請單 */
   #change, #change-body, .change-list { display: flex; flex-direction: column; gap: 20px; }
-  #change .panel h2 { margin-bottom: 8px; } #change .panel > .hint, #change-preview .hint { margin-top: 10px; } #change .panel > .actions, #change-msg > * { margin-top: 14px; }
+  #change .panel h2 { margin-bottom: 8px; } #change .panel > .hint { margin-top: var(--gap-tight); } #change-preview .hint { margin-top: 10px; } #change .panel > .actions, #change-msg > * { margin-top: var(--gap-field); } #change .part ~ .hint { margin-top: var(--gap-section); }
   #change .msg.error { padding: 8px 12px; } #change-results:empty { display: none; }
   #change input[type=text], #change textarea { width: 100%; }
-  .phase { display: grid; grid-template-columns: 88px repeat(3, minmax(0, 1fr)); gap: 12px; align-items: center; border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
-  #change [data-saved] { margin-top: 8px; } #change [data-msg] > * { margin: 12px 0 0; }
-  textarea { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font: inherit; background: var(--surface); color: inherit; resize: vertical; }
+  .phase { display: grid; grid-template-columns: 88px repeat(3, minmax(0, 1fr)); gap: var(--gap-tight) var(--gap-field); align-items: end; border-top: 1px solid var(--line); margin-top: var(--gap-field); padding-top: var(--gap-field); } .phase > b { line-height: 44px; }
+  #change [data-missing]:not(:empty) { margin-top: var(--gap-field); } #change [data-saved] { margin-top: 8px; } #change [data-msg] > * { margin: 12px 0 0; }
   #change input:disabled { background: var(--bg); color: var(--muted); }
-  .field { display: block; min-width: 0; } .field, .row, .now { position: relative; } .combo-list.suggest { z-index: 15; } .field > span, .field > label { display: block; font-weight: 700; font-size: 14px; margin-bottom: 4px; }
-  .fields { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 14px; }
+  .row { position: relative; } .combo-list.suggest { z-index: 15; }
   .results { list-style: none; margin: 10px 0 0; padding: 0; max-height: 380px; overflow-y: auto; }
   .results li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
   .results .c { flex: 1; min-width: 0; overflow-wrap: anywhere; } .results small { display: block; color: var(--muted); font-size: 13px; }
   .code { font-variant-numeric: tabular-nums; white-space: pre; }
   .change-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
   .change-head p { margin: 0; color: var(--muted); font-size: 14px; }
-  .picks { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 10px 0 0; padding: 0; border: 0; } .picks legend { font-weight: 700; font-size: 14px; padding: 0; }
-  .edit { border-top: 1px solid var(--line); padding: 14px 0; display: grid; grid-template-columns: minmax(0, 35fr) minmax(0, 65fr); gap: 6px 20px; }
+  .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 0 var(--gap-field); margin: var(--gap-field) 0 0; padding: 0; border: 0; }
+  .edit { border-top: 1px solid var(--line); margin-top: var(--gap-section); padding-top: var(--gap-section); display: grid; grid-template-columns: minmax(0, 35fr) minmax(0, 65fr); gap: var(--gap-tight) 24px; }
   .edit h3 { grid-column: 1 / -1; margin: 0; font-size: 15px; color: var(--primary); }
-  .edit .was { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; } .edit .was p { margin: 0; }
-  .edit .now { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-  .row { display: flex; gap: 8px; align-items: flex-start; } .row > .field, .row > input { flex: 1; } .row > .btn { flex: none; height: 44px; }
-  .row .field + .field { flex: 1.2; } .row .field ~ .btn { margin-top: 26px; }
-  .count { font-size: 13px; color: var(--muted); } .count.over { color: var(--wait); } .field > .count { font-weight: 400; font-size: 13px; margin: 2px 0 0; }
-  .radios { margin: 0; padding: 0; border: 0; } .radios legend { font-weight: 700; font-size: 14px; padding: 0; }
-  .parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; margin-top: 14px; } .part { border-top: 1px solid var(--line); padding: 14px 0; min-width: 0; } .part.wide { grid-column: 1 / -1; }
-  .part h3 { margin: 0 0 6px; font-size: 15px; color: var(--primary); } .part .now { display: flex; flex-direction: column; gap: 8px; } #change .panel > .radios { margin-top: 10px; }
-  .confirm { grid-column: 1 / -1; background: var(--tint); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+  .edit .was { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; } .edit p { margin: 0; } .edit .side { font-size: 14px; line-height: 22px; font-weight: 700; color: var(--muted); } .edit .now > .side { margin-bottom: calc(var(--gap-tight) - var(--gap-field)); }
+  .edit .now p:not(.side, .hint) { overflow-wrap: anywhere; }
+  .row { display: flex; gap: 8px var(--gap-field); align-items: flex-start; } .row > .field, .row > input { flex: 1; } .row > .field.m { flex: none; } .row > .btn { flex: none; height: 44px; }
+  .row > label.field ~ .btn { margin-top: calc(22px + var(--gap-tight)); }
+  .count { font-size: 13px; color: var(--muted); } .count.over { color: var(--wait); }
+  .part { border-top: 1px solid var(--line); margin-top: var(--gap-section); padding-top: var(--gap-section); }
+  .part h3 { margin: 0 0 var(--gap-tight); font-size: 15px; color: var(--primary); }
+  .confirm { grid-column: 1 / -1; background: var(--tint); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: var(--gap-field); font-size: 14px; }
   .confirm p { margin: 0; overflow-wrap: anywhere; }
-  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-field) 24px; }
   .defs { margin: 0; display: flex; flex-direction: column; gap: 4px; } .defs div { display: flex; gap: 10px; } .defs dt { flex: 0 0 104px; font-weight: 700; } .defs dd { margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .now .box .defs { margin-top: 4px; } .confirm .link { font-size: 13px; }
   .problems { color: var(--bad); background: var(--bad-bg); border-radius: 8px; padding: 10px 12px; font-size: 14px; margin-bottom: 10px; } .problems ul { margin: 4px 0 0; padding-left: 20px; }
-  @media (max-width: 760px) { .fields, .edit, .pair, .parts, .phase { grid-template-columns: minmax(0, 1fr); } .row:has(> .field) { flex-wrap: wrap; } .row > .field, .row .field + .field { flex: 1 1 100%; } .row .field ~ .btn { margin-top: 0; } }
+  @media (max-width: 760px) { .panel { padding: 16px; } .edit, .pair, .phase { grid-template-columns: minmax(0, 1fr); } .edit { row-gap: var(--gap-field); } .edit h3 { margin-bottom: calc(var(--gap-tight) - var(--gap-field)); } .picks { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 0; } .row:has(> .field) { flex-wrap: wrap; } .row > label.field, .row > label.field.m, .form-row > .field.m { flex: 1 1 100%; } .row > label.field ~ .btn { margin-top: 0; } }
 
   /* 申請單本體（A4 直式）：科號課名一欄，其餘寬度原始資料 35%、擬異動內容 65% */
   #change-sheet { overflow-x: auto; padding: 4px 20px 48px; }
@@ -250,8 +259,7 @@
   .login { width: 100%; max-width: 400px; padding: 32px 32px 28px; box-shadow: 0 8px 28px rgba(0, 0, 0, .06); }
   .login .login-title { margin: 0; font-size: 22px; color: var(--primary); }
   .login .lead { margin: 6px 0 0; }
-  .login form { display: flex; flex-direction: column; gap: 14px; margin-top: 22px; }
-  #login-fields { display: flex; flex-direction: column; gap: 14px; }
+  .login form, #login-fields { display: flex; flex-direction: column; gap: var(--gap-field); } .login form { margin-top: 22px; }
   .login input { width: 100%; }
   .login .btn { width: 100%; justify-content: center; margin-top: 4px; }
   .login .note { margin: 18px 0 0; text-align: center; font-size: 13px; }

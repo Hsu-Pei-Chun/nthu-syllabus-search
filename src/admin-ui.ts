@@ -53,8 +53,6 @@ export const box = (inner: string, tone: 'normal' | 'error' = 'normal') => `<div
 export const progressBar = () => '<div class="bar" role="progressbar" aria-label="處理中"><i></i></div>';
 /** 需要使用者留意的警告（黃底）：標題＋說明 */
 export const warning = (title: string, text = '') => `<div class="warn" role="alert"><b>${esc(title)}</b>${text ? `<p>${esc(text)}</p>` : ''}</div>`;
-/** 勾選框（例：確認後才能按上傳） */
-export const checkbox = (label: string, action: string) => `<label class="check"><input type="checkbox" data-action="${esc(action)}"><span>${esc(label)}</span></label>`;
 /** 可展開的處理紀錄 */
 export const logDetails = (lines: string[], summary = '處理紀錄') => (lines.length ? `<details><summary>${esc(summary)}</summary><pre>${esc(lines.join('\n'))}</pre></details>` : '');
 /** 檢查結果清單：good 前面打勾，note 灰字 */
@@ -102,30 +100,49 @@ export const rankList = (rows: string[], cls = '') => `<ol class="rank${cls ? ` 
 export const rowAction = (label: string, ariaLabel: string, data: Record<string, string>) =>
   `<button${attrs({ type: 'button', class: 'act', 'aria-label': ariaLabel, ...Object.fromEntries(Object.entries(data).map(([k, v]) => [`data-${k}`, v])) })}>${esc(label)}</button>`;
 
-// ---- 課程異動申請單 ----
-/** 表單欄位：標籤＋輸入元件（control 是 input()、textarea() 或自訂的 HTML） */
-export const field = (label: string, control: string, cls = '') => `<label class="field${cls ? ` ${cls}` : ''}"><span>${esc(label)}</span>${control}</label>`;
+// ---- 表單（排版規則見 docs/design-guide.md，間距與寬度只在這裡的元件和 .field、.form-row、.stack 決定） ----
+/** 欄位寬度依內容長短：s 數字，m 日期、代碼、姓名，不給就佔滿 */
+export type FieldSize = 's' | 'm' | '';
+/** 表單欄位：標籤、輸入元件、說明由上而下（control 是 input()、textarea()，後面可接 counter()、hint）；區塊標題已經說明時 label 給空字串 */
+export const field = (label: string, control: string, size: FieldSize = '') => {
+  const cls = `field${size ? ` ${size}` : ''}`;
+  return label ? `<label class="${cls}"><span>${esc(label)}</span>${control}</label>` : `<div class="${cls}">${control}</div>`;
+};
+/** 並排的欄位；放不下時自動換行 */
+export const formRow = (...fields: string[]) => `<div class="form-row">${fields.join('')}</div>`;
+/** 直排的欄位或小區塊，間距固定；tight 給標題和它的內容 */
+export const stack = (inner: string, tight = false) => `<div class="stack${tight ? ' tight' : ''}">${inner}</div>`;
+/** 選項都很短（三個以內、每個 8 字以內）就排成一列，否則一行一個 */
+const isShort = (items: [string, string][]) => items.length <= 3 && items.every(([, label]) => label.length <= 8);
+const optionGroup = (legend: string, items: [string, string][], options: string, hideLegend = false) =>
+  `<fieldset class="radios${isShort(items) ? ' inline' : ''}"><legend${hideLegend ? ' class="sr"' : ''}>${esc(legend)}</legend><div class="options">${options}</div></fieldset>`;
 export const input = (value: string, a: Attrs = {}) => `<input${attrs({ type: 'text', autocomplete: 'off', ...a, value })}>`;
 export const textarea = (value: string, a: Attrs = {}) => `<textarea${attrs({ rows: '3', ...a })}>${esc(value)}</textarea>`;
-/** 單一勾選（data-* 由呼叫端決定） */
-export const check = (label: string, checked: boolean, a: Attrs = {}) => `<label class="check"><input${attrs({ type: 'checkbox', checked, ...a })}><span>${esc(label)}</span></label>`;
-/** 一組單選 */
-export const radios = (legend: string, name: string, items: [value: string, label: string][], value: string, a: Attrs = {}) =>
-  `<fieldset class="radios"><legend>${esc(legend)}</legend>${items.map(([v, label]) => `<label class="check"><input${attrs({ type: 'radio', name, value: v, checked: v === value, ...a })}><span>${esc(label)}</span></label>`).join('')}</fieldset>`;
+/** 一個選項（方框或圓鈕＋文字）；勾選框與單選的外觀、點擊範圍都由這裡決定 */
+const option = (type: 'checkbox' | 'radio', label: string, checked: boolean, a: Attrs) => `<label class="check"><input${attrs({ type, checked, ...a })}><span>${esc(label)}</span></label>`;
+/** 單一勾選框（data-* 由呼叫端決定） */
+export const check = (label: string, checked: boolean, a: Attrs = {}) => option('checkbox', label, checked, a);
+/** 一組單選；hideLegend：區塊標題已經說明，只留給螢幕報讀 */
+export const radios = (legend: string, name: string, items: [value: string, label: string][], value: string, a: Attrs = {}, hideLegend = false) =>
+  optionGroup(legend, items, items.map(([v, label]) => option('radio', label, v === value, { name, value: v, ...a })).join(''), hideLegend);
+const checkItems = (items: [string, string][], values: readonly string[], a: Attrs) => items.map(([v, label]) => check(label, values.includes(v), { ...a, 'data-i': v })).join('');
 /** 一組複選；每個選項的 data-i 是它的值 */
-export const checkGroup = (legend: string, items: [value: string, label: string][], values: readonly string[], a: Attrs = {}, cls = 'radios') =>
-  `<fieldset class="${cls}"><legend>${esc(legend)}</legend>${items.map(([v, label]) => check(label, values.includes(v), { ...a, 'data-i': v })).join('')}</fieldset>`;
+export const checkGroup = (legend: string, items: [value: string, label: string][], values: readonly string[], a: Attrs = {}) =>
+  optionGroup(legend, items, checkItems(items, values, a));
+/** 選項很多的複選（異動項目）：等寬欄位對齊，欄數隨畫面寬度增減 */
+export const picks = (legend: string, items: [value: string, label: string][], values: readonly string[], a: Attrs = {}) =>
+  `<fieldset class="picks"><legend>${esc(legend)}</legend>${checkItems(items, values, a)}</fieldset>`;
 /** 目前字數／上限；over 是超過時接在後面的說明 */
 export const counter = (n: number, max: number, over: string) => `<span class="count${n > max ? ' over' : ''}">${esc(counterText(n, max, over))}</span>`;
 export const counterText = (n: number, max: number, over: string) => `${n}／${max} bytes${n > max ? `，${over}` : ''}`;
-/** 原始資料（左）與異動內容（右）的對照區塊 */
-export const editBlock = (title: string, was: string[], now: string) =>
-  `<div class="edit"><h3>${esc(title)}</h3><div class="was"><p>原始資料</p>${(was.some(Boolean) ? was : ['（無）']).map(w => `<p>${esc(w)}</p>`).join('')}</div><div class="now">${now}</div></div>`;
+/** 原始資料（左）與異動內容（右）的對照區塊；nowLabel 是右欄的小標 */
+export const editBlock = (title: string, was: string[], now: string, nowLabel = '擬異動內容') =>
+  `<div class="edit"><h3>${esc(title)}</h3><div class="was"><p class="side">原始資料</p>${(was.some(Boolean) ? was : ['（無）']).map(w => `<p>${esc(w)}</p>`).join('')}</div><div class="now stack"><p class="side">${esc(nowLabel)}</p>${now}</div></div>`;
 /** 多筆清單：一筆一列，可以增刪。rows 是每列的輸入元件；action 會得到 <action>-add 與 <action>-del（data-i 是第幾列） */
 export const rowList = (rows: string[], o: { action: string; addLabel: string; canDelete: boolean; canAdd?: boolean; data?: Record<string, string>; note?: string }) =>
-  rows.map((r, i) => `<div class="row">${r}${o.canDelete ? button('刪除', { variant: 'secondary', action: `${o.action}-del`, data: { ...o.data, i: String(i) } }) : ''}</div>`).join('')
-  + (o.note ? hint(o.note) : '')
-  + (o.canAdd === false ? '' : actions(button(o.addLabel, { variant: 'secondary', small: true, action: `${o.action}-add`, data: o.data })));
+  `<div class="stack tight">${rows.map((r, i) => `<div class="row">${r}${o.canDelete ? button('刪除', { variant: 'secondary', action: `${o.action}-del`, data: { ...o.data, i: String(i) } }) : ''}</div>`).join('')}${
+    o.note ? hint(o.note) : ''}${
+    o.canAdd === false ? '' : actions(button(o.addLabel, { variant: 'secondary', small: true, action: `${o.action}-add`, data: o.data }))}</div>`;
 /** 名稱與內容對照（期限、申請流程） */
 export const defs = (rows: [name: string, text: string][]) => `<dl class="defs">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
 /** 日期（時間）欄位；畫好之後用 attachDatePickers()（date-picker.ts）換成選擇器。值是 YYYY-MM-DD 或 YYYY-MM-DDTHH:mm */
@@ -133,7 +150,7 @@ export const dateInput = (value: string, o: { time?: 'none' | 'optional' | 'requ
   `<input${attrs({ type: 'hidden', 'data-date': o.time ?? 'none', 'data-default-time': o.defaultTime, ...a, value })}>`;
 /** 帶標籤的日期欄位。選擇器裡有按鈕，不能整個包在 <label> 裡，所以用 id 對應 */
 export const dateField = (label: string, id: string, control: string) => `<div class="field"><label for="${esc(id)}">${esc(label)}</label>${control}</div>`;
-/** 不分原始與異動的一塊欄位（增開課程用）；wide 佔整列 */
-export const formBlock = (title: string, control: string, wide = false) => `<div class="part${wide ? ' wide' : ''}"><h3>${esc(title)}</h3><div class="now">${control}</div></div>`;
+/** 一塊相關的欄位：標題＋內容，區塊之間有分隔線（增開課程用） */
+export const formBlock = (title: string, control: string) => `<div class="part"><h3>${esc(title)}</h3><div class="stack">${control}</div></div>`;
 /** 多項問題的紅底清單 */
 export const problems = (title: string, items: string[]) => `<div class="problems" role="alert"><b>${esc(title)}</b><ul>${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>`;
