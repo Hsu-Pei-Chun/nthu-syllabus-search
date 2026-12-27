@@ -74,6 +74,15 @@ describe('上傳頁的 Worker', () => {
     expect(upstream).toEqual([]);
   });
 
+  it('課程異動申請單的設定檔可以讀寫，相近的檔名不行', async () => {
+    const auth = { Authorization: `Bearer ${await session()}` };
+    const tree = (path: string) => call('/gh/git/trees', { method: 'POST', headers: auth, body: JSON.stringify({ base_tree: 't0', tree: [{ path, mode: '100644', type: 'blob', sha: 'a' }] }) });
+    expect((await tree('uploads/change-form.json')).status).toBe(201);
+    expect((await call('/gh/contents/uploads/change-form.json', { headers: auth })).status).toBe(201);
+    for (const bad of ['uploads/other.json', 'uploads/11520/change-form.json', 'uploads/change-form.json.meta.json', 'x/uploads/change-form.json']) expect((await tree(bad)).status).toBe(403);
+    expect((await call('/gh/contents/uploads/other.json', { headers: auth })).status).toBe(403);
+  });
+
   it('CORS 只回應允許的網頁來源', async () => {
     const r = await call('/me', { method: 'OPTIONS' });
     expect(r.headers.get('Access-Control-Allow-Origin')).toBe(ORIGIN);

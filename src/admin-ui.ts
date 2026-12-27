@@ -112,6 +112,22 @@ export const check = (label: string, checked: boolean, a: Attrs = {}) => `<label
 /** 一組單選 */
 export const radios = (legend: string, name: string, items: [value: string, label: string][], value: string, a: Attrs = {}) =>
   `<fieldset class="radios"><legend>${esc(legend)}</legend>${items.map(([v, label]) => `<label class="check"><input${attrs({ type: 'radio', name, value: v, checked: v === value, ...a })}><span>${esc(label)}</span></label>`).join('')}</fieldset>`;
+/** 一組複選；每個選項的 data-i 是它的值 */
+export const checkGroup = (legend: string, items: [value: string, label: string][], values: readonly string[], a: Attrs = {}, cls = 'radios') =>
+  `<fieldset class="${cls}"><legend>${esc(legend)}</legend>${items.map(([v, label]) => check(label, values.includes(v), { ...a, 'data-i': v })).join('')}</fieldset>`;
+/** 目前字數／上限；over 是超過時接在後面的說明 */
+export const counter = (n: number, max: number, over: string) => `<span class="count${n > max ? ' over' : ''}">${esc(counterText(n, max, over))}</span>`;
+export const counterText = (n: number, max: number, over: string) => `${n}／${max} bytes${n > max ? `，${over}` : ''}`;
+/** 原始資料（左）與異動內容（右）的對照區塊 */
+export const editBlock = (title: string, was: string[], now: string) =>
+  `<div class="edit"><h3>${esc(title)}</h3><div class="was"><p>原始資料</p>${(was.some(Boolean) ? was : ['（無）']).map(w => `<p>${esc(w)}</p>`).join('')}</div><div class="now">${now}</div></div>`;
+/** 多筆清單：一筆一列，可以增刪。rows 是每列的輸入元件；action 會得到 <action>-add 與 <action>-del（data-i 是第幾列） */
+export const rowList = (rows: string[], o: { action: string; addLabel: string; canDelete: boolean; canAdd?: boolean; data?: Record<string, string>; note?: string }) =>
+  rows.map((r, i) => `<div class="row">${r}${o.canDelete ? button('刪除', { variant: 'secondary', action: `${o.action}-del`, data: { ...o.data, i: String(i) } }) : ''}</div>`).join('')
+  + (o.note ? hint(o.note) : '')
+  + (o.canAdd === false ? '' : actions(button(o.addLabel, { variant: 'secondary', small: true, action: `${o.action}-add`, data: o.data })));
+/** 名稱與內容對照（期限、申請流程） */
+export const defs = (rows: [name: string, text: string][]) => `<dl class="defs">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
 /** 輸入建議清單（可以選，也可以自己打） */
 export const datalist = (id: string, values: string[]) => `<datalist id="${esc(id)}">${values.map(v => `<option value="${esc(v)}"></option>`).join('')}</datalist>`;
 /** 多項問題的紅底清單 */

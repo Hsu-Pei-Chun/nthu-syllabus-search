@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
-  CLASH_FROM, changeItems, decodeEntities, halfWidth, newChange, normalizeTime, parseCourses, searchCourses, timeConfirmation, timeText,
-  toggleField, validate, type Change, type Course, type Field,
+  CLASH_FROM, LANGS, TEXTS, changeItems, decodeEntities, extraLines, halfWidth, newChange, normalizeTime, parseCourses, requiredBy, searchCourses, sheetNotes, signers, timeText,
+  toggleField, toggleMajor, validate, type Change, type Course, type Field,
 } from '../src/course-change.ts';
 
 const row = (over: Record<string, string> = {}) => ({
@@ -54,8 +54,8 @@ describe('檢查', () => {
   const c = course();
   it('至少一個異動項目', () => expect(texts(c, newChange(c))).toEqual(['請至少勾選一個異動項目。']));
   it('勾選了但和原始資料相同', () => {
-    const ch = edit(c, ['room', 'teacher', 'cap', 'limit', 'note', 'credits', 'name']);
-    expect(texts(c, ch)).toHaveLength(7);
+    const ch = edit(c, ['room', 'teachers', 'cap', 'reserve', 'limit', 'note', 'credits', 'name', 'geTarget', 'geCategory', 'specialty', 'programs', 'prereq', 'required']);
+    expect(texts(c, ch)).toHaveLength(14);
     expect(texts(c, ch).every(t => t.includes('相同'))).toBe(true);
   });
   it.each([['', false], ['-1', false], ['1.5', false], ['1000', false], ['0', true], ['40', true]])('人限 %s', (cap, ok) => {
@@ -68,23 +68,82 @@ describe('檢查', () => {
   });
   it('授課語言：中文課不能改中文授課；標「英」的課可以選英語授課', () => {
     expect(texts(c, edit(c, ['lang']))).toHaveLength(1);
-    expect(texts(c, edit(c, ['lang'], { lang: '中文授課' }))).toHaveLength(1);
+    expect(texts(c, edit(c, ['lang'], { lang: LANGS[0] }))).toHaveLength(1);
     const en = course({ 授課語言: '英' });
-    expect(texts(en, edit(en, ['lang'], { lang: '條件式英語授課' }))).toEqual([]);
-    expect(texts(en, edit(en, ['lang'], { lang: '英語授課' }))).toEqual([]);
+    expect(texts(en, edit(en, ['lang'], { lang: LANGS[2] }))).toEqual([]);
+    expect(texts(en, edit(en, ['lang'], { lang: LANGS[1] }))).toEqual([]);
   });
-  it('時間異動：要有新時間、核對課程屬性、學生通知；衝堂依送件日期', () => {
-    const ch = edit(c, ['time']);
-    expect(texts(c, ch)).toEqual(['上課時間和原始資料相同。', '請核對課程屬性並勾選確認。', '請選擇通知修課學生的情形。']);
-    ch.slots[0].time = 'R5R6'; ch.attr = true; ch.notice = 'sent';
-    expect(texts(c, ch)).toEqual([]);
-    expect(texts(c, ch, CLASH_FROM)).toEqual(['請選擇衝堂與協調情形。']);
+  it('沒有科系必修：選課程屬性、學生通知；衝堂依送件日期', () => {
+    const o = course({ 必選修說明: '分環所115M 選修' });
+    const ch = edit(o, ['time']);
+    expect(texts(o, ch)).toEqual(['上課時間和原始資料相同。', '請選擇課程屬性。', '請選擇通知修課學生的情形。']);
+    ch.slots[0].time = 'R5R6'; ch.kind = 'under'; ch.notice = 'sent';
+    expect(texts(o, ch)).toEqual([]);
+    expect(texts(o, ch, CLASH_FROM)).toEqual(['請選擇衝堂與協調情形。']);
     ch.clash = 'settled';
-    expect(texts(c, ch, CLASH_FROM)).toEqual(['請說明衝堂的協調情形。']);
+    expect(texts(o, ch, CLASH_FROM)).toEqual(['請說明衝堂的協調情形。']);
     ch.clashNote = '改至備用時段';
-    expect(texts(c, ch, CLASH_FROM)).toEqual([]);
-    expect(timeConfirmation(c, ch, BEFORE).map(x => x.label)).not.toContain('衝堂與協調');
-    expect(timeConfirmation(c, ch, CLASH_FROM).at(-1)).toEqual({ label: '衝堂與協調', text: '有學生衝堂，已協調完成：改至備用時段' });
+    expect(texts(o, ch, CLASH_FROM)).toEqual([]);
+    expect(extraLines(o, ch, BEFORE).map(x => x.label)).toEqual(['必選修說明', '第一二專長對應', '課程屬性', '學生通知']);
+    expect(extraLines(o, ch, CLASH_FROM).at(-1)).toEqual({ label: '衝堂與協調', text: '有學生衝堂，已協調完成：改至備用時段' });
+    expect(signers([{ course: o, change: ch }])).toEqual(['單位主管簽章']);
+  });
+  it('有科系必修：專長、適用學期、三項衝堂檢核、原因、檢附資料都要填，並加院長簽章', () => {
+    expect(requiredBy(course({ 必選修說明: '資工系115BA 必修\t化學系115B B必修\t物理系115B 選修' }))).toEqual(['資工系115BA', '化學系115B']);
+    const ch = edit(c, ['time']);
+    ch.slots[0].time = 'R5R6'; ch.notice = 'sent'; ch.applyYear = '15';
+    expect(texts(c, ch)).toHaveLength(5);
+    Object.assign(ch, { majors: ['first'], applyYear: '115', checks: ['school', 'college', 'dept'], reason: '教師行程', attach: ['dept', 'college'] });
+    expect(texts(c, ch)).toEqual([]);
+    const text = extraLines(c, ch, BEFORE).map(x => `${x.label}：${x.text}`).join('\n');
+    expect(text).toContain('專長必修：☐非專長必修　☑第一專長必修　☐第二專長必修');
+    expect(text).toContain('開課學期：原 ☐上學期　☑下學期　異動為 ☐上學期　☐下學期');
+    expect(text).toContain('適用學期：115 學年度 ☐上學期　☑下學期 起開始適用');
+    expect(signers([{ course: c, change: ch }])).toEqual(['單位主管簽章', '院長簽章']);
+    expect(sheetNotes([{ course: c, change: ch }]).map(n => n.text)).toEqual([TEXTS.flow, TEXTS.flowDate, ...TEXTS.time]);
+  });
+  it('只改開課學期、時間不變也可以', () => {
+    const ch = edit(c, ['time'], { moveTo: '10' });
+    expect(texts(c, ch)).not.toContain('上課時間和原始資料相同。');
+    expect(changeItems(c, ch).at(-1)).toEqual({ label: '開課學期', before: ['下學期'], after: ['上學期'] });
+  });
+  it('非專長必修和第一、第二專長必修不能並存', () => {
+    const ch = newChange(c);
+    toggleMajor(ch, 'first', true); toggleMajor(ch, 'second', true);
+    expect(ch.majors).toEqual(['first', 'second']);
+    toggleMajor(ch, 'none', true); expect(ch.majors).toEqual(['none']);
+    toggleMajor(ch, 'first', true); expect(ch.majors).toEqual(['first']);
+    toggleMajor(ch, 'first', false); expect(ch.majors).toEqual([]);
+  });
+  it('停開：要有理由、不能和其他項目一起、已停開的課擋下；三關簽章', () => {
+    const ch = edit(c, ['stop', 'cap'], { cap: '40' });
+    expect(texts(c, ch)).toHaveLength(2);
+    toggleField(c, ch, 'cap', false); ch.stopReason = '教師休假';
+    expect(texts(c, ch)).toEqual([]);
+    expect(extraLines(c, ch, BEFORE)).toEqual([{ label: '必選修說明', text: '資工系115BA 必修、電資院學士班115B 必修' }, { label: '停開理由', text: '教師休假' }]);
+    expect(signers([{ course: c, change: ch }])).toEqual(['任課教師簽章', '單位主管簽章', '院長簽章']);
+    expect(sheetNotes([{ course: c, change: ch }]).map(n => n.text)).toEqual([...TEXTS.stop]);
+    const gone = course({ 停開註記: '停開' });
+    expect(texts(gone, edit(gone, ['stop'], { stopReason: 'x' }))).toEqual(['這門課已經停開。']);
+  });
+  it('課名超過 40／100 bytes 擋下，剛好可以；沒改的那一種不檢查', () => {
+    expect(texts(c, edit(c, ['name'], { nameZh: '課'.repeat(20) }))).toEqual([]);
+    expect(texts(c, edit(c, ['name'], { nameZh: '課'.repeat(20) + '1' }))[0]).toContain('中文課名超過 40 bytes（目前 41）');
+    expect(texts(c, edit(c, ['name'], { nameEn: 'a'.repeat(101) }))[0]).toContain('英文課名超過 100 bytes');
+    const long = course({ 課程中文名稱: '課'.repeat(25) });
+    expect(texts(long, edit(long, ['name'], { nameEn: 'New' }))).toEqual([]);
+  });
+  it('新生保留人數：0–999 且不超過人限（一起改人限時看新的人限）', () => {
+    expect(texts(c, edit(c, ['reserve'], { reserve: '50' }))).toEqual([]);
+    expect(texts(c, edit(c, ['reserve'], { reserve: '51' }))).toHaveLength(1);
+    expect(texts(c, edit(c, ['reserve'], { reserve: 'a' }))).toHaveLength(1);
+    expect(texts(c, edit(c, ['reserve', 'cap'], { reserve: '60', cap: '80' }))).toEqual([]);
+    expect(texts(c, edit(c, ['reserve', 'cap'], { reserve: '60', noCap: true }))).toEqual([]);
+  });
+  it('不可加簽說明：要選、和原本不同', () => {
+    expect(texts(c, edit(c, ['noExtra']))).toHaveLength(1);
+    expect(texts(c, edit(c, ['noExtra'], { noExtra: 'no' }))).toHaveLength(1);
+    expect(texts(c, edit(c, ['noExtra'], { noExtra: 'yes' }))).toEqual([]);
   });
   it('沒有教室時間的課只勾教室時，提醒要一併勾時間', () => {
     const none = course({ 教室與上課時間: '' });
@@ -120,5 +179,14 @@ describe('申請單對照內容', () => {
     const c = course();
     expect(changeItems(c, edit(c, ['name'], { nameEn: 'Programming 2' })).map(i => i.label)).toEqual(['英文課名']);
     expect(changeItems(c, edit(c, ['note'], { note: '新備註' }))[0].before).toEqual(['（無）']);
+  });
+  it('擋修說明去掉 HTML；清單欄位以頓號連接，全部刪除寫（刪除）', () => {
+    const c = course({ 擋修說明: '<div>\n  擋修對象 : 全校 <br>\n  先修科目 : <BR><BR>微積分一<BR><br>上述條件任選一科，則不擋修。</div>', 學分學程對應: '(跨領域)甲/(跨領域)乙' });
+    expect(c.prereq).toBe('擋修對象 : 全校\n先修科目 :\n微積分一\n上述條件任選一科，則不擋修。');
+    expect(c.programs).toEqual(['(跨領域)甲', '(跨領域)乙']);
+    const ch = edit(c, ['programs', 'specialty', 'prereq'], { programs: ['(跨領域)甲', ' '], specialty: [], prereq: '' });
+    expect(changeItems(c, ch).map(i => [i.label, i.after])).toEqual([['第一二專長對應', ['（刪除）']], ['學分學程對應', ['(跨領域)甲']], ['擋修說明', ['（刪除）']]]);
+    toggleField(c, ch, 'specialty', false);
+    expect(ch.specialty).toEqual(c.specialty);
   });
 });

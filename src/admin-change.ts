@@ -5,24 +5,32 @@ import { esc } from './admin-ui.ts';
 import { deptOf } from './catalog.ts';
 import { semesterLabel } from './semester.ts';
 import {
-  COURSE_DATA_URL, CONFIRM, FIELDS, LANGS, MAX_LENGTH, changeItems, deptsOf, halfWidth, needsClash, newChange, normalizeTime, parseCourses,
-  searchCourses, timeConfirmation, timeText, toggleField, validate, type Change, type Course, type Field, type Problem,
+  COURSE_DATA_URL, CONFIRM, FIELDS, LANGS, LIST_FIELDS, MAX_LENGTH, NO_EXTRA, TEXTS, changeItems, deptsOf, extraLines, halfWidth, needsClash, newChange,
+  normalizeTime, otherTerms, parseCourses, requiredBy, searchCourses, sheetNotes, signers, timeText, toggleField, toggleMajor, validate,
+  type Change, type Course, type Field, type ListField, type Problem,
 } from './course-change.ts';
+import { SETTINGS_URL, deadlinesFor, electionPhase, parseSettings } from './change-settings.ts';
+import { mountSettings, type SettingsStore } from './admin-change-settings.ts';
 
 type Entry = { course: Course; change: Change; problems: Problem[] };
 /** 搜尋結果最多列幾門，太多時請使用者打更完整的關鍵字 */
 const MAX_RESULTS = 30;
+const OVER_FIELD = '超過公開資料的欄位長度，內容可能被截斷', OVER_NAME = '超過上限，請縮短';
 
 const taipei = (d: Date) => new Date(d.getTime() + 8 * 3600_000).toISOString();
 /** 送件日期（台灣日期 YYYY-MM-DD） */
 const today = () => taipei(new Date()).slice(0, 10);
 const rocDate = (day: string) => `${Number(day.slice(0, 4)) - 1911} 年 ${Number(day.slice(5, 7))} 月 ${Number(day.slice(8, 10))} 日`;
 const rocTime = (d: Date) => `${rocDate(taipei(d))} ${taipei(d).slice(11, 16)}`;
+/** 台灣時間 YYYY-MM-DDTHH:mm，和選課起訖時間比對用 */
+const nowMinute = () => taipei(new Date()).slice(0, 16);
 const summary = (c: Course) => [c.teachers.map(t => t.zh).join('、'), c.slots.map(s => `${s.time} ${s.room}`).join('、')].filter(Boolean).join('｜');
 
-export function createChangeForm(root: HTMLElement, sheet: HTMLElement) {
+/** store 只有後台會給，有給時顯示「時間異動期限」的設定 */
+export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: SettingsStore) {
   let courses: Course[] = [];
   let depts: Record<string, string> = {};
+  let settings = parseSettings(null);
   let fetchedAt = new Date();
   const entries: Entry[] = [];
   const form = { unit: '', contact: '', ext: '' };
@@ -38,14 +46,17 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement) {
     state = 'loading';
     root.innerHTML = head() + ui.hint('載入學校課程資料中') + ui.progressBar();
     try {
-      const [res, names] = await Promise.all([
+      const [res, names, published, saved] = await Promise.all([
         fetch(COURSE_DATA_URL, { cache: 'no-store' }),
         fetch('data/depts.json').then(r => (r.ok ? r.json() as Promise<Record<string, string>> : {})).catch(() => ({})),
+        fetch(SETTINGS_URL, { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null),
+        store?.read().catch(() => null) ?? null,
       ]);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       courses = parseCourses(await res.json());
       if (!courses.length) throw new Error('課程資料是空的');
       depts = names;
+      settings = saved ?? parseSettings(published);
       fetchedAt = new Date();
       state = 'ready';
       mount();
@@ -59,10 +70,11 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement) {
   const head = () => `<div class="top"><div><h1>課程異動申請單</h1><p class="lead">選課後只填要異動的項目，再產生 A4 申請單列印或存成 PDF。填寫內容不會儲存，離開或重新整理後就會清空。</p></div></div>`;
 
   function mount() {
-    const rooms = [...new Set(courses.flatMap(c => c.slots.map(s => s.room)))].sort();
-    const teachers = [...new Set(courses.flatMap(c => c.teachers.map(t => t.zh)))].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
+    const distinct = (of: (c: Course) => string[]) => [...new Set(courses.flatMap(of))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'zh-Hant'));
+    const rooms = distinct(c => c.slots.map(s => s.room)), teachers = distinct(c => c.teachers.map(t => t.zh));
     root.innerHTML = `${head()}
       <div id="change-body">
+        ${store ? '<div id="change-settings"></div>' : ''}
         <section class="panel"><h2>選擇課程</h2>
           ${ui.field('科號、課名、教師或教室', ui.input(query, { id: 'change-q', type: 'text', placeholder: '例如 CS 135500、微積分、王小明' }))}
           <div id="change-results" aria-live="polite"></div>
@@ -80,9 +92,12 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement) {
           ${ui.actions(ui.button('產生申請單', { action: 'make' }))}
         </section>
         ${ui.datalist('change-rooms', rooms)}${ui.datalist('change-teachers', teachers)}
+        ${(['geTarget', 'geCategory'] as const).map(f => ui.datalist(`change-${f}`, distinct(c => [c[f]]))).join('')}
+        ${(['required', 'specialty', 'programs'] as const).map(f => ui.datalist(`change-${f}`, distinct(c => c[f]))).join('')}
       </div>
       <div id="change-preview" hidden>${ui.actions(ui.button('列印或存成 PDF', { action: 'print' }), ui.button('返回修改', { variant: 'secondary', action: 'back' }))}
         ${ui.hint('要存成 PDF 時，在列印視窗的「目的地」選「另存為 PDF」。課程較多時會自動換頁。')}</div>`;
+    if (store) mountSettings($('#change-settings'), courses[0].code.slice(0, 5), settings, store, s => { settings = s; entries.forEach((_, i) => renderEntry(i)); }, iso => rocTime(new Date(iso)));
     renderResults();
     renderList();
   }
@@ -121,60 +136,86 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement) {
       + (codes.length > 1 ? ui.warning('這張申請單有不同單位的課', `目前包含 ${codes.map(c => depts[c] ?? c).join('、')}。請確認是否要分開送件。`) : '');
   }
 
-  const counter = (text: string, max: number) => `<span class="count${halfWidth(text) > max ? ' over' : ''}">${countText(text, max)}</span>`;
-  const countText = (text: string, max: number) => `${halfWidth(text)}／${max} 個半形字元${halfWidth(text) > max ? '，超過公開資料的欄位長度，內容可能被截斷' : ''}`;
-
   const problemsHtml = (problems: Problem[]) => (problems.length ? ui.problems('請先修正', problems.map(p => p.text)) : '');
+
+  /** 時間異動要另外確認的事項：依必選修說明有沒有列入科系必修，分成兩種 */
+  function timeHtml(c: Course, ch: Change, i: number): string {
+    const k = (key: string) => ({ 'data-k': key });
+    const deadlines = deadlinesFor(settings, c.code.slice(0, 5)), required = requiredBy(c);
+    const entriesOf = <K extends string>(o: Record<K, string>) => Object.entries(o) as [K, string][];
+    return (deadlines.length ? `<b>時間異動期限</b>${ui.defs(deadlines)}` : '')
+      + ui.defs([['必選修說明', c.required.join('、') || '無資料'], ['第一二專長對應', c.specialty.join('、') || '無資料']])
+      + (required.length
+        ? `<b>這門課列為必修：${esc(required.join('、'))}</b>${ui.defs([['申請流程', TEXTS.flow], ['提出日期', TEXTS.flowDate]])}
+          <div class="pair">
+            ${ui.checkGroup('專長必修', entriesOf(CONFIRM.majors), ch.majors, k('majors'))}
+            ${ui.radios('開課學期', `move-${i}`, [['', '不異動'], ...otherTerms(c).map(([t, label]) => [t, `改為${label}`] as [string, string])], ch.moveTo, k('moveTo'))}
+            <div>${ui.field('適用學期（學年度）', ui.input(ch.applyYear, { ...k('applyYear'), inputmode: 'numeric' }))}${ui.radios('開始適用的學期', `apply-${i}`, entriesOf(CONFIRM.terms), ch.applyTerm, k('applyTerm'))}</div>
+            ${ui.checkGroup('應檢附資料', entriesOf(CONFIRM.attach), ch.attach, k('attach'))}
+          </div>
+          ${ui.checkGroup('增列衝堂檢核', entriesOf(CONFIRM.checks), ch.checks, k('checks'))}
+          ${ui.hint(`可利用此網頁確認：${ui.link(TEXTS.clashPage, TEXTS.clashPage, { external: true })}`)}
+          ${ui.field('異動原因說明', ui.textarea(ch.reason, { ...k('reason'), rows: '2' }))}`
+        : ui.radios('課程屬性', `kind-${i}`, entriesOf(CONFIRM.kind), ch.kind, k('kind')))
+      + ui.radios('學生通知情形', `notice-${i}`, entriesOf(CONFIRM.notice), ch.notice, k('notice'))
+      + (needsClash(today()) ? ui.radios('衝堂與協調情形', `clash-${i}`, entriesOf(CONFIRM.clash), ch.clash, k('clash')) + (ch.clash === 'settled' ? ui.field('協調情形說明', ui.input(ch.clashNote, k('clashNote'))) : '') : '');
+  }
 
   function entryHtml({ course: c, change: ch, problems }: Entry, i: number): string {
     const k = (key: string, extra: Record<string, string | boolean | undefined> = {}) => ({ 'data-k': key, ...extra });
-    const block = (title: string, was: string[], now: string) =>
-      `<div class="edit"><h3>${esc(title)}</h3><div class="was"><p>原始資料</p>${(was.some(Boolean) ? was : ['（無）']).map(w => `<p>${esc(w)}</p>`).join('')}</div><div class="now">${now}</div></div>`;
-    const long = (key: 'limit' | 'note') => ui.textarea(ch[key], k(key, { 'aria-label': FIELDS[key], 'data-max': String(MAX_LENGTH[key]) })) + counter(ch[key], MAX_LENGTH[key]);
+    const long = (key: 'limit' | 'note') => ui.textarea(ch[key], k(key, { 'aria-label': FIELDS[key], 'data-max': String(MAX_LENGTH[key]), 'data-over': OVER_FIELD })) + ui.counter(halfWidth(ch[key]), MAX_LENGTH[key], OVER_FIELD);
+    const number = (key: 'cap' | 'reserve' | 'credits', a: Record<string, string | boolean> = {}) => ui.input(ch[key], k(key, { inputmode: 'numeric', 'aria-label': `新的${FIELDS[key]}`, ...a }));
+    /** 多筆的欄位（教師、必選修、專長、學分學程）用同一種清單 */
+    const list = (f: ListField) => ui.editBlock(FIELDS[f], f === 'teachers' ? [c.teachers.map(t => t.zh).join('、')] : c[f],
+      ui.rowList(ch[f].map((v, j) => ui.input(v, k(f, { 'data-i': String(j), list: `change-${f}`, 'aria-label': `${FIELDS[f]} ${j + 1}` }))),
+        { action: 'list', data: { list: f }, addLabel: f === 'teachers' ? '新增教師' : '新增一筆', canDelete: f !== 'teachers' || ch[f].length > 1 }));
     const parts: string[] = [];
 
     if (ch.on.room || ch.on.time) {
-      const slots = ch.slots.map((s, j) => `<div class="row">
-          ${ui.field('上課時間', ui.input(s.time, k('slot-time', { 'data-i': String(j), disabled: !ch.on.time, placeholder: '例如 M3M4' })) + `<span class="count" data-time="${j}">${esc(timeText(normalizeTime(s.time)))}</span>`)}
-          ${ui.field('教室', ui.input(s.room, k('slot-room', { 'data-i': String(j), disabled: !ch.on.room && s.from !== null, list: 'change-rooms' })))}
-          ${ch.on.time && ch.slots.length > 1 ? ui.button('刪除', { variant: 'secondary', action: 'slot-del', data: { i: String(j) } }) : ''}
-        </div>`).join('');
-      parts.push(block(ch.on.room && ch.on.time ? '上課時間與教室' : ch.on.time ? FIELDS.time : FIELDS.room, c.slots.map(s => `${s.time}（${timeText(s.time)}） ${s.room}`),
-        slots + (ch.on.time ? ui.hint('星期 M T W R F S U（一到日），節次 1–4、n、5–9、a–d。') + ui.actions(ui.button('新增一組時間', { variant: 'secondary', small: true, action: 'slot-add' })) : '')));
+      const rows = ch.slots.map((s, j) => ui.field(ch.on.time ? '新時間（限標準化時間）' : FIELDS.time, ui.input(s.time, k('slot-time', { 'data-i': String(j), disabled: !ch.on.time, placeholder: '例如 M3M4' })) + `<span class="count" data-time="${j}">${esc(timeText(normalizeTime(s.time)))}</span>`)
+        + ui.field('教室', ui.input(s.room, k('slot-room', { 'data-i': String(j), disabled: !ch.on.room && s.from !== null, list: 'change-rooms' }))));
+      parts.push(ui.editBlock(ch.on.room && ch.on.time ? '上課時間與教室' : ch.on.time ? FIELDS.time : FIELDS.room, c.slots.map(s => `${s.time}（${timeText(s.time)}） ${s.room}`),
+        ui.rowList(rows, { action: 'slot', addLabel: '新增一組時間', canAdd: !!ch.on.time, canDelete: !!ch.on.time && rows.length > 1, note: ch.on.time ? '星期 M T W R F S U（一到日），節次 1–4、n、5–9、a–d。' : '' })));
     }
-    if (ch.on.time) {
-      parts.push(`<div class="edit"><h3>時間異動確認</h3><div class="confirm">
-        <p><b>必選修說明</b>　${esc(c.required.join('、') || '無資料')}</p><p><b>第一二專長對應</b>　${esc(c.specialty.join('、') || '無資料')}</p>
-        ${ui.check(CONFIRM.attr, ch.attr, k('attr'))}
-        ${ui.radios('學生通知情形', `notice-${i}`, Object.entries(CONFIRM.notice), ch.notice, k('notice'))}
-        ${needsClash(today()) ? ui.radios('衝堂與協調情形', `clash-${i}`, Object.entries(CONFIRM.clash), ch.clash, k('clash')) + (ch.clash === 'settled' ? ui.field('協調情形說明', ui.input(ch.clashNote, k('clashNote'))) : '') : ''}
-      </div></div>`);
+    if (ch.on.time) parts.push(`<div class="edit"><h3>時間異動確認</h3><div class="confirm">${timeHtml(c, ch, i)}</div></div>`);
+    if (ch.on.teachers) parts.push(list('teachers'));
+    if (ch.on.cap) {
+      const phase = electionPhase(settings, c.code.slice(0, 5), nowMinute());
+      parts.push(ui.editBlock(FIELDS.cap, [c.cap ? `${c.cap} 人` : '無人數限制'], (phase ? ui.warning(`現在是${phase}期間`, TEXTS.cap) : ui.hint(esc(TEXTS.cap)))
+        + number('cap', { disabled: ch.noCap }) + ui.check('無人數限制', ch.noCap, k('noCap'))));
     }
-    if (ch.on.teacher) {
-      parts.push(block(FIELDS.teacher, [c.teachers.map(t => t.zh).join('、')], ch.teachers.map((t, j) => `<div class="row">${ui.input(t, k('teacher', { 'data-i': String(j), list: 'change-teachers', 'aria-label': `教師 ${j + 1}` }))}${ch.teachers.length > 1 ? ui.button('刪除', { variant: 'secondary', action: 'teacher-del', data: { i: String(j) } }) : ''}</div>`).join('')
-        + ui.actions(ui.button('新增教師', { variant: 'secondary', small: true, action: 'teacher-add' }))));
-    }
-    if (ch.on.cap) parts.push(block(FIELDS.cap, [c.cap ? `${c.cap} 人` : '無人數限制'], ui.input(ch.cap, k('cap', { inputmode: 'numeric', 'aria-label': '新的人限', disabled: ch.noCap })) + ui.check('無人數限制', ch.noCap, k('noCap'))));
-    if (ch.on.limit) parts.push(block(FIELDS.limit, [c.limit], long('limit')));
-    if (ch.on.note) parts.push(block(FIELDS.note, [c.note], long('note')));
-    if (ch.on.lang) parts.push(block(FIELDS.lang, [c.lang], ui.radios('改為', `lang-${i}`, LANGS.map(l => [l, l]), ch.lang, k('lang')) + (c.lang === '英' ? ui.hint('學校公開資料只標「英」，無法分辨目前是英語授課或條件式英語授課。') : '')));
-    if (ch.on.credits) parts.push(block(FIELDS.credits, [c.credits], ui.input(ch.credits, k('credits', { inputmode: 'decimal', 'aria-label': '新的學分數' }))));
+    if (ch.on.reserve) parts.push(ui.editBlock(FIELDS.reserve, [`${c.reserve} 人`], number('reserve')));
+    if (ch.on.limit) parts.push(ui.editBlock(FIELDS.limit, [c.limit], long('limit')));
+    if (ch.on.note) parts.push(ui.editBlock(FIELDS.note, [c.note], long('note')));
+    if (ch.on.lang) parts.push(ui.editBlock(FIELDS.lang, [c.lang], ui.radios('改為', `lang-${i}`, LANGS.map(l => [l, l]), ch.lang, k('lang')) + (c.lang === '英' ? ui.hint('學校公開資料只標「英」，無法分辨目前是英語授課或條件式英語授課。') : '')));
+    if (ch.on.credits) parts.push(ui.editBlock(FIELDS.credits, [c.credits], number('credits', { inputmode: 'decimal' })));
     if (ch.on.name) {
-      parts.push(block(FIELDS.name, [c.nameZh, c.nameEn], (['nameZh', 'nameEn'] as const).map(key =>
-        ui.field(key === 'nameZh' ? '中文課名' : '英文課名', ui.input(ch[key], k(key, { 'data-max': String(MAX_LENGTH[key]) })) + counter(ch[key], MAX_LENGTH[key]))).join('')));
+      parts.push(ui.editBlock(FIELDS.name, [c.nameZh, c.nameEn], (['nameZh', 'nameEn'] as const).map(key =>
+        ui.field(key === 'nameZh' ? '中文課名' : '英文課名', ui.input(ch[key], k(key, { 'data-max': String(MAX_LENGTH[key]), 'data-over': OVER_NAME })) + ui.counter(halfWidth(ch[key]), MAX_LENGTH[key], OVER_NAME))
+        + ui.hint(esc(TEXTS[key]))).join('')));
+    }
+    for (const f of ['geTarget', 'geCategory'] as const) if (ch.on[f]) parts.push(ui.editBlock(FIELDS[f], [c[f]], ui.input(ch[f], k(f, { list: `change-${f}`, 'aria-label': `新的${FIELDS[f]}` })) + ui.hint('清空等於刪除。')));
+    for (const f of LIST_FIELDS) if (f !== 'teachers' && f !== 'required' && ch.on[f]) parts.push(list(f));
+    if (ch.on.prereq) parts.push(ui.editBlock(FIELDS.prereq, c.prereq.split('\n'), ui.textarea(ch.prereq, k('prereq', { 'aria-label': FIELDS.prereq, rows: String(Math.min(12, Math.max(4, ch.prereq.split('\n').length))) })) + ui.hint('清空等於刪除。')));
+    if (ch.on.noExtra) parts.push(ui.editBlock(FIELDS.noExtra, [c.noExtra], ui.radios('改為', `extra-${i}`, [['yes', NO_EXTRA], ['no', '刪除說明，可加簽']], ch.noExtra, k('noExtra'))));
+    if (ch.on.required) parts.push(list('required'));
+    if (ch.on.stop) {
+      parts.push(ui.editBlock(FIELDS.stop, [c.stopped ? '已停開' : '未停開'], ui.box(TEXTS.stop.map(t => `<p>${esc(t)}</p>`).join('') + ui.defs([['必選修說明', c.required.join('、') || '無資料']]))
+        + ui.field('停開理由', ui.textarea(ch.stopReason, k('stopReason', { rows: '2' })))));
     }
 
     return `<div class="change-head"><div><h2><span class="code">${esc(c.code)}</span> ${esc(c.nameZh)}</h2><p>${esc(summary(c))}</p></div>${ui.button('移除', { variant: 'secondary', small: true, action: 'remove' })}</div>
       ${c.stopped ? ui.warning('這門課已標示停開', '請確認是否仍要申請異動。') : ''}
-      <fieldset class="picks"><legend>異動項目</legend>${(Object.keys(FIELDS) as Field[]).map(f => ui.check(FIELDS[f], !!ch.on[f], k('on', { 'data-i': f }))).join('')}</fieldset>
+      ${ui.checkGroup('異動項目', Object.entries(FIELDS), (Object.keys(FIELDS) as Field[]).filter(f => ch.on[f]), k('on'), 'picks')}
       <div data-problems>${problemsHtml(problems)}</div>
       ${parts.join('')}`;
   }
 
   function sheetHtml(day: string): string {
+    const filled = entries.map(({ course, change }) => ({ course, change }));
     const lines = (a: string[]) => a.map(x => `<p>${esc(x)}</p>`).join('');
     const body = entries.map(({ course: c, change: ch }) => {
-      const items = changeItems(c, ch), confirm = timeConfirmation(c, ch, day);
+      const items = changeItems(c, ch), confirm = extraLines(c, ch, day);
       const first = `<td rowspan="${items.length + (confirm.length ? 1 : 0)}"><p class="code">${esc(c.code)}</p><p>${esc(c.nameZh)}</p></td>`;
       return `<tbody>${items.map((it, i) => `<tr>${i ? '' : first}<td>${it.before.length > 1 ? `<p>${esc(it.label)}：</p>${lines(it.before)}` : lines([`${it.label}：${it.before[0]}`])}</td><td class="after">${lines(it.after)}</td></tr>`).join('')}
         ${confirm.length ? `<tr><td class="extra" colspan="2">${confirm.map(x => `<p><b>${esc(x.label)}</b>：${esc(x.text)}</p>`).join('')}</td></tr>` : ''}</tbody>`;
@@ -184,8 +225,10 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement) {
       <div class="meta"><span>開課單位：${esc(form.unit)}</span><small>課程資料擷取時間：${rocTime(fetchedAt)}</small></div>
       <table><colgroup><col style="width:22%"><col style="width:27.3%"><col style="width:50.7%"></colgroup>
       <thead><tr><th>科號／課名</th><th>原始資料</th><th>擬異動內容</th></tr></thead>${body}</table>
-      <div class="sign"><div><span>系所主管簽章：<i></i></span></div>
-      <div><span>單位聯絡人：<i>${esc(form.contact)}</i></span><span>分機：<i>${esc(form.ext)}</i></span><span>送件日期：${rocDate(day)}</span></div></div></article>`;
+      <div class="notes">${sheetNotes(filled).map(x => `<p>${x.label ? `<b>${esc(x.label)}</b>：` : ''}${esc(x.text)}</p>`).join('')}</div>
+      <div class="sign"><div>${signers(filled).map(s => `<span>${esc(s)}：<i></i></span>`).join('')}</div>
+      <div><span>單位聯絡人：<i>${esc(form.contact)}</i></span><span>分機：<i>${esc(form.ext)}</i></span><span>送件日期：${rocDate(day)}</span></div>
+      <footer>${lines([...TEXTS.contact])}</footer></div></article>`;
   }
 
   function make() {
@@ -239,8 +282,8 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement) {
       case 'remove': entries.splice(at, 1); renderResults(); renderList(); break;
       case 'slot-add': ch.slots.push({ room: '', time: '', from: null }); renderEntry(at); break;
       case 'slot-del': ch.slots.splice(i, 1); renderEntry(at); break;
-      case 'teacher-add': ch.teachers.push(''); renderEntry(at); break;
-      case 'teacher-del': ch.teachers.splice(i, 1); renderEntry(at); break;
+      case 'list-add': ch[b.dataset.list as ListField].push(''); renderEntry(at); break;
+      case 'list-del': ch[b.dataset.list as ListField].splice(i, 1); renderEntry(at); break;
       case 'make': make(); break;
       case 'back': setPreview(false); break;
       case 'print': print(); break;
@@ -265,21 +308,25 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement) {
     if (!entry || !key) return;
     const ch = entry.change, i = Number(el.dataset.i);
     switch (key) {
-      case 'on': toggleField(entry.course, ch, el.dataset.i as Field, el.checked); entry.problems = []; renderEntry(at); return;
+      case 'on': toggleField(entry.course, ch, el.dataset.i as Field, el.checked); entry.problems = []; renderEntry(at); if (entries.every(e => !e.problems.length)) renderNote(); return;
       case 'noCap': ch.noCap = el.checked; renderEntry(at); return;
       case 'clash': ch.clash = el.value as Change['clash']; renderEntry(at); return;
-      case 'attr': ch.attr = el.checked; return;
-      case 'notice': ch.notice = el.value as Change['notice']; return;
+      case 'majors': toggleMajor(ch, el.dataset.i as Change['majors'][number], el.checked); renderEntry(at); return;
+      case 'checks': case 'attach': {
+        const list = ch[key] as string[], v = el.dataset.i!;
+        if (el.checked) list.push(v); else list.splice(list.indexOf(v), 1);
+        return;
+      }
       case 'slot-time':
         ch.slots[i].time = el.value;
         el.closest('.now')!.querySelector(`[data-time="${i}"]`)!.textContent = timeText(normalizeTime(el.value));
         return;
       case 'slot-room': ch.slots[i].room = el.value; return;
-      case 'teacher': ch.teachers[i] = el.value; return;
-      default: ch[key as 'cap' | 'limit' | 'note' | 'lang' | 'credits' | 'nameZh' | 'nameEn' | 'clashNote'] = el.value;
+      case 'teachers': case 'required': case 'specialty': case 'programs': ch[key][i] = el.value; return;
+      default: (ch as unknown as Record<string, string>)[key] = el.value; // 其餘都是單一文字或單選值
     }
     const max = Number(el.dataset.max), count = el.parentElement?.querySelector('.count');
-    if (max && count) { count.textContent = countText(el.value, max); count.classList.toggle('over', halfWidth(el.value) > max); }
+    if (max && count) { count.textContent = ui.counterText(halfWidth(el.value), max, el.dataset.over ?? ''); count.classList.toggle('over', halfWidth(el.value) > max); }
   }
 
   addEventListener('beforeunload', e => { if (entries.length) e.preventDefault(); });
