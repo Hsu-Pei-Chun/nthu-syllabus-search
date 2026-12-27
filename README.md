@@ -43,7 +43,8 @@ GitHub Pages：widget.js ＋ data/
 
 - 英文模式的課名改用資料裡的英文課名（中文課名列在下方），學期顯示為 Fall 2025、Spring 2026 等
 - 課綱全文、簡述、TAG 是老師提供的原文，大多只有中文，不翻譯；搜尋仍比對全部內容，所以英文課名也搜得到
-- 切換時小工具會在外層發出 `nss-langchange` 事件（`event.detail.lang` 為 `zh` 或 `en`），嵌入頁可據此切換自己的文字；示範頁即如此
+- 切換時小工具會在外層發出 `nss-langchange` 事件（`event.detail.lang` 為 `zh` 或 `en`），嵌入頁可據此切換自己的文字；首頁即如此
+- 首頁（`site/index.html`，由 `scripts/build-site.mjs` 產生）在 div 加了 `data-layout="home"`：小工具不顯示自己的語言按鈕（改放頁首，用 `nss-setlang` 事件切換），還沒搜尋時不顯示學期標題，並以 `nss-searchchange`（`event.detail.active`）通知首頁換成結果版面。CMS 不要加這個屬性
 - 介面文字集中在 `src/i18n.ts`
 
 ## 歷年開課紀錄與進階篩選
@@ -91,7 +92,7 @@ npx tsx src/build-index.ts 給培鈞_近5年課程.xlsx
 
 - 版面（2026-12-21 設計稿 A）：三欄卡片（窄螢幕直排），每張卡片顯示目前使用的檔案與狀態、拖放上傳區、範本下載連結；下方是該學期的上傳紀錄（時間、種類、檔名、上傳者、結果、處理紀錄）。畫面元件集中在 `src/admin-ui.ts`（按鈕、連結、標籤、訊息、進度條、卡片標題、狀態列、上傳區、表格），樣式在 `scripts/admin.html`
 - Excel 範本：`scripts/templates/briefs-template.xlsx`、`offerings-template.xlsx`（欄位標題同課務組現行的檔案，附兩筆示範資料與「說明」工作表），發布在 `templates/`。課程大綱總表由校務系統產生，不提供範本，卡片上連到課務組「整合查詢系統各項資料」頁
-- 示範頁右下角有「管理者登入」連結到上傳頁（學校 CMS 頁面只嵌入搜尋，不會出現）
+- 首頁上方選單有「管理者登入」連結到上傳頁（學校 CMS 頁面只嵌入搜尋，不會出現）
 - 先選學期（預設最新學期，也可選下一個新學期），再選檔案。上傳前頁面會先檢查：檔案種類對不對（例如把課程資料放到簡述那欄會提醒）、是不是所選學期的資料、共幾門課；Excel 裡其他學期的列不會匯入
 - 新檔的門數比該學期現有資料少兩成以上時會跳出警告（多半是只列了異動的課），要勾選確認才能上傳；現有的開課資料門次記在 `data/uploads.json` 的 `offerings`
 - Excel 的格式（框線、底色）若一路套到很下面，會多出大量空白列（曾有 100 萬列、解壓後 560 MB 的檔案，超過瀏覽器單一字串上限而讀不到）。上傳頁會自動略過空白列；空白列達 1,000 列時，存進 repo 的是拿掉空白列後的檔案
@@ -117,7 +118,7 @@ npx tsx src/build-index.ts 給培鈞_近5年課程.xlsx
 
 ## 課程異動申請單
 
-給系所秘書用的頁面是 **https://hsu-pei-chun.github.io/nthu-syllabus-search/change-form.html** ，不需登入，只能產生申請單（示範頁頁尾有「課程異動申請」連結，學校 CMS 頁面不會出現；搜尋引擎不收錄）；後台的「課程異動申請單」頁籤（`admin.html#change`）是同一個工具。後台帳號可以覆蓋課程資料，不要發給秘書。搜尋並加入課程、勾選要異動的項目、只填擬異動內容，再產生 A4 直式申請單，用瀏覽器列印或另存 PDF（2026-12-27 課務組需求）。
+給系所秘書用的頁面是 **https://hsu-pei-chun.github.io/nthu-syllabus-search/change-form.html** ，不需登入，只能產生申請單（首頁上方選單有「課程異動申請」連結，學校 CMS 頁面不會出現；搜尋引擎不收錄）；後台的「課程異動申請單」頁籤（`admin.html#change`）是同一個工具。後台帳號可以覆蓋課程資料，不要發給秘書。搜尋並加入課程、勾選要異動的項目、只填擬異動內容，再產生 A4 直式申請單，用瀏覽器列印或另存 PDF（2026-12-27 課務組需求）。
 
 - **資料來源**：學校公開課程 JSON（`open_course_data.json`，學校每天更新），第一次切到頁籤時下載。學校網站不允許其他網頁直接讀取，所以經 `nthu-courses-excel` 的 Cloudflare Worker 轉送，網址在 `scripts/site-config.mjs` 的 `COURSE_DATA_URL`；Worker 會快取最多約 1 小時。申請單印出擷取時間
 - **不儲存**：填寫內容只在該分頁，重新整理就清空，不會送到任何伺服器

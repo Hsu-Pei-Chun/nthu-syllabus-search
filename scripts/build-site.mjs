@@ -20,7 +20,7 @@ await build({
 // 上傳頁：把共用頁首放進 admin.html 的 <!--SITE_HEADER--> 與 /*SITE_HEADER_CSS*/
 const adminHtml = (await readFile('scripts/admin.html', 'utf8'))
   .replace('/*SITE_HEADER_CSS*/', HEADER_CSS)
-  .replace('<!--SITE_HEADER-->', headerHtml({ sub: '｜管理', right: '<div id="account" hidden><nav id="tabs" aria-label="管理功能"></nav><span id="who"></span><span id="account-actions"></span></div>' }));
+  .replace('<!--SITE_HEADER-->', headerHtml({ current: 'admin', sub: '｜管理', right: '<div id="account" hidden><nav id="tabs" aria-label="管理功能"></nav><span id="who"></span><span id="account-actions"></span></div>' }));
 await writeFile('site/admin.html', adminHtml);
 // 給系所秘書用的申請單頁面：不需登入，樣式沿用 admin.html 的 <style>
 await build({
@@ -38,7 +38,7 @@ await writeFile('site/change-form.html', `<!doctype html>
 ${adminHtml.match(/<style>[\s\S]*?<\/style>/)[0]}
 </head>
 <body>
-${headerHtml({ sub: '｜課程異動申請單' })}
+${headerHtml({ current: 'change' })}
 <main><div id="change"></div></main>
 <div id="change-sheet" hidden></div>
 <script src="change-form.js" defer></script>
@@ -71,33 +71,49 @@ await writeFile('site/index.html', `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>清大課綱搜尋</title>
 <style>
-  body { margin: 0; background: #F6F4F6; color: #222; font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: #fff; color: #222; font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; }
 ${HEADER_CSS}
-  main { max-width: ${PAGE_WIDTH}px; margin: 0 auto; padding: 28px 20px 48px; box-sizing: border-box; }
-  h1 { color: #721F6E; margin: 0 0 4px; font-size: 28px; }
-  p.lead { margin: 0 0 20px; color: #555; }
-  footer { max-width: ${PAGE_WIDTH}px; margin: 0 auto; padding: 0 20px 32px; box-sizing: border-box; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 20px; font-size: 13px; }
-  footer a { color: #7E537B; }
+  /* 還沒搜尋：標題與搜尋框置中。有搜尋條件（body.searching）：移到上方並加寬，讓出空間給結果 */
+  main { flex: 1; width: 100%; max-width: 900px; margin: 0 auto; padding: clamp(40px, 17vh, 170px) 20px 48px; box-sizing: border-box; }
+  h1 { color: #721F6E; margin: 0; font-size: 42px; line-height: 1.25; text-align: center; }
+  p.lead { margin: 10px 0 24px; color: #555; font-size: 18px; text-align: center; }
+  .searching main { max-width: ${PAGE_WIDTH}px; padding-top: 24px; }
+  .searching h1 { margin-bottom: 14px; font-size: 26px; text-align: left; }
+  .searching p.lead { display: none; }
+  footer { border-top: 1px solid #CFC8CF; font-size: 14px; color: #555; }
+  footer div { max-width: ${PAGE_WIDTH}px; margin: 0 auto; padding: 18px 20px; box-sizing: border-box; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; }
+  @media (max-width: 600px) { h1 { font-size: 30px; } p.lead { font-size: 16px; } .searching h1 { font-size: 22px; } }
 </style>
 </head>
 <body>
-${headerHtml({ brandEn: 'National Tsing Hua University · Syllabus Search' })}
+${headerHtml({ current: 'home', right: '<button type="button" class="site-lang" id="lang"></button>' })}
 <main>
   <h1 data-en="Course &amp; Syllabus Search">課程與課綱搜尋</h1>
-  <p class="lead" data-en="Search past course offerings plus every published syllabus (PDF and text), course description and tag.">搜尋歷年開課紀錄，以及校方公告的課程大綱（PDF 與文字檔）、課程簡述與 TAG，找出相關課程。</p>
-  <div id="nthu-syllabus-search"></div>
+  <p class="lead" data-en="Past offerings, syllabi and course descriptions in one search.">歷年開課紀錄、課程大綱與簡述，一次找到。</p>
+  <div id="nthu-syllabus-search" data-layout="home"></div>
 </main>
-<footer><a href="change-form.html" data-en="Course change form">課程異動申請</a><a href="admin.html" data-en="Admin sign-in">管理者登入</a></footer>
+<footer><div><span data-en="Division of Curriculum, National Tsing Hua University">國立清華大學 課務組</span><span data-en="Ext. 31392–31395, 34438, 34439">分機 31392~31395、34438、34439</span></div></footer>
 <script>
-// 示範頁跟著小工具的語言切換（小工具切換時會發出 nss-langchange 事件）
+// 首頁的語言按鈕在頁首：按下時通知小工具（nss-setlang），小工具切換後發出 nss-langchange，整頁文字再跟著換
+const host = document.getElementById('nthu-syllabus-search'), langBtn = document.getElementById('lang');
 const texts = [...document.querySelectorAll('[data-en]')].map(el => [el, el.textContent]);
-function applyLang(lang) {
-  document.documentElement.lang = lang === 'en' ? 'en' : 'zh-Hant';
-  document.title = lang === 'en' ? 'NTHU Syllabus Search' : '清大課綱搜尋';
-  for (const [el, zh] of texts) el.textContent = lang === 'en' ? el.dataset.en : zh;
+let lang = 'zh';
+function applyLang(next) {
+  lang = next === 'en' ? 'en' : 'zh';
+  const en = lang === 'en';
+  document.documentElement.lang = en ? 'en' : 'zh-Hant';
+  document.title = en ? 'NTHU Syllabus Search' : '清大課綱搜尋';
+  for (const [el, zh] of texts) el.textContent = en ? el.dataset.en : zh;
+  langBtn.textContent = en ? '中文' : 'English';
+  langBtn.lang = en ? 'zh-Hant' : 'en';
+  langBtn.setAttribute('aria-label', en ? '切換為中文' : 'Switch to English');
 }
-try { applyLang(localStorage.getItem('nthu-syllabus-search:lang')); } catch {}
+let saved = null;
+try { saved = localStorage.getItem('nthu-syllabus-search:lang'); } catch {}
+applyLang(saved);
+langBtn.addEventListener('click', () => host.dispatchEvent(new CustomEvent('nss-setlang', { detail: { lang: lang === 'en' ? 'zh' : 'en' } })));
 document.addEventListener('nss-langchange', e => applyLang(e.detail.lang));
+document.addEventListener('nss-searchchange', e => document.body.classList.toggle('searching', e.detail.active));
 </script>
 <script src="widget.js" defer></script>
 </body>
