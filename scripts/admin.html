@@ -40,7 +40,7 @@
   .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
   .sem { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
   .sem label { font-weight: 700; font-size: 14px; }
-  select, input[type=text], input[type=password], input[type=datetime-local] { height: 44px; border: 1px solid var(--border); border-radius: 10px; padding: 0 12px; font: inherit; background-color: var(--surface); color: inherit; }
+  select, input[type=text], input[type=password] { height: 44px; border: 1px solid var(--border); border-radius: 10px; padding: 0 12px; font: inherit; background-color: var(--surface); color: inherit; }
   .combo { width: 280px; max-width: 100%; }
   .combo .combo-input { width: 100%; padding-right: 40px; }
   .combo.open .combo-input { outline: none; }
@@ -77,6 +77,7 @@
   .checks .good { color: var(--ok); } .checks .good::before { content: "✓ "; }
   .checks .note { color: var(--muted); }
   .warn { color: var(--wait); background: var(--wait-bg); border: 1px solid currentColor; border-radius: 8px; padding: 10px 12px; }
+  .hint + .warn { margin-top: 10px; }
   .warn p { color: var(--fg); margin: 2px 0 0; }
   .check { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; cursor: pointer; }
   .check input { width: 18px; height: 18px; margin: 2px 0 0; flex: none; accent-color: var(--primary); }
@@ -131,7 +132,6 @@
   .tools label { font-weight: 700; font-size: 14px; }
   .tools .combo { width: 180px; }
   .dates { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .dates input { height: 44px; border: 1px solid var(--border); border-radius: 10px; padding: 0 10px; font: inherit; background: var(--surface); color: inherit; }
   .overview { display: flex; flex-wrap: wrap; gap: 20px 40px; }
   .stats { flex: 1 1 260px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
   .stat .k { font-size: 14px; color: var(--muted); } .stat .v { font-size: 36px; line-height: 1.2; font-weight: 700; } .stat .s { font-size: 13px; color: var(--muted); }
@@ -160,16 +160,30 @@
   .act:disabled { opacity: .5; }
   .plain li { justify-content: space-between; min-height: 40px; } .plain span { overflow-wrap: anywhere; min-width: 0; }
 
+  /* 日期（時間）選擇器（src/date-picker.ts） */
+  .date { position: relative; min-width: 0; }
+  .date-input { width: 100%; padding-right: 40px !important; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23555555' stroke-width='2'%3E%3Cpath d='M4 6h16v15H4zM4 10h16M8 3v4M16 3v4'/%3E%3C/svg%3E") no-repeat right 12px center / 18px; }
+  .date.open .date-input { border-color: var(--primary); box-shadow: 0 0 0 3px rgb(114 31 110 / .25); outline: none; }
+  .date-pop { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; width: 304px; max-width: calc(100vw - 80px); padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 6px 16px rgb(0 0 0 / .12); display: flex; flex-direction: column; gap: 10px; }
+  .date-head, .date-foot { display: flex; justify-content: space-between; align-items: center; }
+  .date-pop .btn.small { min-height: 36px; }
+  .date-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; } .date-grid span { font-size: 13px; color: var(--muted); }
+  .date-grid button { height: 38px; padding: 0; border: 1px solid transparent; border-radius: 8px; background: none; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+  .date-grid button:hover { background: var(--tint-2); } .date-grid .other { color: #767676; } .date-grid .today { border-color: var(--primary); }
+  .date-grid button[aria-pressed="true"] { background: var(--primary); color: #fff; font-weight: 700; }
+  .date-time > span { display: block; font-weight: 700; font-size: 14px; margin-bottom: 4px; } .date-time input { width: 100%; }
+  .dates .date { width: 150px; }
+
   /* 課程異動申請單 */
   #change, #change-body, .change-list { display: flex; flex-direction: column; gap: 20px; }
   #change .panel h2 { margin-bottom: 8px; } #change .panel > .hint, #change-preview .hint { margin-top: 10px; } #change .panel > .actions, #change-msg > * { margin-top: 14px; }
   #change .msg.error { padding: 8px 12px; } #change-results:empty { display: none; }
-  #change input[type=text], #change input[type=datetime-local], #change textarea { width: 100%; }
+  #change input[type=text], #change textarea { width: 100%; }
   .phase { display: grid; grid-template-columns: 88px repeat(3, minmax(0, 1fr)); gap: 12px; align-items: center; border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
   #change [data-saved] { margin-top: 8px; } #change [data-msg] > * { margin: 12px 0 0; }
   textarea { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font: inherit; background: var(--surface); color: inherit; resize: vertical; }
   #change input:disabled { background: var(--bg); color: var(--muted); }
-  .field { display: block; min-width: 0; } .field > span { display: block; font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+  .field { display: block; min-width: 0; } .field, .row, .now { position: relative; } .combo-list.suggest { z-index: 15; } .field > span, .field > label { display: block; font-weight: 700; font-size: 14px; margin-bottom: 4px; }
   .fields { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 14px; }
   .results { list-style: none; margin: 10px 0 0; padding: 0; max-height: 380px; overflow-y: auto; }
   .results li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
@@ -186,13 +200,15 @@
   .row .field + .field { flex: 1.2; } .row .field ~ .btn { margin-top: 26px; }
   .count { font-size: 13px; color: var(--muted); } .count.over { color: var(--wait); } .field > .count { font-weight: 400; font-size: 13px; margin: 2px 0 0; }
   .radios { margin: 0; padding: 0; border: 0; } .radios legend { font-weight: 700; font-size: 14px; padding: 0; }
+  .parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; margin-top: 14px; } .part { border-top: 1px solid var(--line); padding: 14px 0; min-width: 0; } .part.wide { grid-column: 1 / -1; }
+  .part h3 { margin: 0 0 6px; font-size: 15px; color: var(--primary); } .part .now { display: flex; flex-direction: column; gap: 8px; } #change .panel > .radios { margin-top: 10px; }
   .confirm { grid-column: 1 / -1; background: var(--tint); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
   .confirm p { margin: 0; overflow-wrap: anywhere; }
   .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; }
   .defs { margin: 0; display: flex; flex-direction: column; gap: 4px; } .defs div { display: flex; gap: 10px; } .defs dt { flex: 0 0 104px; font-weight: 700; } .defs dd { margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .now .box .defs { margin-top: 4px; } .confirm .link { font-size: 13px; }
   .problems { color: var(--bad); background: var(--bad-bg); border-radius: 8px; padding: 10px 12px; font-size: 14px; margin-bottom: 10px; } .problems ul { margin: 4px 0 0; padding-left: 20px; }
-  @media (max-width: 760px) { .fields, .edit, .pair, .phase { grid-template-columns: minmax(0, 1fr); } .row:has(> .field) { flex-wrap: wrap; } .row > .field, .row .field + .field { flex: 1 1 100%; } .row .field ~ .btn { margin-top: 0; } }
+  @media (max-width: 760px) { .fields, .edit, .pair, .parts, .phase { grid-template-columns: minmax(0, 1fr); } .row:has(> .field) { flex-wrap: wrap; } .row > .field, .row .field + .field { flex: 1 1 100%; } .row .field ~ .btn { margin-top: 0; } }
 
   /* 申請單本體（A4 直式）：科號課名一欄，其餘寬度原始資料 35%、擬異動內容 65% */
   #change-sheet { overflow-x: auto; padding: 4px 20px 48px; }
@@ -208,6 +224,8 @@
   .sheet .code { font-weight: 700; }
   .sheet td.after { font-size: 15pt; font-weight: 700; line-height: 1.35; }
   .sheet td p { margin: 0; }
+  .sheet td.after .small { font-size: 10pt; font-weight: 400; line-height: 1.45; }
+  .sheet-item + .sheet-item { margin-top: 32px; } .sheet-bar { width: 210mm; margin: 0 auto 10px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   .sheet td.extra { font-size: 9pt; }
   .sheet .notes { font-size: 9pt; margin-top: 8px; } .sheet .notes p { margin: 0 0 4px; }
   .sheet footer { border-top: 1px solid #000; padding-top: 6px; font-size: 10pt; } .sheet footer p { margin: 0; white-space: pre-wrap; }
@@ -215,11 +233,15 @@
   .sheet .sign div { display: flex; gap: 8mm; } .sheet .sign span { flex: 1; display: flex; align-items: flex-end; white-space: nowrap; }
   .sheet .sign i { flex: 1; min-height: 1.5em; border-bottom: 1px solid #000; font-style: normal; padding: 0 4px; white-space: normal; }
   @page { size: A4 portrait; margin: 12mm 12mm 15mm; @bottom-center { content: "第 " counter(page) " 頁，共 " counter(pages) " 頁"; font-size: 9pt; } }
+  @page plain { @bottom-center { content: none; } }
   @media print {
     body.sheet-open { background: #fff; }
     body.sheet-open > *:not(#change-sheet) { display: none !important; }
     body.sheet-open #change-sheet { overflow: visible; padding: 0; }
     .sheet { width: auto; margin: 0; padding: 0; box-shadow: none; }
+    .sheet-bar, body.print-one .sheet-item:not(.only) { display: none; }
+    .sheet-item + .sheet-item { margin-top: 0; break-before: page; } body.print-one .only { break-before: auto; }
+    body.print-many .sheet-item { page: plain; }
   }
 
   /* 未登入：只顯示置中的登入卡片 */
@@ -229,7 +251,7 @@
   .login .login-title { margin: 0; font-size: 22px; color: var(--primary); }
   .login .lead { margin: 6px 0 0; }
   .login form { display: flex; flex-direction: column; gap: 14px; margin-top: 22px; }
-  .login label span { display: block; font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+  #login-fields { display: flex; flex-direction: column; gap: 14px; }
   .login input { width: 100%; }
   .login .btn { width: 100%; justify-content: center; margin-top: 4px; }
   .login .note { margin: 18px 0 0; text-align: center; font-size: 13px; }
@@ -262,8 +284,7 @@
       <h1 class="login-title">管理者登入</h1>
       <p class="lead">登入後可上傳當學期的課程資料、產生課程異動申請單、查看搜尋分析。</p>
       <form id="login-form">
-        <label><span>帳號</span><input id="user" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
-        <label><span>密碼</span><input id="password" type="password" autocomplete="current-password" required></label>
+        <div id="login-fields"></div>
         <div id="login-msg"></div>
         <div id="login-submit"></div>
       </form>

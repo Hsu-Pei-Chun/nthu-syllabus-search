@@ -52,7 +52,7 @@ export const box = (inner: string, tone: 'normal' | 'error' = 'normal') => `<div
 /** 不確定要多久的進度條（細的來回滑動條，與搜尋頁的載入條一致） */
 export const progressBar = () => '<div class="bar" role="progressbar" aria-label="處理中"><i></i></div>';
 /** 需要使用者留意的警告（黃底）：標題＋說明 */
-export const warning = (title: string, text: string) => `<div class="warn" role="alert"><b>${esc(title)}</b><p>${esc(text)}</p></div>`;
+export const warning = (title: string, text = '') => `<div class="warn" role="alert"><b>${esc(title)}</b>${text ? `<p>${esc(text)}</p>` : ''}</div>`;
 /** 勾選框（例：確認後才能按上傳） */
 export const checkbox = (label: string, action: string) => `<label class="check"><input type="checkbox" data-action="${esc(action)}"><span>${esc(label)}</span></label>`;
 /** 可展開的處理紀錄 */
@@ -128,7 +128,12 @@ export const rowList = (rows: string[], o: { action: string; addLabel: string; c
   + (o.canAdd === false ? '' : actions(button(o.addLabel, { variant: 'secondary', small: true, action: `${o.action}-add`, data: o.data })));
 /** 名稱與內容對照（期限、申請流程） */
 export const defs = (rows: [name: string, text: string][]) => `<dl class="defs">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
-/** 輸入建議清單（可以選，也可以自己打） */
-export const datalist = (id: string, values: string[]) => `<datalist id="${esc(id)}">${values.map(v => `<option value="${esc(v)}"></option>`).join('')}</datalist>`;
+/** 日期（時間）欄位；畫好之後用 attachDatePickers()（date-picker.ts）換成選擇器。值是 YYYY-MM-DD 或 YYYY-MM-DDTHH:mm */
+export const dateInput = (value: string, o: { time?: 'none' | 'optional' | 'required'; defaultTime?: string } = {}, a: Attrs = {}) =>
+  `<input${attrs({ type: 'hidden', 'data-date': o.time ?? 'none', 'data-default-time': o.defaultTime, ...a, value })}>`;
+/** 帶標籤的日期欄位。選擇器裡有按鈕，不能整個包在 <label> 裡，所以用 id 對應 */
+export const dateField = (label: string, id: string, control: string) => `<div class="field"><label for="${esc(id)}">${esc(label)}</label>${control}</div>`;
+/** 不分原始與異動的一塊欄位（增開課程用）；wide 佔整列 */
+export const formBlock = (title: string, control: string, wide = false) => `<div class="part${wide ? ' wide' : ''}"><h3>${esc(title)}</h3><div class="now">${control}</div></div>`;
 /** 多項問題的紅底清單 */
 export const problems = (title: string, items: string[]) => `<div class="problems" role="alert"><b>${esc(title)}</b><ul>${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>`;

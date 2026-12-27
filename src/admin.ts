@@ -411,6 +411,8 @@ function mountStatic() {
   semCombo = combobox(semSelect, { noMatch: '沒有符合的學期', listLabel: '更新學期' });
   $('#account-actions').innerHTML = ui.button('登出', { variant: 'secondary', small: true, id: 'logout' });
   $('#reload-slot').innerHTML = ui.button('重新整理', { variant: 'secondary', id: 'reload' });
+  $('#login-fields').innerHTML = ui.field('帳號', ui.input('', { id: 'user', autocomplete: 'username', autocapitalize: 'off', spellcheck: 'false', required: true }))
+    + ui.field('密碼', ui.input('', { id: 'password', type: 'password', autocomplete: 'current-password', required: true }));
   $('#login-submit').innerHTML = ui.button('登入', { type: 'submit' });
 }
 
