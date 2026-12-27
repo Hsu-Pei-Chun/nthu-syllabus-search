@@ -3,6 +3,7 @@ import { ANALYTICS_URL } from './analytics.ts';
 import * as ui from './admin-ui.ts';
 import { esc } from './admin-ui.ts';
 import { combobox } from './combobox.ts';
+import { attachDatePickers } from './date-picker.ts';
 import { courseNoOfKey, nameOfKey, type CoursesFile } from './catalog.ts';
 import { MESSAGES } from './i18n.ts';
 import { writeXlsx } from './xlsx.ts';
@@ -117,7 +118,7 @@ export function createReport(root: HTMLElement, auth: { token: () => string; onE
         <div class="tools">
           <label for="range">期間</label>
           <select id="range">${Object.entries(RANGES).map(([v, label]) => `<option value="${v}">${label}</option>`).join('')}</select>
-          <span class="dates" hidden><input type="date" id="from" aria-label="開始日期"> 至 <input type="date" id="to" aria-label="結束日期"></span>
+          <span class="dates" hidden>${ui.dateInput(custom[0], {}, { id: 'from', 'aria-label': '開始日期' })} 至 ${ui.dateInput(custom[1], {}, { id: 'to', 'aria-label': '結束日期' })}</span>
           ${ui.button('下載 Excel', { id: 'export', disabled: true })}
         </div>
       </div>
@@ -125,16 +126,15 @@ export function createReport(root: HTMLElement, auth: { token: () => string; onE
     const select = $<HTMLSelectElement>('#range');
     combobox(select, { noMatch: '', listLabel: '期間' }, { searchable: false });
     const from = $<HTMLInputElement>('#from'), to = $<HTMLInputElement>('#to');
-    [from.value, to.value] = custom;
+    attachDatePickers($('.dates'));
     select.addEventListener('change', () => {
       range = select.value as Range;
       $('.dates').hidden = range !== 'custom';
       void load();
     });
     for (const el of [from, to]) {
-      el.max = today();
       el.addEventListener('change', () => {
-        if (!from.value || !to.value) return;
+        if (!from.value || !to.value) return; // 清除其中一格時維持原本的統計
         custom = from.value <= to.value ? [from.value, to.value] : [to.value, from.value];
         void load();
       });
