@@ -117,7 +117,7 @@ npx tsx src/build-index.ts 給培鈞_近5年課程.xlsx
 
 ## 課程異動申請單
 
-給系所秘書用的頁面是 **https://hsu-pei-chun.github.io/nthu-syllabus-search/change-form.html** ，不需登入，只能產生申請單（不對外連結，搜尋引擎不收錄）；後台的「課程異動申請單」頁籤（`admin.html#change`）是同一個工具。後台帳號可以覆蓋課程資料，不要發給秘書。搜尋並加入課程、勾選要異動的項目、只填擬異動內容，再產生 A4 直式申請單，用瀏覽器列印或另存 PDF（2026-12-27 課務組需求）。
+給系所秘書用的頁面是 **https://hsu-pei-chun.github.io/nthu-syllabus-search/change-form.html** ，不需登入，只能產生申請單（示範頁頁尾有「系所秘書：課程異動申請單」連結，學校 CMS 頁面不會出現；搜尋引擎不收錄）；後台的「課程異動申請單」頁籤（`admin.html#change`）是同一個工具。後台帳號可以覆蓋課程資料，不要發給秘書。搜尋並加入課程、勾選要異動的項目、只填擬異動內容，再產生 A4 直式申請單，用瀏覽器列印或另存 PDF（2026-12-27 課務組需求）。
 
 - **資料來源**：學校公開課程 JSON（`open_course_data.json`，學校每天更新），第一次切到頁籤時下載。學校網站不允許其他網頁直接讀取，所以經 `nthu-courses-excel` 的 Cloudflare Worker 轉送，網址在 `scripts/site-config.mjs` 的 `COURSE_DATA_URL`；Worker 會快取最多約 1 小時。申請單印出擷取時間
 - **不儲存**：填寫內容只在該分頁，重新整理就清空，不會送到任何伺服器

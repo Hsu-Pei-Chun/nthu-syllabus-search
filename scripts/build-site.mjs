@@ -76,7 +76,7 @@ ${HEADER_CSS}
   main { max-width: ${PAGE_WIDTH}px; margin: 0 auto; padding: 28px 20px 48px; box-sizing: border-box; }
   h1 { color: #721F6E; margin: 0 0 4px; font-size: 28px; }
   p.lead { margin: 0 0 20px; color: #555; }
-  footer { max-width: ${PAGE_WIDTH}px; margin: 0 auto; padding: 0 20px 32px; box-sizing: border-box; text-align: right; font-size: 13px; }
+  footer { max-width: ${PAGE_WIDTH}px; margin: 0 auto; padding: 0 20px 32px; box-sizing: border-box; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 20px; font-size: 13px; }
   footer a { color: #7E537B; }
 </style>
 </head>
@@ -87,7 +87,7 @@ ${headerHtml({ brandEn: 'National Tsing Hua University · Syllabus Search' })}
   <p class="lead" data-en="Search past course offerings plus every published syllabus (PDF and text), course description and tag.">搜尋歷年開課紀錄，以及校方公告的課程大綱（PDF 與文字檔）、課程簡述與 TAG，找出相關課程。</p>
   <div id="nthu-syllabus-search"></div>
 </main>
-<footer><a href="admin.html" data-en="Admin sign-in">管理者登入</a></footer>
+<footer><a href="change-form.html" data-en="Department staff: course change form">系所秘書：課程異動申請單</a><a href="admin.html" data-en="Admin sign-in">管理者登入</a></footer>
 <script>
 // 示範頁跟著小工具的語言切換（小工具切換時會發出 nss-langchange 事件）
 const texts = [...document.querySelectorAll('[data-en]')].map(el => [el, el.textContent]);
