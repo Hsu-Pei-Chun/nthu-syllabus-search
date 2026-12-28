@@ -23,7 +23,11 @@ export const CONFIRM = {
   nature: { before: '曾開設', approved: '課綱之前已審過，因故未開', first: '首次開設新課' },
   notice: { sent: '已通知修課學生', none: '目前沒有修課學生，無需通知' },
   /** 停開時通知修課學生的情形；＿＿＿ 換成目前修課人數 */
-  stopNotice: { told: '目前修課人數＿＿＿人，已通知', none: '目前尚無學生選課，無須通知' },
+  stopNotice: { told: '目前修課學生＿＿＿人，已通知', none: '目前尚無學生選課，無須通知' },
+  /** 停開時勾選的課程資料：每位教師的專兼別、課程屬性、必選別 */
+  stopStaff: { full: '專任', part: '兼任' },
+  stopLevel: { under: '大學部', grad: '研究所' },
+  stopNeed: { must: '必修', elective: '選修' },
   clash: { none: '已確認修課學生沒有衝堂', settled: '有學生衝堂，已協調完成' },
 } as const;
 type KeyOf<K extends keyof typeof CONFIRM> = keyof (typeof CONFIRM)[K];
@@ -161,6 +165,8 @@ export type Change = {
   cap: string; noCap: boolean; reserve: string; limit: string; note: string; lang: string; credits: string; nameZh: string; nameEn: string;
   /** 通識對象的代碼；'' 還沒選，'none' 刪除 */
   geTarget: string; geCategory: string;
+  /** 停開：各教師的專兼別（順序同課程的教師）、課程屬性、必選別 */
+  stopStaff: ('' | KeyOf<'stopStaff'>)[]; stopLevel: '' | KeyOf<'stopLevel'>; stopNeed: '' | KeyOf<'stopNeed'>;
   /** 停開：理由、通知修課學生的情形、目前修課人數（已通知時才有） */
   stopReason: string; stopNotice: '' | KeyOf<'stopNotice'>; stopCount: string;
 } & TimeAnswers;
@@ -187,11 +193,14 @@ export const otherTerms = (c: Course) => (Object.entries(CONFIRM.terms) as [KeyO
 
 const originalSlots = (c: Course): ChangeSlot[] => c.slots.map((s, from) => ({ ...s, from }));
 
+/** 停開要填的資料，還沒填的狀態 */
+const stopAnswers = (c: Course) => ({ stopStaff: c.teachers.map(() => '' as const), stopLevel: '' as const, stopNeed: '' as const, stopReason: '', stopNotice: '' as const, stopCount: '' });
+
 export function newChange(c: Course): Change {
   return {
     on: {}, slots: originalSlots(c), teachers: c.teachers.map(t => t.zh), required: [...c.required], specialty: [...c.specialty], programs: [...c.programs],
     cap: c.cap, noCap: false, reserve: c.reserve, limit: c.limit, note: c.note, lang: '', credits: c.credits, nameZh: c.nameZh, nameEn: c.nameEn,
-    geTarget: '', geCategory: c.geCategory, stopReason: '', stopNotice: '', stopCount: '',
+    geTarget: '', geCategory: c.geCategory, ...stopAnswers(c),
     ...timeAnswers(c),
   };
 }
@@ -218,7 +227,7 @@ export function toggleField(c: Course, ch: Change, field: Field, on: boolean): v
       break;
     }
     case 'teachers': case 'required': case 'specialty': case 'programs': ch[field] = fresh[field]; break;
-    case 'stop': ch.stopReason = ''; ch.stopNotice = ''; ch.stopCount = ''; break;
+    case 'stop': Object.assign(ch, stopAnswers(c)); break;
     case 'prereq': case 'noExtra': break;
     case 'cap': ch.cap = fresh.cap; ch.noCap = false; break;
     case 'name': ch.nameZh = fresh.nameZh; ch.nameEn = fresh.nameEn; break;
@@ -261,6 +270,9 @@ export function validate(c: Course, ch: Change, day: string): Problem[] {
   if (ch.on.stop) {
     if (c.stopped) bad('stop', '這門課已經停開。');
     if (printed(ch).some(f => f !== 'stop')) bad('stop', '停開不能和其他異動項目一起申請，請取消其他項目，或取消「停開」。');
+    if (ch.stopStaff.some(s => !s)) bad('stop', c.teachers.length > 1 ? '請選擇每位教師是專任或兼任。' : '請選擇教師是專任或兼任。');
+    if (!ch.stopLevel) bad('stop', '請選擇課程屬性。');
+    if (!ch.stopNeed) bad('stop', '請選擇課程必選別。');
     if (!ch.stopNotice) bad('stop', '請選擇通知修課學生的情形。');
     else if (ch.stopNotice === 'told' && !/^[1-9]\d{0,3}$/.test(ch.stopCount.trim())) bad('stop', '請填寫目前修課人數（1 以上的整數）。');
     if (!ch.stopReason.trim()) bad('stop', '請填寫停開理由。');
@@ -347,10 +359,11 @@ export function changeItems(c: Course, ch: Change): Item[] {
   const add = (label: string, before: string[], after: string[]) => items.push({ label, before: orNone(before), after: orNone(after) });
   const after = ch.slots.map(s => ({ room: s.room.trim(), time: normalizeTime(s.time) || s.time }));
   const single = c.slots.length === 1 && after.length === 1;
-  const pair = (s: Slot) => `${timeFull(s.time)}　${s.room}`;
-  if (ch.on.room && ch.on.time) add('上課時間與教室', c.slots.map(pair), after.map(pair));
-  else if (ch.on.time) add('上課時間', c.slots.map(single ? s => timeFull(s.time) : pair), after.map(single ? s => timeFull(s.time) : pair));
-  else if (ch.on.room) add('教室', c.slots.map(single ? s => s.room : pair), after.map(single ? s => s.room : pair));
+  /** 時間一行、教室一行（課務組 2026-12-28） */
+  const pair = (s: Slot) => [timeFull(s.time), s.room];
+  if (ch.on.room && ch.on.time) add('上課時間與教室', c.slots.flatMap(pair), after.flatMap(pair));
+  else if (ch.on.time) add('上課時間', c.slots.flatMap(single ? s => [timeFull(s.time)] : pair), after.flatMap(single ? s => [timeFull(s.time)] : pair));
+  else if (ch.on.room) add('教室', c.slots.flatMap(single ? s => [s.room] : pair), after.flatMap(single ? s => [s.room] : pair));
   if (ch.on.time && ch.moveTo) add('開課學期', [CONFIRM.terms[termOf(c).term as KeyOf<'terms'>] ?? ''], [CONFIRM.terms[ch.moveTo]]);
   const list = (f: ListField) => { if (ch.on[f]) add(FIELDS[f], [namesOf(c, f).join('、')], [filled(ch[f]).join('、') || '（刪除）']); };
   const text = (f: (typeof TEXT_FIELDS)[number]) => { if (ch.on[f]) add(FIELDS[f], c[f].split('\n'), ch[f].trim() ? ch[f].trim().split('\n') : ['（刪除）']); };
@@ -380,18 +393,22 @@ export function changeItems(c: Course, ch: Change): Item[] {
 const boxes = <K extends string>(options: Record<K, string>, on: readonly string[]) =>
   (Object.entries(options) as [K, string][]).map(([k, label]) => `${on.includes(k) ? '☑' : '☐'}${label}`).join('　');
 
-/** 停開申請單「課程資料」一格的內容；兩種通知情形都列出，勾選的打勾 */
-export function stopInfo(c: Course, ch: Change): { label: string; text: string }[] {
-  const count = ch.stopNotice === 'told' ? ` ${Number(ch.stopCount)} ` : '＿＿＿';
+/** 停開申請單上一門課的表格，一列一項；strong 是要用粗體的列 */
+export function stopRows(c: Course, ch: Change): { label: string; text: string; strong?: boolean }[] {
+  const teachers = c.teachers.map((t, i) => { const s = ch.stopStaff[i]; return t.zh + (s ? `（${CONFIRM.stopStaff[s]}）` : ''); });
+  const kinds = [ch.stopLevel && CONFIRM.stopLevel[ch.stopLevel], ch.stopNeed && CONFIRM.stopNeed[ch.stopNeed]].filter(Boolean).map(t => `☑${t}`);
   return [
-    { label: '教師', text: c.teachers.map(t => t.zh).join('、') || '無資料' },
-    { label: '學分', text: c.credits || '無資料' },
+    { label: '科號', text: c.code, strong: true },
+    { label: '課名', text: c.nameZh, strong: true },
+    { label: '教師', text: teachers.join('、') || '無資料' },
+    { label: '課程屬性', text: kinds.join('　　') },
     { label: '必選修說明', text: c.required.join('、') || '無資料' },
-    ...(Object.entries(CONFIRM.stopNotice) as [KeyOf<'stopNotice'>, string][]).map(([k, t]) => ({ label: '', text: `${ch.stopNotice === k ? '☑' : '☐'}${t.replace('＿＿＿', count)}` })),
+    { label: '停開理由', text: ch.stopReason.trim(), strong: true },
+    { label: '確認事項', text: ch.stopNotice ? `☑${CONFIRM.stopNotice[ch.stopNotice].replace('＿＿＿', ` ${Number(ch.stopCount)} `)}` : '', strong: true },
   ];
 }
 
-/** 一門課在申請單上另外附的說明（人限警語、時間異動的確認事項）；停開的內容在 stopInfo；phase 是產生日期所在的選課階段 */
+/** 一門課在申請單上另外附的說明（人限警語、時間異動的確認事項）；停開的內容在 stopRows；phase 是產生日期所在的選課階段 */
 export function extraLines(c: Course, ch: Change, day: string, phase = ''): { label: string; text: string }[] {
   const cap = phase && capCrosses(c, ch) ? [{ label: `※ 人限異動提醒（產生日期在${phase}期間）`, text: TEXTS.cap }] : [];
   if (!ch.on.time) return cap;
@@ -446,7 +463,7 @@ export function sheetNotes({ kind, list }: Sheet): { label: string; text: string
   return [
     ...(kind === 'time' ? [{ label: '必修課程時間異動申請流程', text: TEXTS.flow }, { label: '提出日期', text: TEXTS.flowDate }] : []),
     ...(list.some(e => e.change.on.time) ? [{ label: '時間異動注意事項', text: TEXTS.time[0] }, { label: '', text: TEXTS.time[1] }] : []),
-    ...(kind === 'stop' ? [{ label: '停開注意事項', text: TEXTS.stop[0] }, { label: '', text: TEXTS.stop[1] }, { label: '', text: TEXTS.stopNotify }] : []),
+    ...(kind === 'stop' ? [{ label: '備註', text: '' }, ...[TEXTS.stopNotify, ...TEXTS.stop].map((t, i) => ({ label: '', text: `${i + 1}. ${t}` }))] : []),
   ];
 }
 
@@ -457,12 +474,12 @@ export type Meeting = { year: string; term: '' | KeyOf<'terms'>; no: string };
 /** 增開課程才有的欄位；其餘欄位和異動共用 Change */
 export type Added = { code: string; nature: '' | KeyOf<'nature'>; dept: Meeting; college: Meeting; later: boolean };
 
-/** 增開課程的空白資料；semester 是課程資料的學期 */
+/** 增開課程的空白資料；semester 是課程資料的學期，先帶入科號的前五碼 */
 export function newAdded(semester: string): Filled & { added: Added } {
   const course = parseCourses([{ 科號: semester, 課程中文名稱: '' }])[0];
   const change = newChange(course);
   Object.assign(change, { slots: [{ room: '', time: '', from: null }], teachers: [''], required: [''], specialty: [''], programs: [''] });
-  return { course, change, added: { code: '', nature: '', dept: { year: '', term: '', no: '' }, college: { year: '', term: '', no: '' }, later: false } };
+  return { course, change, added: { code: semester, nature: '', dept: { year: '', term: '', no: '' }, college: { year: '', term: '', no: '' }, later: false } };
 }
 
 export function validateAdded(ch: Change, a: Added): Problem[] {
@@ -499,10 +516,10 @@ export function addedItems(ch: Change, a: Added): Item[] {
   const items: Item[] = [];
   const add = (label: string, after: string[], note?: string) => { const lines = after.map(x => x.trim()).filter(Boolean); if (lines.length) items.push({ label, before: [], after: lines, note }); };
   add('課程性質', [a.nature && `☑${CONFIRM.nature[a.nature]}`], a.nature === 'first' ? `經 ${meetingText(a.dept)}系(班)課委會通過，並經 ${meetingText(a.college)}院課委會通過${a.later ? '（☑擬補送）' : ''}` : undefined);
-  add('科號', [a.code]);
+  add('科號', [/^\d{5}$/.test(a.code.trim()) ? '' : a.code]); // 只有帶入的學期＝還沒有科號
   add('中文課名', [ch.nameZh]); add('英文課名', [ch.nameEn]);
   add('學分數', [ch.credits.trim() && String(Number(ch.credits))]);
-  add('上課時間與教室', ch.slots.map(s => [s.time.trim() && timeFull(normalizeTime(s.time) || s.time), s.room.trim()].filter(Boolean).join('　')));
+  add('上課時間與教室', ch.slots.flatMap(s => [s.time.trim() && timeFull(normalizeTime(s.time) || s.time), s.room]));
   add('任課教師', [filled(ch.teachers).join('、')]);
   add('授課語言', [ch.lang]);
   add('人限', [ch.noCap ? '無人數限制' : ch.cap.trim() && `${Number(ch.cap)} 人`]);
