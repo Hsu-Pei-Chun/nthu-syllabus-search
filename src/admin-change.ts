@@ -6,7 +6,7 @@ import { deptOf } from './catalog.ts';
 import { semesterLabel } from './semester.ts';
 import {
   COURSE_DATA_URL, CONFIRM, FIELDS, GE_TARGETS, GUIDES, LANGS, MAX_LENGTH, SHEET_TITLES, SIGNERS, TEXTS, addedItems, capCrosses, changeItems, deptsOf,
-  extraLines, geTargetText, isGe, stopInfo, halfWidth, needsClash, newAdded, newChange, normalizeTime, otherTerms, parseCourses, programLines, requiredBy, searchCourses,
+  extraLines, geTargetText, isGe, stopRows, halfWidth, needsClash, newAdded, newChange, normalizeTime, otherTerms, parseCourses, programLines, requiredBy, searchCourses,
   sheetNotes, splitSheets, timeText, toggleField, toggleMajor, validate, validateAdded,
   type Added, type Change, type Course, type Field, type Item, type ListField, type Meeting, type Problem, type Sheet,
 } from './course-change.ts';
@@ -231,6 +231,8 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
     for (const f of ['prereq', 'noExtra'] as const) part(f, c[f].split('\n'), ui.warning(GUIDES[f]!.title, GUIDES[f]!.text), '辦理方式');
     part('required', c.required, edit.required());
     part('stop', [c.stopped ? '已停開' : '未停開'], ui.box(TEXTS.stop.map(t => `<p>${esc(t)}</p>`).join('') + ui.defs([['必選修說明', c.required.join('、') || '無資料']]))
+      + `<div class="pair">${c.teachers.map((t, j) => ui.radios(c.teachers.length > 1 ? `教師專兼別：${t.zh}` : '教師專兼別', `staff-${i}-${j}`, entriesOf(CONFIRM.stopStaff), ch.stopStaff[j], { 'data-k': 'stopStaff', 'data-i': String(j) })).join('')}
+        ${ui.radios('課程屬性', `level-${i}`, entriesOf(CONFIRM.stopLevel), ch.stopLevel, { 'data-k': 'stopLevel' })}${ui.radios('課程必選別', `need-${i}`, entriesOf(CONFIRM.stopNeed), ch.stopNeed, { 'data-k': 'stopNeed' })}</div>`
       + ui.stack(`<p>${esc(TEXTS.stopNotify)}</p>${ui.radios('通知修課學生的情形', `stop-${i}`, entriesOf(CONFIRM.stopNotice), ch.stopNotice, { 'data-k': 'stopNotice' })}`)
       + (ch.stopNotice === 'told' ? ui.field('目前修課人數', ui.input(ch.stopCount, { 'data-k': 'stopCount', inputmode: 'numeric' }), 's') : '')
       + ui.field('停開理由', ui.textarea(ch.stopReason, { 'data-k': 'stopReason', rows: '2' })), '停開資料');
@@ -254,7 +256,7 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
       ${ui.formBlock('課程性質', ui.radios('課程性質', `nature-${i}`, entriesOf(CONFIRM.nature), a.nature, { 'data-a': 'nature' }, true)
         + (a.nature === 'first' ? `<div class="confirm"><b>首次開設新課，請填寫課委會通過的紀錄</b><div class="pair">${meeting('dept', '系(班)課委會')}${meeting('college', '院課委會')}</div>${ui.check('院課委會通過紀錄擬補送', a.later, { 'data-a': 'later' })}</div>` : ''))}
       ${ui.formBlock(FIELDS.name, edit.name())}
-      ${ui.formBlock('科號、學分與人數', ui.formRow(ui.field('科號', ui.input(a.code, { 'data-a': 'code' }) + '<span class="count">還沒有科號時空著。</span>', 'm'), edit.credits(), edit.cap(), edit.reserve()))}
+      ${ui.formBlock('科號、學分與人數', ui.formRow(ui.field('科號', ui.input(a.code, { 'data-a': 'code' }) + '<span class="count">還沒有科號時不用填。</span>', 'm'), edit.credits(), edit.cap(), edit.reserve()))}
       ${ui.formBlock('上課時間與教室', edit.slots())}
       ${ui.formBlock(FIELDS.teachers, edit.teachers())}
       ${ui.formBlock(FIELDS.lang, edit.lang())}
@@ -273,20 +275,23 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
     const phase = electionPhase(settings, semester(), nowMinute());
     const body = s.added
       ? `<tbody>${addedItems(s.list[0].change, s.added).map(it => `<tr><td>${esc(it.label)}</td>${after(it)}</tr>`).join('')}</tbody>`
-      : s.kind === 'stop' ? s.list.map(({ course: c, change: ch }) => `<tbody><tr><td>${courseCell(c)}</td><td>${stopInfo(c, ch).map(x => `<p>${x.label ? `${esc(x.label)}：` : ''}${esc(x.text)}</p>`).join('')}</td><td class="reason">${lines(ch.stopReason.trim().split('\n'))}</td></tr></tbody>`).join('')
       : s.list.map(({ course: c, change: ch }) => {
         const items = changeItems(c, ch), extra = extraLines(c, ch, day, phase);
         const first = `<td rowspan="${items.length + (extra.length ? 1 : 0)}">${courseCell(c)}</td>`;
         return `<tbody>${items.map((it, i) => `<tr>${i ? '' : first}<td>${it.before.length > 1 ? `<p>${esc(it.label)}：</p>${lines(it.before)}` : lines([`${it.label}：${it.before[0]}`])}</td>${after(it)}</tr>`).join('')}
           ${extra.length ? `<tr><td class="extra" colspan="2">${extra.map(x => `<p><b>${esc(x.label)}</b>：${esc(x.text)}</p>`).join('')}</td></tr>` : ''}</tbody>`;
       }).join('');
-    const [widths, heads] = s.added ? [[27, 73], ['欄位', '內容']] : s.kind === 'stop' ? [[22, 46, 32], ['科號／課名', '課程資料', '停開理由']] : [[22, 27.3, 50.7], ['科號／課名', '原始資料', '擬異動內容']];
+    const [widths, heads] = s.added ? [[27, 73], ['欄位', '內容']] : [[22, 27.3, 50.7], ['科號／課名', '原始資料', '擬異動內容']];
+    const cols = (w: number[]) => `<colgroup>${w.map(x => `<col style="width:${x}%">`).join('')}</colgroup>`;
+    // 停開：一門課一個表格，左欄是項目、右欄是內容
+    const tables = s.kind === 'stop'
+      ? s.list.map(({ course: c, change: ch }) => `<table class="stop">${cols([18, 82])}<tbody>${stopRows(c, ch).map(x => `<tr${x.strong ? ' class="strong"' : ''}><td>${esc(x.label)}</td><td>${lines(x.text.split('\n'))}</td></tr>`).join('')}</tbody></table>`).join('')
+      : `<table>${cols(widths)}<thead><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead>${body}</table>`;
     const terms = [...new Set(s.list.map(e => semesterLabel(e.course.code.slice(0, 5))))];
     return `<article class="sheet"><h1>${esc(terms.join('、'))}${SHEET_TITLES[s.kind]}</h1>
       <p class="unit">開課單位：${esc(form.unit)}</p>
       ${s.added ? '' : `<p class="fetched">課程資料擷取時間：${rocTime(fetchedAt)}</p>`}
-      <table><colgroup>${widths.map(w => `<col style="width:${w}%">`).join('')}</colgroup>
-      <thead><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead>${body}</table>
+      ${tables}
       <div class="notes">${sheetNotes(s).map(x => `<p>${x.label ? `<b>${esc(x.label)}</b>：` : ''}${esc(x.text)}</p>`).join('')}</div>
       <div class="sign"><div>${SIGNERS[s.kind].map(x => `<span>${esc(x)}：<i></i></span>`).join('')}</div>
       <div><span>單位聯絡人：<i>${esc(form.contact)}</i></span><span>分機：<i>${esc(form.ext)}</i></span><span>送件日期：${rocDate(day)}</span></div>
@@ -421,6 +426,7 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
         ch.slots[i].time = el.value;
         el.closest('[data-entry]')!.querySelector(`[data-time="${i}"]`)!.textContent = timeText(normalizeTime(el.value));
         return;
+      case 'stopStaff': ch.stopStaff[i] = el.value as Change['stopStaff'][number]; return;
       case 'slot-room': ch.slots[i].room = el.value; return;
       case 'teachers': case 'required': case 'specialty': case 'programs': ch[key][i] = el.value;
         if (key === 'programs' && !entry.added) el.closest('.now')!.querySelector('[data-programs]')!.innerHTML = programsHtml(entry.course, ch);
