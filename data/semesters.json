@@ -6,12 +6,12 @@
       "uploads/11520/syllabus-txt.htm.gz",
       "uploads/11520/syllabus-pdf.htm.gz"
     ],
-    "updatedAt": "2026-12-29T00:04:29.855Z",
-    "count": 2771,
+    "updatedAt": "2026-12-29T07:15:32.932Z",
+    "count": 3088,
     "pdf": 1309,
     "textDocs": 1461,
-    "briefs": 2119,
-    "briefSource": "https://curricul.site.nthu.edu.tw/var/file/208/1208/img/4645/10510_10520(updating)_tag_desc.xlsx",
+    "briefs": 3087,
+    "briefSource": "uploads/11520/briefs.xlsx",
     "noText": 11,
     "failed": 0,
     "failures": []

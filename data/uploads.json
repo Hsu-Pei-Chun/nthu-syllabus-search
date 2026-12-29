@@ -286,6 +286,19 @@
       "uploadedAt": "2026-12-22T07:50:35.233Z",
       "uploader": "nthu"
     },
+    "uploads/11520/briefs.xlsx": {
+      "sha256": "268d8c32ee0405dec42132dd765c89080f0ae89aba795778cc5a019b16846433",
+      "importedAt": "2026-12-29T07:15:33.063Z",
+      "ok": true,
+      "log": [
+        "== uploads/11520/briefs.xlsx",
+        "115 學年度第 2 學期：簡述／TAG 3087 門，其中 2769 門有課綱（取代原有的 2119 門）",
+        "完成：簡述／TAG 已更新（3087 門）"
+      ],
+      "name": "11520_desc_tag.xlsx",
+      "uploadedAt": "2026-12-29T07:14:51.138Z",
+      "uploader": "nthu"
+    },
     "uploads/11520/offerings.xlsx": {
       "sha256": "3ce7b81de0c5159d1f0795045bf1511313e5d9f87fe7dc0f9bf92258da82508a",
       "importedAt": "2026-12-24T05:23:11.676Z",
@@ -336,6 +349,20 @@
     }
   },
   "history": [
+    {
+      "path": "uploads/11520/briefs.xlsx",
+      "sha256": "268d8c32ee0405dec42132dd765c89080f0ae89aba795778cc5a019b16846433",
+      "importedAt": "2026-12-29T07:15:33.063Z",
+      "ok": true,
+      "log": [
+        "== uploads/11520/briefs.xlsx",
+        "115 學年度第 2 學期：簡述／TAG 3087 門，其中 2769 門有課綱（取代原有的 2119 門）",
+        "完成：簡述／TAG 已更新（3087 門）"
+      ],
+      "name": "11520_desc_tag.xlsx",
+      "uploadedAt": "2026-12-29T07:14:51.138Z",
+      "uploader": "nthu"
+    },
     {
       "path": "uploads/11520/syllabus-pdf.htm.gz",
       "sha256": "ab9839b04db0c131b418606f663ae60638870c3a0a67d58181512eb3c57b4b21",
