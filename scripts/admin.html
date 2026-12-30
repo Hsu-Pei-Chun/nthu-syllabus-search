@@ -218,7 +218,7 @@
   .problems { color: var(--bad); background: var(--bad-bg); border-radius: 8px; padding: 10px 12px; font-size: 14px; margin-bottom: 10px; } .problems ul { margin: 4px 0 0; padding-left: 20px; }
   @media (max-width: 760px) { .panel { padding: 16px; } .edit, .pair, .phase { grid-template-columns: minmax(0, 1fr); } .edit { row-gap: var(--gap-field); } .edit h3 { margin-bottom: calc(var(--gap-tight) - var(--gap-field)); } .picks { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 0; } .row:has(> .field) { flex-wrap: wrap; } .row > label.field, .row > label.field.m, .form-row > .field.m { flex: 1 1 100%; } .row > label.field ~ .btn { margin-top: 0; } }
 
-  /* 申請單本體（A4 直式）：科號課名一欄，其餘寬度原始資料 35%、擬異動內容 65% */
+  /* 申請單本體（A4 直式）：科號課名一欄 33%（放大後最長的科號也要排得下），其餘寬度原始資料 35%、擬異動內容 65% */
   #change-sheet { overflow-x: auto; padding: 4px 20px 48px; }
   .sheet { width: 210mm; margin: 0 auto; padding: 14mm 12mm; background: #fff; color: #000; box-shadow: 0 2px 14px rgb(0 0 0 / .14); font-size: 10.5pt; line-height: 1.45; }
   .sheet h1 { font-size: 17pt; text-align: center; color: #000; }
@@ -230,7 +230,7 @@
   .sheet th { text-align: center; background: #eee; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .sheet tr:last-child td { border-bottom: 1px solid #000; }
   .sheet .code { font-weight: 700; }
-  .sheet td.after { font-size: 15pt; font-weight: 700; line-height: 1.35; }
+  .sheet td.after, .sheet td.course { font-size: 15pt; line-height: 1.35; } .sheet td.after { font-weight: 700; } /* 科號課名和擬異動內容同字級（課務組 2026-12-30） */
   .sheet td p { margin: 0; }
   .sheet td.after .small { font-size: 10pt; font-weight: 400; line-height: 1.45; }
   .sheet-item + .sheet-item { margin-top: 32px; } .sheet-bar { width: 210mm; margin: 0 auto 10px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
