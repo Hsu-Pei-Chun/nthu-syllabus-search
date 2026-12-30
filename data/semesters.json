@@ -6,13 +6,13 @@
       "uploads/11520/syllabus-txt.htm.gz",
       "uploads/11520/syllabus-pdf.htm.gz"
     ],
-    "updatedAt": "2026-12-29T07:15:32.932Z",
-    "count": 3088,
+    "updatedAt": "2026-12-30T03:29:08.223Z",
+    "count": 3089,
     "pdf": 1309,
-    "textDocs": 1461,
+    "textDocs": 1478,
     "briefs": 3087,
     "briefSource": "uploads/11520/briefs.xlsx",
-    "noText": 11,
+    "noText": 9,
     "failed": 0,
     "failures": []
   },
