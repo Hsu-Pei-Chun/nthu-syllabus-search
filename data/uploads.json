@@ -300,16 +300,16 @@
       "uploader": "nthu"
     },
     "uploads/11520/offerings.xlsx": {
-      "sha256": "3ce7b81de0c5159d1f0795045bf1511313e5d9f87fe7dc0f9bf92258da82508a",
-      "importedAt": "2026-12-24T05:23:11.676Z",
+      "sha256": "80477832049df4abfe18fa07364a6313d9f36b862651c3fbfb170d538f798fa7",
+      "importedAt": "2026-12-30T03:25:57.788Z",
       "ok": true,
       "log": [
         "== uploads/11520/offerings.xlsx",
         "115 學年度第 2 學期：以新檔取代此學期的開課資料（原有 2952 門次）",
-        "歷年開課資料：46986 門次，23 個學期（10810–11520）"
+        "歷年開課資料：46993 門次，23 個學期（10810–11520）"
       ],
-      "name": "11520courses_1151224_1.xlsx",
-      "uploadedAt": "2026-12-24T05:22:40.340Z",
+      "name": "11520courses_1151230.xlsx",
+      "uploadedAt": "2026-12-30T03:25:10.903Z",
       "uploader": "nthu"
     },
     "uploads/11520/syllabus-pdf.htm.gz": {
@@ -349,6 +349,20 @@
     }
   },
   "history": [
+    {
+      "path": "uploads/11520/offerings.xlsx",
+      "sha256": "80477832049df4abfe18fa07364a6313d9f36b862651c3fbfb170d538f798fa7",
+      "importedAt": "2026-12-30T03:25:57.788Z",
+      "ok": true,
+      "log": [
+        "== uploads/11520/offerings.xlsx",
+        "115 學年度第 2 學期：以新檔取代此學期的開課資料（原有 2952 門次）",
+        "歷年開課資料：46993 門次，23 個學期（10810–11520）"
+      ],
+      "name": "11520courses_1151230.xlsx",
+      "uploadedAt": "2026-12-30T03:25:10.903Z",
+      "uploader": "nthu"
+    },
     {
       "path": "uploads/11520/briefs.xlsx",
       "sha256": "268d8c32ee0405dec42132dd765c89080f0ae89aba795778cc5a019b16846433",
@@ -876,6 +890,6 @@
     "11420": 2896,
     "11430": 55,
     "11510": 3043,
-    "11520": 2952
+    "11520": 2959
   }
 }
