@@ -277,11 +277,11 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
       ? `<tbody>${addedItems(s.list[0].change, s.added).map(it => `<tr><td>${esc(it.label)}</td>${after(it)}</tr>`).join('')}</tbody>`
       : s.list.map(({ course: c, change: ch }) => {
         const items = changeItems(c, ch), extra = extraLines(c, ch, day, phase);
-        const first = `<td rowspan="${items.length + (extra.length ? 1 : 0)}">${courseCell(c)}</td>`;
+        const first = `<td class="course" rowspan="${items.length + (extra.length ? 1 : 0)}">${courseCell(c)}</td>`;
         return `<tbody>${items.map((it, i) => `<tr>${i ? '' : first}<td>${it.before.length > 1 ? `<p>${esc(it.label)}：</p>${lines(it.before)}` : lines([`${it.label}：${it.before[0]}`])}</td>${after(it)}</tr>`).join('')}
           ${extra.length ? `<tr><td class="extra" colspan="2">${extra.map(x => `<p><b>${esc(x.label)}</b>：${esc(x.text)}</p>`).join('')}</td></tr>` : ''}</tbody>`;
       }).join('');
-    const [widths, heads] = s.added ? [[27, 73], ['欄位', '內容']] : [[22, 27.3, 50.7], ['科號／課名', '原始資料', '擬異動內容']];
+    const [widths, heads] = s.added ? [[27, 73], ['欄位', '內容']] : [[33, 23.5, 43.5], ['科號／課名', '原始資料', '擬異動內容']];
     const cols = (w: number[]) => `<colgroup>${w.map(x => `<col style="width:${x}%">`).join('')}</colgroup>`;
     // 停開：一門課一個表格，左欄是項目、右欄是內容
     const tables = s.kind === 'stop'
