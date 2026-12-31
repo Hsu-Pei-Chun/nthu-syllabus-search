@@ -230,12 +230,14 @@
   .sheet th { text-align: center; background: #eee; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .sheet tr:last-child td { border-bottom: 1px solid #000; }
   .sheet .code { font-weight: 700; }
-  .sheet td.after, .sheet td.course { font-size: 15pt; line-height: 1.35; } .sheet td.after { font-weight: 700; } /* 科號課名和擬異動內容同字級（課務組 2026-12-30） */
+  .sheet td.after, .sheet td.course { font-size: 15pt; line-height: 1.35; } .sheet :is(td.after, td.course) { font-weight: 700; } .sheet td.course p + p { margin-top: 6pt; } /* 科號課名和擬異動內容同字級（課務組 2026-12-30） */
   .sheet td p { margin: 0; }
   .sheet td.after .small { font-size: 10pt; font-weight: 400; line-height: 1.45; }
   .sheet-item + .sheet-item { margin-top: 32px; } .sheet-bar { width: 210mm; margin: 0 auto 10px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   .sheet table.stop + table.stop { margin-top: 5mm; } .sheet .stop .strong td { font-weight: 700; }
-  .sheet td.extra { font-size: 9pt; }
+  /* 系統帶入的說明每項之間留行距；使用者勾選的結果空兩行再列，字大一些（課務組 2026-12-31） */
+  .sheet td.extra { font-size: 9pt; } .sheet .extra .auto p + p { margin-top: 10pt; } .sheet .extra .chosen p + p { margin-top: 5pt; }
+  .sheet .extra .chosen { font-size: 12pt; font-weight: 700; } .sheet .extra .auto + .chosen { margin-top: 26pt; }
   .sheet .notes { font-size: 9pt; margin-top: 8px; } .sheet .notes p { margin: 0 0 4px; }
   .sheet footer { border-top: 1px solid #000; padding-top: 6px; font-size: 10pt; } .sheet footer p { margin: 0; white-space: pre-wrap; }
   .sheet footer .receive { display: flex; gap: 8mm; margin-top: 7mm; white-space: nowrap; } .sheet .receive span { display: flex; align-items: flex-end; } .sheet .receive i { width: 50mm; border-bottom: 1px solid #000; }

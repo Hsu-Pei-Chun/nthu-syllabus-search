@@ -57,8 +57,8 @@ describe('檢查', () => {
   const c = course();
   it('至少一個異動項目', () => expect(texts(c, newChange(c))).toEqual(['請至少勾選一個異動項目。']));
   it('勾選了但和原始資料相同', () => {
-    const ch = edit(c, ['room', 'teachers', 'cap', 'reserve', 'limit', 'note', 'credits', 'name', 'geCategory', 'specialty', 'programs', 'required']);
-    expect(texts(c, ch)).toHaveLength(12);
+    const ch = edit(c, ['room', 'teachers', 'cap', 'reserve', 'limit', 'note', 'credits', 'nameZh', 'nameEn', 'geCategory', 'specialty', 'programs', 'required']);
+    expect(texts(c, ch)).toHaveLength(13);
     expect(texts(c, ch).every(t => t.includes('相同'))).toBe(true);
   });
   it.each([['', false], ['-1', false], ['1.5', false], ['1000', false], ['0', true], ['40', true]])('人限 %s', (cap, ok) => {
@@ -88,6 +88,7 @@ describe('檢查', () => {
     ch.clashNote = '改至備用時段';
     expect(texts(o, ch, CLASH_FROM)).toEqual([]);
     expect(extraLines(o, ch, BEFORE).map(x => x.label)).toEqual(['必選修說明', '第一二專長對應', '課程屬性', '學生通知']);
+    expect(extraLines(o, ch, BEFORE).map(x => !!x.auto)).toEqual([true, true, false, false]);
     expect(extraLines(o, ch, CLASH_FROM).at(-1)).toEqual({ label: '衝堂與協調', text: '有學生衝堂，已協調完成：改至備用時段' });
     expect(splitSheets([{ course: o, change: ch }]).map(s => s.kind)).toEqual(['change']);
     expect(SIGNERS.change).toEqual(['單位主管簽章']);
@@ -143,11 +144,11 @@ describe('檢查', () => {
     expect(texts(gone, edit(gone, ['stop'], STOP))).toEqual(['這門課已經停開。']);
   });
   it('課名超過 40／100 bytes 擋下，剛好可以；沒改的那一種不檢查', () => {
-    expect(texts(c, edit(c, ['name'], { nameZh: '課'.repeat(20) }))).toEqual([]);
-    expect(texts(c, edit(c, ['name'], { nameZh: '課'.repeat(20) + '1' }))[0]).toContain('中文課名超過 40 bytes（目前 41）');
-    expect(texts(c, edit(c, ['name'], { nameEn: 'a'.repeat(101) }))[0]).toContain('英文課名超過 100 bytes');
+    expect(texts(c, edit(c, ['nameZh'], { nameZh: '課'.repeat(20) }))).toEqual([]);
+    expect(texts(c, edit(c, ['nameZh'], { nameZh: '課'.repeat(20) + '1' }))[0]).toContain('中文課名超過 40 bytes（目前 41）');
+    expect(texts(c, edit(c, ['nameEn'], { nameEn: 'a'.repeat(101) }))[0]).toContain('英文課名超過 100 bytes');
     const long = course({ 課程中文名稱: '課'.repeat(25) });
-    expect(texts(long, edit(long, ['name'], { nameEn: 'New' }))).toEqual([]);
+    expect(texts(long, edit(long, ['nameEn'], { nameEn: 'New' }))).toEqual([]);
   });
   it('新生保留人數：0–999 且不超過人限（一起改人限時看新的人限）', () => {
     expect(texts(c, edit(c, ['reserve'], { reserve: '50' }))).toEqual([]);
@@ -209,7 +210,7 @@ describe('申請單對照內容', () => {
   });
   it('課名只列有改的語言；原始空白寫（無）', () => {
     const c = course();
-    expect(changeItems(c, edit(c, ['name'], { nameEn: 'Programming 2' })).map(i => i.label)).toEqual(['英文課名']);
+    expect(changeItems(c, edit(c, ['nameEn'], { nameEn: 'Programming 2' })).map(i => i.label)).toEqual(['英文課名']);
     expect(changeItems(c, edit(c, ['note'], { note: '新備註' }))[0].before).toEqual(['（無）']);
   });
   it('擋修說明去掉 HTML；清單欄位以頓號連接，全部刪除寫（刪除）', () => {
