@@ -71,7 +71,7 @@ export const geTargetText = (code: string) => (GE_TARGETS[code] ? `${code} ${GE_
 /** 可以異動的項目（畫面上的順序，也是申請單上的順序）；公開資料的每個欄位都可以異動，科號除外 */
 export const FIELDS = {
   room: '教室', time: '上課時間', teachers: '任課教師', cap: '人限', reserve: '新生保留人數', limit: '限制條件',
-  note: '備註文字', lang: '授課語言', credits: '學分數', name: '課程名稱', geTarget: '通識對象', geCategory: '通識類別',
+  note: '備註文字', lang: '授課語言', credits: '學分數', nameZh: '中文課名', nameEn: '英文課名', geTarget: '通識對象', geCategory: '通識類別',
   specialty: '第一二專長對應', programs: '學分學程對應', prereq: '擋修說明', noExtra: '不可加簽說明', required: '必選修說明', stop: '停開',
 } as const;
 export type Field = keyof typeof FIELDS;
@@ -230,7 +230,6 @@ export function toggleField(c: Course, ch: Change, field: Field, on: boolean): v
     case 'stop': Object.assign(ch, stopAnswers(c)); break;
     case 'prereq': case 'noExtra': break;
     case 'cap': ch.cap = fresh.cap; ch.noCap = false; break;
-    case 'name': ch.nameZh = fresh.nameZh; ch.nameEn = fresh.nameEn; break;
     default: ch[field] = fresh[field];
   }
 }
@@ -338,13 +337,12 @@ export function validate(c: Course, ch: Change, day: string): Problem[] {
     if (!/^\d{1,2}(\.\d{1,2})?$/.test(ch.credits.trim())) bad('credits', '學分數請填數字，例如 3 或 0.5。');
     else if (Number(ch.credits) === Number(c.credits)) bad('credits', '學分數和原始資料相同。');
   }
-  if (ch.on.name) {
-    if (!ch.nameZh.trim() || !ch.nameEn.trim()) bad('name', '中文與英文課名都要填。');
-    else if (same(ch.nameZh, c.nameZh) && same(ch.nameEn, c.nameEn)) bad('name', '課程名稱和原始資料相同。');
-    for (const [key, label] of [['nameZh', '中文'], ['nameEn', '英文']] as const) {
-      const n = halfWidth(ch[key].trim());
-      if (!same(ch[key], c[key]) && n > MAX_LENGTH[key]) bad('name', `${label}課名超過 ${MAX_LENGTH[key]} bytes（目前 ${n}），請縮短。`);
-    }
+  for (const key of ['nameZh', 'nameEn'] as const) {
+    if (!ch.on[key]) continue;
+    const n = halfWidth(ch[key].trim());
+    if (!n) bad(key, `請填寫${FIELDS[key]}。`);
+    else if (same(ch[key], c[key])) bad(key, `${FIELDS[key]}和原始資料相同。`);
+    else if (n > MAX_LENGTH[key]) bad(key, `${FIELDS[key]}超過 ${MAX_LENGTH[key]} bytes（目前 ${n}），請縮短。`);
   }
   return out;
 }
@@ -376,11 +374,7 @@ export function changeItems(c: Course, ch: Change): Item[] {
   text('limit'); text('note');
   if (ch.on.lang) add('授課語言', [c.lang], [ch.lang]);
   if (ch.on.credits) add('學分數', [c.credits], [String(Number(ch.credits))]);
-  if (ch.on.name) {
-    const zh = !same(ch.nameZh, c.nameZh), en = !same(ch.nameEn, c.nameEn);
-    if (zh) add('中文課名', [c.nameZh], [ch.nameZh.trim()]);
-    if (en) add('英文課名', [c.nameEn], [ch.nameEn.trim()]);
-  }
+  for (const key of ['nameZh', 'nameEn'] as const) if (ch.on[key]) add(FIELDS[key], [c[key]], [ch[key].trim()]);
   if (ch.on.geTarget) add(FIELDS.geTarget, [geTargetText(c.geTarget)], [ch.geTarget === 'none' ? '（刪除）' : geTargetText(ch.geTarget)]);
   text('geCategory');
   if (ch.on.geCategory) items.at(-1)!.note = `（${TEXTS.category}）`;
@@ -408,14 +402,14 @@ export function stopRows(c: Course, ch: Change): { label: string; text: string; 
   ];
 }
 
-/** 一門課在申請單上另外附的說明（人限警語、時間異動的確認事項）；停開的內容在 stopRows；phase 是產生日期所在的選課階段 */
-export function extraLines(c: Course, ch: Change, day: string, phase = ''): { label: string; text: string }[] {
-  const cap = phase && capCrosses(c, ch) ? [{ label: `※ 人限異動提醒（產生日期在${phase}期間）`, text: TEXTS.cap }] : [];
+/** 一門課在申請單上另外附的說明（人限警語、時間異動的確認事項）；停開的內容在 stopRows；phase 是產生日期所在的選課階段。auto＝系統帶入；其餘是使用者勾選或填寫的，印得比較大 */
+export function extraLines(c: Course, ch: Change, day: string, phase = ''): { label: string; text: string; auto?: boolean }[] {
+  const cap = phase && capCrosses(c, ch) ? [{ label: `※ 人限異動提醒（產生日期在${phase}期間）`, text: TEXTS.cap, auto: true }] : [];
   if (!ch.on.time) return cap;
   return [
     ...cap,
-    { label: '必選修說明', text: c.required.join('、') || '無資料' },
-    { label: '第一二專長對應', text: c.specialty.join('、') || '無資料' },
+    { label: '必選修說明', text: c.required.join('、') || '無資料', auto: true },
+    { label: '第一二專長對應', text: c.specialty.join('、') || '無資料', auto: true },
     ...(requiredBy(c).length ? [
       { label: '專長必修', text: boxes(CONFIRM.majors, ch.majors) },
       { label: '開課學期', text: `原 ${boxes(CONFIRM.terms, [termOf(c).term])}　異動為 ${boxes(CONFIRM.terms, [ch.moveTo])}` },

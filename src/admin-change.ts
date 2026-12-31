@@ -174,6 +174,7 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
     const label = (f: Field) => (isNew ? FIELDS[f] : '');
     const long = (key: 'limit' | 'note') => ui.field(label(key), ui.textarea(ch[key], k(key, { 'aria-label': FIELDS[key], 'data-max': String(MAX_LENGTH[key]), 'data-over': OVER_FIELD })) + ui.counter(halfWidth(ch[key]), MAX_LENGTH[key], OVER_FIELD));
     const number = (key: 'cap' | 'reserve' | 'credits', a: Record<string, string | boolean> = {}) => ui.field(label(key), ui.input(ch[key], k(key, { inputmode: 'numeric', 'aria-label': isNew ? FIELDS[key] : `新的${FIELDS[key]}`, ...a })), 's');
+    const name = (key: 'nameZh' | 'nameEn') => ui.field(label(key), ui.input(ch[key], k(key, { 'aria-label': isNew ? FIELDS[key] : `新的${FIELDS[key]}`, 'data-max': String(MAX_LENGTH[key]), 'data-over': OVER_NAME })) + ui.counter(halfWidth(ch[key]), MAX_LENGTH[key], OVER_NAME) + `<span class="count">${esc(TEXTS[key])}</span>`);
     /** 多筆的欄位（教師、必選修、專長、學分學程）用同一種清單 */
     const list = (f: ListField) => ui.rowList(ch[f].map((v, j) => ui.field('', ui.input(v, k(f, { 'data-i': String(j), 'data-suggest': f, 'aria-label': `${FIELDS[f]} ${j + 1}` })), f === 'teachers' ? 'm' : '')),
       { action: 'list', data: { list: f }, addLabel: f === 'teachers' ? '新增教師' : '新增一筆', canDelete: ch[f].length > 1 || (!isNew && f !== 'teachers') });
@@ -189,8 +190,7 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
       limit: () => long('limit'),
       note: () => long('note'),
       lang: () => ui.radios(FIELDS.lang, `lang-${i}`, LANGS.map(l => [l, l]), ch.lang, k('lang'), true) + (c.lang === '英' ? ui.hint('學校公開資料只標「英」，無法分辨目前是英語授課或條件式英語授課。') : ''),
-      name: () => (['nameZh', 'nameEn'] as const).map(key =>
-        ui.field(key === 'nameZh' ? '中文課名' : '英文課名', ui.input(ch[key], k(key, { 'data-max': String(MAX_LENGTH[key]), 'data-over': OVER_NAME })) + ui.counter(halfWidth(ch[key]), MAX_LENGTH[key], OVER_NAME) + `<span class="count">${esc(TEXTS[key])}</span>`)).join(''),
+      nameZh: () => name('nameZh'), nameEn: () => name('nameEn'),
       geTarget: () => ui.radios(FIELDS.geTarget, `target-${i}`, [...Object.keys(GE_TARGETS).map(t => [t, geTargetText(t)] as [string, string]), ['none', isNew ? '非通識課程' : '刪除通識對象']], ch.geTarget, k('geTarget'), !isNew),
       geCategory: () => (isNew ? '' : ui.warning(TEXTS.category)) + ui.field(label('geCategory'), ui.input(ch.geCategory, k('geCategory', { 'data-suggest': 'geCategory', 'aria-label': isNew ? FIELDS.geCategory : `新的${FIELDS.geCategory}` })) + (isNew ? `<span class="count">${esc(TEXTS.categoryNew)}</span>` : ui.hint('清空等於刪除。'))),
       teachers: () => list('teachers'), required: () => list('required'), specialty: () => list('specialty'),
@@ -223,7 +223,8 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
     part('note', [c.note], edit.note());
     part('lang', [c.lang], edit.lang());
     part('credits', [c.credits], edit.credits());
-    part('name', [c.nameZh, c.nameEn], edit.name());
+    part('nameZh', [c.nameZh], edit.nameZh());
+    part('nameEn', [c.nameEn], edit.nameEn());
     part('geTarget', [geTargetText(c.geTarget)], edit.geTarget());
     part('geCategory', [c.geCategory], edit.geCategory());
     part('specialty', c.specialty, edit.specialty());
@@ -255,7 +256,7 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
       <div data-problems>${problemsHtml(problems)}</div>
       ${ui.formBlock('課程性質', ui.radios('課程性質', `nature-${i}`, entriesOf(CONFIRM.nature), a.nature, { 'data-a': 'nature' }, true)
         + (a.nature === 'first' ? `<div class="confirm"><b>首次開設新課，請填寫課委會通過的紀錄</b><div class="pair">${meeting('dept', '系(班)課委會')}${meeting('college', '院課委會')}</div>${ui.check('院課委會通過紀錄擬補送', a.later, { 'data-a': 'later' })}</div>` : ''))}
-      ${ui.formBlock(FIELDS.name, edit.name())}
+      ${ui.formBlock('課程名稱', edit.nameZh() + edit.nameEn())}
       ${ui.formBlock('科號、學分與人數', ui.formRow(ui.field('科號', ui.input(a.code, { 'data-a': 'code' }) + '<span class="count">還沒有科號時不用填。</span>', 'm'), edit.credits(), edit.cap(), edit.reserve()))}
       ${ui.formBlock('上課時間與教室', edit.slots())}
       ${ui.formBlock(FIELDS.teachers, edit.teachers())}
@@ -271,6 +272,7 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
   function sheetHtml(s: Sheet, day: string): string {
     const lines = (a: string[]) => a.map(x => `<p>${esc(x)}</p>`).join('');
     const after = (it: Item) => `<td class="after">${lines(it.after)}${it.note ? `<p class="small">${esc(it.note)}</p>` : ''}</td>`;
+    const extraPart = (list: { label: string; text: string }[], cls: string) => (list.length ? `<div class="${cls}">${list.map(x => `<p><b>${esc(x.label)}</b>：${esc(x.text)}</p>`).join('')}</div>` : '');
     const courseCell = (c: Course) => `<p class="code">${esc(c.code)}</p><p>${esc(c.nameZh)}</p>`;
     const phase = electionPhase(settings, semester(), nowMinute());
     const body = s.added
@@ -279,7 +281,7 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
         const items = changeItems(c, ch), extra = extraLines(c, ch, day, phase);
         const first = `<td class="course" rowspan="${items.length + (extra.length ? 1 : 0)}">${courseCell(c)}</td>`;
         return `<tbody>${items.map((it, i) => `<tr>${i ? '' : first}<td>${it.before.length > 1 ? `<p>${esc(it.label)}：</p>${lines(it.before)}` : lines([`${it.label}：${it.before[0]}`])}</td>${after(it)}</tr>`).join('')}
-          ${extra.length ? `<tr><td class="extra" colspan="2">${extra.map(x => `<p><b>${esc(x.label)}</b>：${esc(x.text)}</p>`).join('')}</td></tr>` : ''}</tbody>`;
+          ${extra.length ? `<tr><td class="extra" colspan="2">${extraPart(extra.filter(x => x.auto), 'auto')}${extraPart(extra.filter(x => !x.auto), 'chosen')}</td></tr>` : ''}</tbody>`;
       }).join('');
     const [widths, heads] = s.added ? [[27, 73], ['欄位', '內容']] : [[33, 23.5, 43.5], ['科號／課名', '原始資料', '擬異動內容']];
     const cols = (w: number[]) => `<colgroup>${w.map(x => `<col style="width:${x}%">`).join('')}</colgroup>`;
