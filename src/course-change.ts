@@ -485,18 +485,21 @@ export function validateAdded(ch: Change, a: Added): Problem[] {
     if (!complete(a.dept)) bad('請填寫系(班)課委會通過的學年度（三位數字）、學期與第幾次。');
     if (!a.later && !complete(a.college)) bad('請填寫院課委會通過的學年度（三位數字）、學期與第幾次；還沒通過時勾選「擬補送」。');
   }
-  if (!ch.nameZh.trim()) bad('請填寫中文課名。');
   for (const [key, label] of [['nameZh', '中文'], ['nameEn', '英文']] as const) {
     const n = halfWidth(ch[key].trim());
-    if (n > MAX_LENGTH[key]) bad(`${label}課名超過 ${MAX_LENGTH[key]} bytes（目前 ${n}），請縮短。`);
+    if (!n) bad(`請填寫${label}課名。`);
+    else if (n > MAX_LENGTH[key]) bad(`${label}課名超過 ${MAX_LENGTH[key]} bytes（目前 ${n}），請縮短。`);
   }
+  if (/^\d{0,5}$/.test(a.code.trim())) bad('請填寫完整科號。'); // 只有帶入的學期不算
   if (!/^\d{1,2}(\.\d{1,2})?$/.test(ch.credits.trim())) bad('學分數請填數字，例如 3 或 0.5。');
-  if (!ch.noCap && ch.cap.trim() && !/^\d{1,3}$/.test(ch.cap.trim())) bad('人限請填 0 到 999 的整數，或勾選「無人數限制」。');
+  if (!ch.noCap && !/^\d{1,3}$/.test(ch.cap.trim())) bad('人限請填 0 到 999 的整數，或勾選「無人數限制」。');
   if (ch.reserve.trim() && !/^\d{1,3}$/.test(ch.reserve.trim())) bad('新生保留人數請填 0 到 999 的整數。');
   else if (!ch.noCap && /^\d+$/.test(ch.cap.trim()) && Number(ch.reserve) > Number(ch.cap)) bad(`新生保留人數不能超過人限 ${Number(ch.cap)} 人。`);
   const times = ch.slots.filter(s => s.time.trim()).map(s => normalizeTime(s.time));
   if (times.some(t => !t)) bad('上課時間格式不對，請用星期加節次的代碼，例如 M3M4 或 TaTbTc。');
   else if (new Set(times.join('').match(/../g) ?? []).size !== times.join('').length / 2) bad('同一節次重複填寫。');
+  if (!filled(ch.teachers).length) bad('請至少填一位任課教師。');
+  if (!ch.lang) bad('請選擇授課語言。');
   return out;
 }
 
@@ -510,7 +513,7 @@ export function addedItems(ch: Change, a: Added): Item[] {
   const items: Item[] = [];
   const add = (label: string, after: string[], note?: string) => { const lines = after.map(x => x.trim()).filter(Boolean); if (lines.length) items.push({ label, before: [], after: lines, note }); };
   add('課程性質', [a.nature && `☑${CONFIRM.nature[a.nature]}`], a.nature === 'first' ? `經 ${meetingText(a.dept)}系(班)課委會通過，並經 ${meetingText(a.college)}院課委會通過${a.later ? '（☑擬補送）' : ''}` : undefined);
-  add('科號', [/^\d{5}$/.test(a.code.trim()) ? '' : a.code]); // 只有帶入的學期＝還沒有科號
+  add('科號', [a.code]);
   add('中文課名', [ch.nameZh]); add('英文課名', [ch.nameEn]);
   add('學分數', [ch.credits.trim() && String(Number(ch.credits))]);
   add('上課時間與教室', ch.slots.flatMap(s => [s.time.trim() && timeFull(normalizeTime(s.time) || s.time), s.room]));

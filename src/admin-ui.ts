@@ -101,12 +101,14 @@ export const rowAction = (label: string, ariaLabel: string, data: Record<string,
   `<button${attrs({ type: 'button', class: 'act', 'aria-label': ariaLabel, ...Object.fromEntries(Object.entries(data).map(([k, v]) => [`data-${k}`, v])) })}>${esc(label)}</button>`;
 
 // ---- 表單（排版規則見 docs/design-guide.md，間距與寬度只在這裡的元件和 .field、.form-row、.stack 決定） ----
+/** 必填標示：接在標籤或區塊標題後面，由 field()、formBlock() 的 required 加上 */
+const must = '<span class="must">必填</span>';
 /** 欄位寬度依內容長短：s 數字，m 日期、代碼、姓名，不給就佔滿 */
 export type FieldSize = 's' | 'm' | '';
 /** 表單欄位：標籤、輸入元件、說明由上而下（control 是 input()、textarea()，後面可接 counter()、hint）；區塊標題已經說明時 label 給空字串 */
-export const field = (label: string, control: string, size: FieldSize = '') => {
+export const field = (label: string, control: string, size: FieldSize = '', required = false) => {
   const cls = `field${size ? ` ${size}` : ''}`;
-  return label ? `<label class="${cls}"><span>${esc(label)}</span>${control}</label>` : `<div class="${cls}">${control}</div>`;
+  return label ? `<label class="${cls}"><span>${esc(label)}${required ? must : ''}</span>${control}</label>` : `<div class="${cls}">${control}</div>`;
 };
 /** 並排的欄位；放不下時自動換行 */
 export const formRow = (...fields: string[]) => `<div class="form-row">${fields.join('')}</div>`;
@@ -151,6 +153,6 @@ export const dateInput = (value: string, o: { time?: 'none' | 'optional' | 'requ
 /** 帶標籤的日期欄位。選擇器裡有按鈕，不能整個包在 <label> 裡，所以用 id 對應 */
 export const dateField = (label: string, id: string, control: string) => `<div class="field"><label for="${esc(id)}">${esc(label)}</label>${control}</div>`;
 /** 一塊相關的欄位：標題＋內容，區塊之間有分隔線（增開課程用） */
-export const formBlock = (title: string, control: string) => `<div class="part"><h3>${esc(title)}</h3><div class="stack">${control}</div></div>`;
+export const formBlock = (title: string, control: string, required = false) => `<div class="part"><h3>${esc(title)}${required ? must : ''}</h3><div class="stack">${control}</div></div>`;
 /** 多項問題的紅底清單 */
 export const problems = (title: string, items: string[]) => `<div class="problems" role="alert"><b>${esc(title)}</b><ul>${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>`;
