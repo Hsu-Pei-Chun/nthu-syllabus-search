@@ -243,13 +243,14 @@ describe('分成幾張申請表', () => {
 });
 
 describe('增開課程', () => {
-  const make = (set: Partial<Change> = {}, extra: object = {}) => { const e = newAdded('11520'); Object.assign(e.change, { nameZh: '新課', credits: '3' }, set); Object.assign(e.added, { nature: 'before' }, extra); return e; };
+  const make = (set: Partial<Change> = {}, extra: object = {}) => { const e = newAdded('11520'); Object.assign(e.change, { nameZh: '新課', nameEn: 'New Course', credits: '3', cap: '60', teachers: ['王小明'], lang: '中文授課' }, set); Object.assign(e.added, { nature: 'before', code: '11520CS 100100' }, extra); return e; };
   const probs = (e: ReturnType<typeof newAdded>) => validateAdded(e.change, e.added).map(p => p.text);
-  it('必填只有課程性質、中文課名、學分數；其他沒填就不列', () => {
-    expect(probs(newAdded('11520'))).toHaveLength(3);
+  it('必填沒填會逐項列出；其他沒填就不列', () => {
+    expect(probs(newAdded('11520'))).toEqual(['請選擇課程性質。', '請填寫中文課名。', '請填寫英文課名。', '請填寫完整科號。', '學分數請填數字，例如 3 或 0.5。', '人限請填 0 到 999 的整數，或勾選「無人數限制」。', '請至少填一位任課教師。', '請選擇授課語言。']);
+    expect(probs(make({ cap: '', noCap: true }))).toEqual([]);
     const e = make();
     expect(probs(e)).toEqual([]);
-    expect(addedItems(e.change, e.added).map(i => i.label)).toEqual(['課程性質', '中文課名', '學分數']);
+    expect(addedItems(e.change, e.added).map(i => i.label)).toEqual(['課程性質', '科號', '中文課名', '英文課名', '學分數', '任課教師', '授課語言', '人限']);
     expect(addedItems(e.change, e.added)[0].after).toEqual(['☑曾開設']);
   });
   it('首次開設要填兩個課委會；院課委會可擬補送', () => {
@@ -263,20 +264,22 @@ describe('增開課程', () => {
     expect(addedItems(both.change, both.added)[0].note).toContain('並經 115 學年度下學期第 1 次院課委會通過');
     expect(addedItems(both.change, both.added)[0].note).not.toContain('擬補送');
   });
-  it('科號先帶入學期；只剩學期五碼時不印', () => {
-    const e = make(), code = () => addedItems(e.change, e.added).find(i => i.label === '科號')?.after;
-    expect(e.added.code).toBe('11520'); expect(code()).toBeUndefined();
-    e.added.code = '11520CL 102026'; expect(code()).toEqual(['11520CL 102026']);
+  it('科號先帶入學期；只有學期五碼不算填了', () => {
+    expect(newAdded('11520').added.code).toBe('11520');
+    for (const code of ['', '11520', ' 11520 ']) expect(probs(make({}, { code }))).toEqual(['請填寫完整科號。']);
+    const e = make({}, { code: '11520CL 102026' });
+    expect(addedItems(e.change, e.added).find(i => i.label === '科號')?.after).toEqual(['11520CL 102026']);
   });
   it('有填的欄位照樣檢查格式', () => {
     expect(probs(make({ cap: 'x', reserve: '-1', credits: 'a', nameEn: 'a'.repeat(101), slots: [{ room: '', time: 'X9', from: null }] }))).toHaveLength(5);
     expect(probs(make({ slots: [{ room: '', time: 'M1M2', from: null }, { room: '', time: 'M2', from: null }] }))).toEqual(['同一節次重複填寫。']);
     const e = make({ slots: [{ room: '旺宏館101', time: 't3t4', from: null }, { room: '', time: '', from: null }], cap: '0', geTarget: 'none' });
     expect(probs(e)).toEqual([]);
-    const labels = (set: Partial<Change>) => { const x = make(set); return addedItems(x.change, x.added).map(i => i.label).slice(3); };
+    const base = addedItems(make().change, make().added).map(i => i.label);
+    const labels = (set: Partial<Change>) => { const x = make(set); return addedItems(x.change, x.added).map(i => i.label).filter(l => !base.includes(l)); };
     expect(labels({ geTarget: '*1' })).toEqual(['通識對象']); // 類別由通識中心判定，可以不填
     expect(labels({ geTarget: '*1', geCategory: '人文學領域' })).toEqual(['通識對象', '通識類別']);
     expect(labels({ geTarget: 'none', geCategory: '人文學領域' })).toEqual([]);
-    expect(addedItems(e.change, e.added).slice(3).map(i => [i.label, ...i.after])).toEqual([['上課時間與教室', 'T3T4（週二 3–4）', '旺宏館101'], ['人限', '0 人']]);
+    expect(addedItems(e.change, e.added).filter(i => ['上課時間與教室', '人限'].includes(i.label)).map(i => [i.label, ...i.after])).toEqual([['上課時間與教室', 'T3T4（週二 3–4）', '旺宏館101'], ['人限', '0 人']]);
   });
 });

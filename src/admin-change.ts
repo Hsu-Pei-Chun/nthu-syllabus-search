@@ -173,8 +173,8 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
     /** 異動時區塊標題就是欄位名稱，不再重複標籤；增開時一塊裡有好幾個欄位，各自要有標籤 */
     const label = (f: Field) => (isNew ? FIELDS[f] : '');
     const long = (key: 'limit' | 'note') => ui.field(label(key), ui.textarea(ch[key], k(key, { 'aria-label': FIELDS[key], 'data-max': String(MAX_LENGTH[key]), 'data-over': OVER_FIELD })) + ui.counter(halfWidth(ch[key]), MAX_LENGTH[key], OVER_FIELD));
-    const number = (key: 'cap' | 'reserve' | 'credits', a: Record<string, string | boolean> = {}) => ui.field(label(key), ui.input(ch[key], k(key, { inputmode: 'numeric', 'aria-label': isNew ? FIELDS[key] : `新的${FIELDS[key]}`, ...a })), 's');
-    const name = (key: 'nameZh' | 'nameEn') => ui.field(label(key), ui.input(ch[key], k(key, { 'aria-label': isNew ? FIELDS[key] : `新的${FIELDS[key]}`, 'data-max': String(MAX_LENGTH[key]), 'data-over': OVER_NAME })) + ui.counter(halfWidth(ch[key]), MAX_LENGTH[key], OVER_NAME) + `<span class="count">${esc(TEXTS[key])}</span>`);
+    const number = (key: 'cap' | 'reserve' | 'credits', a: Record<string, string | boolean> = {}) => ui.field(label(key), ui.input(ch[key], k(key, { inputmode: 'numeric', 'aria-label': isNew ? FIELDS[key] : `新的${FIELDS[key]}`, ...a })), 's', isNew && key !== 'reserve');
+    const name = (key: 'nameZh' | 'nameEn') => ui.field(label(key), ui.input(ch[key], k(key, { 'aria-label': isNew ? FIELDS[key] : `新的${FIELDS[key]}`, 'data-max': String(MAX_LENGTH[key]), 'data-over': OVER_NAME })) + ui.counter(halfWidth(ch[key]), MAX_LENGTH[key], OVER_NAME) + `<span class="count">${esc(TEXTS[key])}</span>`, '', isNew);
     /** 多筆的欄位（教師、必選修、專長、學分學程）用同一種清單 */
     const list = (f: ListField) => ui.rowList(ch[f].map((v, j) => ui.field('', ui.input(v, k(f, { 'data-i': String(j), 'data-suggest': f, 'aria-label': `${FIELDS[f]} ${j + 1}` })), f === 'teachers' ? 'm' : '')),
       { action: 'list', data: { list: f }, addLabel: f === 'teachers' ? '新增教師' : '新增一筆', canDelete: ch[f].length > 1 || (!isNew && f !== 'teachers') });
@@ -252,17 +252,17 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
       const m = a[who], at = (key: keyof Meeting) => ({ 'data-m': who, 'data-a': key });
       return ui.stack(`<b>${label}</b>${ui.formRow(ui.field('學年度', ui.input(m.year, { ...at('year'), inputmode: 'numeric', placeholder: '例如 115' }), 's'), ui.radios('學期', `${who}-${i}`, entriesOf(CONFIRM.terms), m.term, at('term')), ui.field('第幾次', ui.input(m.no, { ...at('no'), inputmode: 'numeric' }), 's'))}`, true);
     };
-    return `${cardHead('增開課程', '沒有的資料可以空著，申請表只列有填的欄位。')}
+    return `${cardHead('增開課程', '標示「必填」的都要填；其他欄位沒填就不列在申請表。')}
       <div data-problems>${problemsHtml(problems)}</div>
       ${ui.formBlock('課程性質', ui.radios('課程性質', `nature-${i}`, entriesOf(CONFIRM.nature), a.nature, { 'data-a': 'nature' }, true)
-        + (a.nature === 'first' ? `<div class="confirm"><b>首次開設新課，請填寫課委會通過的紀錄</b><div class="pair">${meeting('dept', '系(班)課委會')}${meeting('college', '院課委會')}</div>${ui.check('院課委會通過紀錄擬補送', a.later, { 'data-a': 'later' })}</div>` : ''))}
+        + (a.nature === 'first' ? `<div class="confirm"><b>首次開設新課，請填寫課委會通過的紀錄</b><div class="pair">${meeting('dept', '系(班)課委會')}${meeting('college', '院課委會')}</div>${ui.check('院課委會通過紀錄擬補送', a.later, { 'data-a': 'later' })}</div>` : ''), true)}
       ${ui.formBlock('課程名稱', edit.nameZh() + edit.nameEn())}
-      ${ui.formBlock('科號、學分與人數', ui.formRow(ui.field('科號', ui.input(a.code, { 'data-a': 'code' }) + '<span class="count">還沒有科號時不用填。</span>', 'm'), edit.credits(), edit.cap(), edit.reserve()))}
+      ${ui.formBlock('科號、學分與人數', ui.formRow(ui.field('科號', ui.input(a.code, { 'data-a': 'code' }) + '<span class="count">學期已帶入，請接著填完整科號。</span>', 'm', true), edit.credits(), edit.cap(), edit.reserve()))}
       ${ui.formBlock('上課時間與教室', edit.slots())}
-      ${ui.formBlock(FIELDS.teachers, edit.teachers())}
-      ${ui.formBlock(FIELDS.lang, edit.lang())}
+      ${ui.formBlock(FIELDS.teachers, edit.teachers(), true)}
+      ${ui.formBlock(FIELDS.lang, edit.lang(), true)}
       ${ui.formBlock('限制條件與備註', ui.formRow(edit.limit(), edit.note()))}
-      ${ui.formBlock(FIELDS.required, edit.required())}
+      ${ui.formBlock(`${FIELDS.required}(可下拉選擇欲加入之科系班別)`, edit.required())}
       ${ui.formBlock(FIELDS.specialty, edit.specialty())}
       ${ui.formBlock(FIELDS.programs, edit.programs())}
       ${ui.formBlock('通識', edit.geTarget() + (isGe(ch) ? edit.geCategory() : ''))}
