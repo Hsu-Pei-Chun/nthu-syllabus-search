@@ -478,14 +478,15 @@ const CODE_RULES = [
 export const fullCode = (p: CodeParts) => (CODE_RULES.every(([key, re]) => re.test(p[key])) ? p.sem + p.dept.padEnd(4) + p.no + p.group : '');
 
 /** 增開課程才有的欄位；其餘欄位和異動共用 Change */
-export type Added = { code: CodeParts; nature: '' | KeyOf<'nature'>; dept: Meeting; college: Meeting; later: boolean };
+/** unit 只有代碼查不到開課單位時才由使用者填 */
+export type Added = { code: CodeParts; unit: string; nature: '' | KeyOf<'nature'>; dept: Meeting; college: Meeting; later: boolean };
 
 /** 增開課程的空白資料；semester 是課程資料的學期，帶入科號的學年期 */
 export function newAdded(semester: string): Filled & { added: Added } {
   const course = parseCourses([{ 科號: semester, 課程中文名稱: '' }])[0];
   const change = newChange(course);
   Object.assign(change, { slots: [{ room: '', time: '', from: null }], teachers: [''], required: [''], specialty: [''], programs: [''] });
-  return { course, change, added: { code: { sem: semester, dept: '', no: '', group: '00' }, nature: '', dept: { year: '', term: '', no: '' }, college: { year: '', term: '', no: '' }, later: false } };
+  return { course, change, added: { code: { sem: semester, dept: '', no: '', group: '00' }, unit: '', nature: '', dept: { year: '', term: '', no: '' }, college: { year: '', term: '', no: '' }, later: false } };
 }
 
 export function validateAdded(ch: Change, a: Added): Problem[] {
@@ -497,12 +498,12 @@ export function validateAdded(ch: Change, a: Added): Problem[] {
     if (!complete(a.dept)) bad('請填寫系(班)課委會通過的學年度（三位數字）、學期與第幾次。');
     if (!a.later && !complete(a.college)) bad('請填寫院課委會通過的學年度（三位數字）、學期與第幾次；還沒通過時勾選「擬補送」。');
   }
+  for (const [key, re, text] of CODE_RULES) if (!re.test(a.code[key])) bad(text);
   for (const [key, label] of [['nameZh', '中文'], ['nameEn', '英文']] as const) {
     const n = halfWidth(ch[key].trim());
     if (!n) bad(`請填寫${label}課名。`);
     else if (n > MAX_LENGTH[key]) bad(`${label}課名超過 ${MAX_LENGTH[key]} bytes（目前 ${n}），請縮短。`);
   }
-  for (const [key, re, text] of CODE_RULES) if (!re.test(a.code[key])) bad(text);
   if (!/^\d{1,2}(\.\d{1,2})?$/.test(ch.credits.trim())) bad('學分數請填數字，例如 3 或 0.5。');
   if (!ch.noCap && !/^\d{1,3}$/.test(ch.cap.trim())) bad('人限請填 0 到 999 的整數，或勾選「無人數限制」。');
   if (ch.reserve.trim() && !/^\d{1,3}$/.test(ch.reserve.trim())) bad('新生保留人數請填 0 到 999 的整數。');

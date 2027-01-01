@@ -208,7 +208,8 @@
   .edit .now p:not(.side, .hint) { overflow-wrap: anywhere; }
   .row { display: flex; gap: 8px var(--gap-field); align-items: flex-start; } .row > .field, .row > input { flex: 1; } .row > .field.m { flex: none; } .row > .btn { flex: none; height: 44px; }
   .row > label.field ~ .btn { margin-top: calc(22px + var(--gap-tight)); }
-  .count { font-size: 13px; color: var(--muted); } .count.over { color: var(--wait); }
+  .count { font-size: 13px; color: var(--muted); } .count.over { color: var(--wait); } .count.bad { color: var(--bad); font-weight: 700; } .field input[aria-invalid="true"] { border: 2px solid var(--bad); }
+  .form-row > .grow { flex: 1 1 320px; min-width: 0; } .summary { flex-flow: row wrap; gap: 8px 32px; margin: 0; } .summary dt { font-size: 13px; color: var(--muted); } .summary dd { margin: 0; font-size: 18px; font-weight: 700; white-space: pre-wrap; }
   .part { border-top: 1px solid var(--line); margin-top: var(--gap-section); padding-top: var(--gap-section); }
   .part h3 { margin: 0 0 var(--gap-tight); font-size: 15px; color: var(--primary); }
   .confirm { grid-column: 1 / -1; background: var(--tint); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: var(--gap-field); font-size: 14px; }

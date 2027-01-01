@@ -45,14 +45,18 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
   let suggest: Record<string, string[]> = {};
   /** 增開課程的開課單位由科號的代碼決定；查不到是空字串 */
   const addedUnit = (a: Added) => depts[a.code.dept] ?? '';
+  /** 帶入的單位；查不到時用卡片裡填的 */
+  const ownUnit = (a: Added) => addedUnit(a) || a.unit.trim();
   /** 一張申請表的開課單位：增開課程看自己的代碼，使用者改過就一律照填的 */
-  const sheetUnit = (s: Sheet) => (!unitEdited && s.added && addedUnit(s.added)) || form.unit.trim();
+  const sheetUnit = (s: Sheet) => (!unitEdited && s.added && ownUnit(s.added)) || form.unit.trim();
   /** 依清單裡第一門對得到單位的課帶入開課單位 */
   function fillUnit() {
     if (unitEdited) return;
-    form.unit = entries.map(e => (e.added ? addedUnit(e.added) : depts[deptOf(e.course.code)] ?? '')).find(Boolean) ?? '';
+    form.unit = entries.map(e => (e.added ? ownUnit(e.added) : depts[deptOf(e.course.code)] ?? '')).find(Boolean) ?? '';
     $<HTMLInputElement>('[data-form="unit"]').value = form.unit;
+    unitNote();
   }
+  const unitNote = () => { $('[data-unit-note]').textContent = form.unit && !unitEdited ? '已自動帶入，可修改。' : ''; };
   const semester = () => courses[0].code.slice(0, 5);
   let state: 'idle' | 'loading' | 'ready' | 'error' = 'idle';
   let previewing = false;
@@ -104,7 +108,7 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
         <div class="change-list" id="change-list"></div>
         <section class="panel"><h2>申請單資料</h2>
           ${ui.formRow(
-            ui.field('開課單位', ui.input(form.unit, { 'data-form': 'unit' })),
+            ui.field('開課單位', ui.input(form.unit, { 'data-form': 'unit' }) + '<span class="count" data-unit-note></span>', '', true),
             ui.field('單位聯絡人', ui.input(form.contact, { 'data-form': 'contact' }), 'm'),
             ui.field('分機', ui.input(form.ext, { 'data-form': 'ext', inputmode: 'numeric' }), 's'))}
           ${ui.hint('聯絡人和分機可以先空著，列印後手寫。送件日期會自動帶入產生當天的日期。')}
@@ -251,11 +255,17 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
       ${parts.join('')}`;
   }
 
-  /** 組合出來的完整科號和開課單位，邊打邊更新 */
+  /** 科號完整但查不到開課單位；還在打的時候不算 */
+  const unknownDept = (a: Added) => !!fullCode(a.code) && !addedUnit(a);
+  const deptNote = (a: Added) => (unknownDept(a) ? ui.fieldError('找不到這個代碼') : ui.fieldNote('1–4 碼英文'));
+  /** 組合出來的完整科號和開課單位，邊打邊更新；查不到單位時就地填 */
   function codeHtml(a: Added): string {
-    const code = fullCode(a.code), unit = addedUnit(a), lines = [code && `完整科號：<b class="code">${esc(code)}</b>`, unit && `開課單位：<b>${esc(unit)}</b>`].filter(Boolean);
-    return (lines.length ? ui.box(lines.map(l => `<p>${l}</p>`).join('')) : '')
-      + (code && !unit ? ui.warning(`查不到代碼 ${a.code.dept} 的開課單位`, '請確認代碼；代碼沒錯時，請在下方「申請單資料」填寫開課單位。') : '');
+    const code = fullCode(a.code), unit = addedUnit(a);
+    const items: [string, string][] = [];
+    if (code) items.push(['完整科號', code]);
+    if (unit) items.push(['開課單位（依代碼帶入）', unit]);
+    return ui.stack((items.length ? ui.summary(items) : '')
+      + (unknownDept(a) ? ui.field('開課單位', ui.input(a.unit, { 'data-a': 'unit' }) + ui.fieldNote('請確認代碼；若是新代碼，請自行填寫單位。'), '', true) : ''));
   }
 
   /** 增開課程的填寫畫面；data-a 是 Added 的欄位，data-m 是哪一個課委會 */
@@ -269,12 +279,13 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
       <div data-problems>${problemsHtml(problems)}</div>
       ${ui.formBlock('課程性質', ui.radios('課程性質', `nature-${i}`, entriesOf(CONFIRM.nature), a.nature, { 'data-a': 'nature' }, true)
         + (a.nature === 'first' ? `<div class="confirm"><b>首次開設新課，請填寫課委會通過的紀錄</b><div class="pair">${meeting('dept', '系(班)課委會')}${meeting('college', '院課委會')}</div>${ui.check('院課委會通過紀錄擬補送', a.later, { 'data-a': 'later' })}</div>` : ''), true)}
+      ${ui.formBlock('科號與開課單位', ui.formRow(
+        ui.field('學年期', ui.input(a.code.sem, { disabled: true }) + ui.fieldNote('自動帶入'), 's'),
+        ui.field('代碼', ui.input(a.code.dept, { 'data-a': 'dept', maxlength: '4', autocapitalize: 'characters', spellcheck: 'false', 'aria-invalid': unknownDept(a) ? 'true' : undefined }) + `<span class="count" data-dept-note>${deptNote(a)}</span>`, 's'),
+        ui.field('科號', ui.input(a.code.no, { 'data-a': 'no', maxlength: '4', inputmode: 'numeric' }) + ui.fieldNote('4 碼數字'), 's'),
+        ui.field('組別', ui.input(a.code.group, { 'data-a': 'group', maxlength: '2', inputmode: 'numeric' }) + ui.fieldNote('2 碼，預設 00'), 's'),
+        `<div class="grow" data-code>${codeHtml(a)}</div>`), true)}
       ${ui.formBlock('課程名稱', edit.nameZh() + edit.nameEn())}
-      ${ui.formBlock('科號', ui.formRow(
-        ui.field('學年期', ui.input(a.code.sem, { disabled: true }), 's'),
-        ui.field('代碼', ui.input(a.code.dept, { 'data-a': 'dept', maxlength: '4', placeholder: '例如 ECON', autocapitalize: 'characters', spellcheck: 'false' }), 's', true),
-        ui.field('科號', ui.input(a.code.no, { 'data-a': 'no', maxlength: '4', inputmode: 'numeric', placeholder: '例如 1234' }), 's', true),
-        ui.field('組別', ui.input(a.code.group, { 'data-a': 'group', maxlength: '2', inputmode: 'numeric' }), 's', true)) + `<div data-code>${codeHtml(a)}</div>`)}
       ${ui.formBlock('學分與人數', ui.formRow(edit.credits(), edit.cap(), edit.reserve()))}
       ${ui.formBlock('上課時間與教室', edit.slots())}
       ${ui.formBlock(FIELDS.teachers, edit.teachers(), true)}
@@ -318,7 +329,12 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
       <footer>${lines([...TEXTS.contact, ...(s.added ? [TEXTS.added] : [])])}<p class="receive"><span>課務組受理：<i></i></span><span>日期：<i></i></span></p></footer></div></article>`;
   }
 
-  const check = (e: Entry, day: string) => (e.added ? validateAdded(e.change, e.added) : validate(e.course, e.change, day));
+  function check(e: Entry, day: string): Problem[] {
+    if (!e.added) return validate(e.course, e.change, day);
+    const out = validateAdded(e.change, e.added);
+    if (unknownDept(e.added) && !e.added.unit.trim() && !unitEdited) out.push({ text: '查不到代碼的開課單位，請確認代碼或填寫開課單位。' });
+    return out;
+  }
 
   function make() {
     if (!entries.length) return renderNote('請先加入要異動的課程。');
@@ -422,16 +438,19 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
     else if (key === 'dept' || key === 'no' || key === 'group') {
       const v = a.code[key] = codePart(el.value), caret = el.selectionStart;
       if (!composing && el.value !== v) { el.value = v; el.setSelectionRange(caret, caret); }
-      el.closest('[data-entry]')!.querySelector('[data-code]')!.innerHTML = codeHtml(a);
+      const card = el.closest('[data-entry]')!, dept = card.querySelector('[data-a="dept"]')!;
+      card.querySelector('[data-code]')!.innerHTML = codeHtml(a);
+      card.querySelector('[data-dept-note]')!.innerHTML = deptNote(a);
+      if (unknownDept(a)) dept.setAttribute('aria-invalid', 'true'); else dept.removeAttribute('aria-invalid');
       fillUnit();
-    }
+    } else if (key === 'unit') { a.unit = el.value; fillUnit(); }
     else (a as unknown as Record<string, string>)[key] = el.value;
     if (key === 'nature') renderEntry(at);
   }
   function onInput(ev: Event) {
     const el = ev.target as HTMLInputElement;
     if (el.id === 'change-q') { query = el.value; renderResults(); return; }
-    if (el.dataset.form) { form[el.dataset.form as keyof typeof form] = el.value; if (el.dataset.form === 'unit') unitEdited = !!el.value.trim(); return; }
+    if (el.dataset.form) { form[el.dataset.form as keyof typeof form] = el.value; if (el.dataset.form === 'unit') { unitEdited = !!el.value.trim(); unitNote(); } return; }
     const at = Number(el.closest<HTMLElement>('[data-entry]')?.dataset.entry ?? -1), entry = entries[at], key = el.dataset.k;
     if (entry?.added && el.dataset.a) return onAdded(entry.added, el, at, (ev as InputEvent).isComposing);
     if (!entry || !key) return;

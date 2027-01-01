@@ -246,7 +246,7 @@ describe('增開課程', () => {
   const make = (set: Partial<Change> = {}, extra: object = {}) => { const e = newAdded('11520'); Object.assign(e.change, { nameZh: '新課', nameEn: 'New Course', credits: '3', cap: '60', teachers: ['王小明'], lang: '中文授課' }, set); Object.assign(e.added, { nature: 'before', code: { sem: '11520', dept: 'CS', no: '1001', group: '00' } }, extra); return e; };
   const probs = (e: ReturnType<typeof newAdded>) => validateAdded(e.change, e.added).map(p => p.text);
   it('必填沒填會逐項列出；其他沒填就不列', () => {
-    expect(probs(newAdded('11520'))).toEqual(['請選擇課程性質。', '請填寫中文課名。', '請填寫英文課名。', '代碼請填 1 到 4 個英文字母，例如 ECON。', '科號請填 4 碼數字，例如 1234。', '學分數請填數字，例如 3 或 0.5。', '人限請填 0 到 999 的整數，或勾選「無人數限制」。', '請至少填一位任課教師。', '請選擇授課語言。']);
+    expect(probs(newAdded('11520'))).toEqual(['請選擇課程性質。', '代碼請填 1 到 4 個英文字母，例如 ECON。', '科號請填 4 碼數字，例如 1234。', '請填寫中文課名。', '請填寫英文課名。', '學分數請填數字，例如 3 或 0.5。', '人限請填 0 到 999 的整數，或勾選「無人數限制」。', '請至少填一位任課教師。', '請選擇授課語言。']);
     expect(probs(make({ cap: '', noCap: true }))).toEqual([]);
     const e = make();
     expect(probs(e)).toEqual([]);
