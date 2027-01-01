@@ -167,6 +167,8 @@ export const fold = (title: string, control: string, o: { key: string; open: boo
 export const stickyBar = (status: string, control: string) => `<div class="sticky-bar"><p aria-live="polite">${status}</p>${control}</div>`;
 /** 剛移除的項目，可以復原 */
 export const undo = (text: string, action: string) => `<div class="undo" role="status"><span>${esc(text)}</span>${button('復原', { variant: 'secondary', small: true, action })}</div>`;
-/** 多項問題的紅底清單；給 action 時每一項都可以點（data-i 是第幾項），用來跳到欄位 */
-export const problems = (title: string, items: string[], action?: string) => `<div class="problems" role="alert" tabindex="-1"><b>${esc(title)}</b><ul>${items.map((x, i) =>
-  `<li>${action ? `<button${attrs({ type: 'button', 'data-action': action, 'data-i': String(i) })}>${esc(x)}</button>` : esc(x)}</li>`).join('')}</ul></div>`;
+/** 還要處理的項目：淺灰底，只有圖示是紅色。給 action 時每一項是一個短按鈕（data-i 是第幾項），點了跳到欄位；detail 是滑鼠停留時的完整說明 */
+export const problems = (title: string, items: (string | { label: string; detail: string })[], action?: string) => `<div class="problems" role="alert" tabindex="-1"><b>${esc(title)}</b><ul>${items.map((x, i) => {
+  const { label, detail } = typeof x === 'string' ? { label: x, detail: undefined } : x;
+  return `<li>${action ? `<button${attrs({ type: 'button', 'data-action': action, 'data-i': String(i), title: detail })}>${esc(label)}</button>` : esc(label)}</li>`;
+}).join('')}</ul></div>`;

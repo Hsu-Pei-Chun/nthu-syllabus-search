@@ -263,6 +263,18 @@ export type Problem = { field?: Field; text: string; at?: string; note?: string 
 /** 欄位的選擇器：k 是共用欄位（data-k），a 是增開課程才有的欄位（data-a） */
 const atK = (key: string, i?: number) => `[data-k="${key}"]${i === undefined ? '' : `[data-i="${i}"]`}`;
 const atA = (key: string, who?: string) => `[data-a="${key}"]${who ? `[data-m="${who}"]` : ':not([data-m])'}`;
+/** FIELDS 以外的欄位名稱，和畫面上的標籤相同 */
+const LABELS: Record<string, string> = {
+  on: '異動項目', 'slot-room': '教室', 'slot-time': '上課時間', kind: '課程屬性', majors: '專長必修', applyYear: '適用學年度', applyTerm: '適用學期',
+  checks: '增列衝堂檢核', reason: '異動原因說明', attach: '應檢附資料', notice: '學生通知情形', clash: '衝堂與協調情形', clashNote: '協調情形說明',
+  stopStaff: '教師專兼別', stopLevel: '課程屬性', stopNeed: '課程必選別', stopNotice: '通知修課學生的情形', stopCount: '目前修課人數', stopReason: '停開理由',
+  nature: '課程性質', dept: '代碼', no: '科號', group: '組別', unit: '開課單位',
+};
+/** 問題清單上的短名稱：出問題的是哪個欄位；詳細說明寫在欄位下方 */
+export function problemLabel({ at = '', text }: Problem): string {
+  const who = at.match(/data-m="(\w+)"/)?.[1], key = at.match(/data-[ka]="([\w-]+)"/)?.[1] ?? '';
+  return who ? (who === 'dept' ? '系(班)課委會' : '院課委會') : LABELS[key] ?? FIELDS[key as Field] ?? text;
+}
 
 export function validate(c: Course, ch: Change, day: string): Problem[] {
   const out: Problem[] = [];

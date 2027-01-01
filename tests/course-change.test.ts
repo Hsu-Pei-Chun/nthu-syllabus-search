@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   CLASH_FROM, LANGS, TEXTS, changeItems, decodeEntities, extraLines, halfWidth, newChange, normalizeTime, parseCourses, requiredBy, searchCourses, SIGNERS, addedItems, capCrosses, stopRows, codePart, fullCode, newAdded, sheetNotes, splitSheets, timeText,
-  toggleField, toggleMajor, validate, validateAdded, type Change, type Course, type Field,
+  problemLabel, toggleField, toggleMajor, validate, validateAdded, type Change, type Course, type Field,
 } from '../src/course-change.ts';
 
 const row = (over: Record<string, string> = {}) => ({
@@ -250,6 +250,16 @@ describe('增開課程', () => {
     expect(at(newAdded('11520'))).toEqual(['[data-a="nature"]:not([data-m])', '[data-a="dept"]:not([data-m])', '[data-a="no"]:not([data-m])', '[data-k="nameZh"]', '[data-k="nameEn"]', '[data-k="credits"]', '[data-k="cap"]', '[data-k="teachers"]', '[data-k="lang"]']);
     expect(at(make({}, { nature: 'first', later: true, dept: { year: '115', term: '', no: '' } }))).toEqual(['[data-a="term"][data-m="dept"]']);
     expect(at(make({ slots: [{ room: '', time: 'M3', from: null }, { room: '', time: 'x', from: null }] }))).toEqual(['[data-k="slot-time"][data-i="1"]']);
+  });
+  it('問題清單上只寫欄位名稱', () => {
+    const labels = (ps: ReturnType<typeof validate>) => ps.map(problemLabel);
+    const blank = newAdded('11520'), first = make({}, { nature: 'first' });
+    expect(labels(validateAdded(blank.change, blank.added))).toEqual(['課程性質', '代碼', '科號', '中文課名', '英文課名', '學分數', '人限', '任課教師', '授課語言']);
+    expect(labels(validateAdded(first.change, first.added))).toEqual(['系(班)課委會', '院課委會']);
+    const c = course();
+    const all = [...validate(c, edit(c, ['time', 'cap']), CLASH_FROM), ...validate(c, edit(c, ['stop']), BEFORE), ...validate(c, newChange(c), BEFORE)];
+    expect(all.length).toBeGreaterThan(12);
+    for (const p of all) expect(problemLabel(p)).not.toBe(p.text);
   });
   it('必填沒填會逐項列出；其他沒填就不列', () => {
     expect(probs(newAdded('11520'))).toEqual(['請選擇課程性質。', '代碼請填 1 到 4 個英文字母，例如 ECON。', '科號請填 4 碼數字，例如 1234。', '請填寫中文課名。', '請填寫英文課名。', '學分數請填數字，例如 3 或 0.5。', '人限請填 0 到 999 的整數，或勾選「無人數限制」。', '請至少填一位任課教師。', '請選擇授課語言。']);

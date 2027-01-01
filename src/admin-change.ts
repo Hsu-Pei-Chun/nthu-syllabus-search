@@ -7,7 +7,7 @@ import { semesterLabel } from './semester.ts';
 import {
   COURSE_DATA_URL, CONFIRM, FIELDS, GE_TARGETS, GUIDES, LANGS, MAX_LENGTH, SHEET_TITLES, SIGNERS, TEXTS, addedItems, capCrosses, changeItems, codePart, deptsOf,
   extraLines, fullCode, geTargetText, isGe, stopRows, halfWidth, needsClash, newAdded, newChange, normalizeTime, otherTerms, parseCourses, programLines, requiredBy, searchCourses,
-  sheetNotes, splitSheets, timeText, toggleField, toggleMajor, validate, validateAdded,
+  sheetNotes, splitSheets, problemLabel, timeText, toggleField, toggleMajor, validate, validateAdded,
   type Added, type Change, type Course, type Field, type Item, type ListField, type Meeting, type Problem, type Sheet,
 } from './course-change.ts';
 import { attachSuggest } from './suggest.ts';
@@ -166,7 +166,6 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
       const el = p.at && card.querySelector<HTMLInputElement>(p.at);
       if (!el) continue;
       const group = el.type === 'radio' || el.type === 'checkbox' ? el.closest('fieldset') : null, host = group ?? el;
-      if ('marked' in host.dataset) continue;
       host.dataset.marked = '';
       if (group) group.classList.add('bad'); else el.setAttribute('aria-invalid', 'true');
       const note = ui.fieldError(p.note ?? p.text).replace('<span', '<span data-err');
@@ -195,7 +194,7 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
       + (codes.length > 1 ? ui.warning('清單裡有不同單位的課', `目前包含 ${codes.map(c => depts[c] ?? c).join('、')}。請確認是否要分開送件。`) : '');
   }
 
-  const problemsHtml = (problems: Problem[]) => (problems.length ? ui.problems(`還有 ${problems.length} 項要填或修正，點一下跳到欄位`, problems.map(p => p.text), 'jump') : '');
+  const problemsHtml = (problems: Problem[]) => (problems.length ? ui.problems(`還有 ${problems.length} 項要填`, problems.map(p => ({ label: problemLabel(p), detail: p.text })), 'jump') : '');
 
   /** 時間異動要另外確認的事項：依必選修說明有沒有列入科系必修，分成兩種 */
   function timeHtml(c: Course, ch: Change, i: number): string {
