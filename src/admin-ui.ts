@@ -119,8 +119,8 @@ export const summary = (items: [label: string, value: string][]) => `<dl class="
 export const formRow = (...fields: string[]) => `<div class="form-row">${fields.join('')}</div>`;
 /** 直排的欄位或小區塊，間距固定；tight 給標題和它的內容 */
 export const stack = (inner: string, tight = false) => `<div class="stack${tight ? ' tight' : ''}">${inner}</div>`;
-/** 選項都很短（三個以內、每個 8 字以內）就排成一列，否則一行一個 */
-const isShort = (items: [string, string][]) => items.length <= 3 && items.every(([, label]) => label.length <= 8);
+/** 選項少又短（三個以內、合計 24 字以內）就排成一列，否則一行一個 */
+const isShort = (items: [string, string][]) => items.length <= 3 && items.reduce((n, [, label]) => n + label.length, 0) <= 24;
 const optionGroup = (legend: string, items: [string, string][], options: string, hideLegend = false) =>
   `<fieldset class="radios${isShort(items) ? ' inline' : ''}"><legend${hideLegend ? ' class="sr"' : ''}>${esc(legend)}</legend><div class="options">${options}</div></fieldset>`;
 export const input = (value: string, a: Attrs = {}) => `<input${attrs({ type: 'text', autocomplete: 'off', ...a, value })}>`;
@@ -159,5 +159,14 @@ export const dateInput = (value: string, o: { time?: 'none' | 'optional' | 'requ
 export const dateField = (label: string, id: string, control: string) => `<div class="field"><label for="${esc(id)}">${esc(label)}</label>${control}</div>`;
 /** 一塊相關的欄位：標題＋內容，區塊之間有分隔線（增開課程用） */
 export const formBlock = (title: string, control: string, required = false) => `<div class="part"><h3>${esc(title)}${required ? must : ''}</h3><div class="stack">${control}</div></div>`;
-/** 多項問題的紅底清單 */
-export const problems = (title: string, items: string[]) => `<div class="problems" role="alert"><b>${esc(title)}</b><ul>${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>`;
+/** 選填項目：平常收起來只占一列，按「填寫」才展開；filled 表示收起來但裡面有內容 */
+export const fold = (title: string, control: string, o: { key: string; open: boolean; filled: boolean; sub?: string }) =>
+  `<div class="fold"><div class="fold-head"><div><h4>${esc(title)}</h4>${o.filled && !o.open ? '<span class="pill ok">已填寫</span>' : o.sub ? `<span class="count">${esc(o.sub)}</span>` : ''}</div>
+    <button${attrs({ type: 'button', class: 'act', 'data-action': 'fold', 'data-i': o.key, 'aria-expanded': String(o.open), 'aria-label': `${o.open ? '收合' : '填寫'}${title}` })}>${o.open ? '收合' : '填寫'}</button></div>${o.open ? `<div class="stack">${control}</div>` : ''}</div>`;
+/** 固定在畫面底部的列：左邊是進度，右邊是主要按鈕 */
+export const stickyBar = (status: string, control: string) => `<div class="sticky-bar"><p aria-live="polite">${status}</p>${control}</div>`;
+/** 剛移除的項目，可以復原 */
+export const undo = (text: string, action: string) => `<div class="undo" role="status"><span>${esc(text)}</span>${button('復原', { variant: 'secondary', small: true, action })}</div>`;
+/** 多項問題的紅底清單；給 action 時每一項都可以點（data-i 是第幾項），用來跳到欄位 */
+export const problems = (title: string, items: string[], action?: string) => `<div class="problems" role="alert" tabindex="-1"><b>${esc(title)}</b><ul>${items.map((x, i) =>
+  `<li>${action ? `<button${attrs({ type: 'button', 'data-action': action, 'data-i': String(i) })}>${esc(x)}</button>` : esc(x)}</li>`).join('')}</ul></div>`;
