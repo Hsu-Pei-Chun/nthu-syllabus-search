@@ -465,15 +465,28 @@ export function sheetNotes({ kind, list }: Sheet): { label: string; text: string
 
 /** 哪一次課委會通過：學年度、學期（10 上、20 下）、第幾次 */
 export type Meeting = { year: string; term: '' | KeyOf<'terms'>; no: string };
-/** 增開課程才有的欄位；其餘欄位和異動共用 Change */
-export type Added = { code: string; nature: '' | KeyOf<'nature'>; dept: Meeting; college: Meeting; later: boolean };
+/** 科號分四欄填：學年期（系統帶入）、代碼、科號、組別 */
+export type CodeParts = { sem: string; dept: string; no: string; group: string };
+/** 全形轉半形、去空白、轉大寫 */
+export const codePart = (s: string) => s.normalize('NFKC').replace(/\s/g, '').toUpperCase();
+const CODE_RULES = [
+  ['dept', /^[A-Z]{1,4}$/, '代碼請填 1 到 4 個英文字母，例如 ECON。'],
+  ['no', /^\d{4}$/, '科號請填 4 碼數字，例如 1234。'],
+  ['group', /^\d{2}$/, '組別請填 2 碼數字，例如 00。'],
+] as const;
+/** 組成完整科號；代碼不足四碼補空格，和學校課程資料的科號一致（11520CS  123400）。還沒填對時是空字串 */
+export const fullCode = (p: CodeParts) => (CODE_RULES.every(([key, re]) => re.test(p[key])) ? p.sem + p.dept.padEnd(4) + p.no + p.group : '');
 
-/** 增開課程的空白資料；semester 是課程資料的學期，先帶入科號的前五碼 */
+/** 增開課程才有的欄位；其餘欄位和異動共用 Change */
+/** unit 只有代碼查不到開課單位時才由使用者填 */
+export type Added = { code: CodeParts; unit: string; nature: '' | KeyOf<'nature'>; dept: Meeting; college: Meeting; later: boolean };
+
+/** 增開課程的空白資料；semester 是課程資料的學期，帶入科號的學年期 */
 export function newAdded(semester: string): Filled & { added: Added } {
   const course = parseCourses([{ 科號: semester, 課程中文名稱: '' }])[0];
   const change = newChange(course);
   Object.assign(change, { slots: [{ room: '', time: '', from: null }], teachers: [''], required: [''], specialty: [''], programs: [''] });
-  return { course, change, added: { code: semester, nature: '', dept: { year: '', term: '', no: '' }, college: { year: '', term: '', no: '' }, later: false } };
+  return { course, change, added: { code: { sem: semester, dept: '', no: '', group: '00' }, unit: '', nature: '', dept: { year: '', term: '', no: '' }, college: { year: '', term: '', no: '' }, later: false } };
 }
 
 export function validateAdded(ch: Change, a: Added): Problem[] {
@@ -485,12 +498,12 @@ export function validateAdded(ch: Change, a: Added): Problem[] {
     if (!complete(a.dept)) bad('請填寫系(班)課委會通過的學年度（三位數字）、學期與第幾次。');
     if (!a.later && !complete(a.college)) bad('請填寫院課委會通過的學年度（三位數字）、學期與第幾次；還沒通過時勾選「擬補送」。');
   }
+  for (const [key, re, text] of CODE_RULES) if (!re.test(a.code[key])) bad(text);
   for (const [key, label] of [['nameZh', '中文'], ['nameEn', '英文']] as const) {
     const n = halfWidth(ch[key].trim());
     if (!n) bad(`請填寫${label}課名。`);
     else if (n > MAX_LENGTH[key]) bad(`${label}課名超過 ${MAX_LENGTH[key]} bytes（目前 ${n}），請縮短。`);
   }
-  if (/^\d{0,5}$/.test(a.code.trim())) bad('請填寫完整科號。'); // 只有帶入的學期不算
   if (!/^\d{1,2}(\.\d{1,2})?$/.test(ch.credits.trim())) bad('學分數請填數字，例如 3 或 0.5。');
   if (!ch.noCap && !/^\d{1,3}$/.test(ch.cap.trim())) bad('人限請填 0 到 999 的整數，或勾選「無人數限制」。');
   if (ch.reserve.trim() && !/^\d{1,3}$/.test(ch.reserve.trim())) bad('新生保留人數請填 0 到 999 的整數。');
@@ -513,7 +526,7 @@ export function addedItems(ch: Change, a: Added): Item[] {
   const items: Item[] = [];
   const add = (label: string, after: string[], note?: string) => { const lines = after.map(x => x.trim()).filter(Boolean); if (lines.length) items.push({ label, before: [], after: lines, note }); };
   add('課程性質', [a.nature && `☑${CONFIRM.nature[a.nature]}`], a.nature === 'first' ? `經 ${meetingText(a.dept)}系(班)課委會通過，並經 ${meetingText(a.college)}院課委會通過${a.later ? '（☑擬補送）' : ''}` : undefined);
-  add('科號', [a.code]);
+  add('科號', [fullCode(a.code)]);
   add('中文課名', [ch.nameZh]); add('英文課名', [ch.nameEn]);
   add('學分數', [ch.credits.trim() && String(Number(ch.credits))]);
   add('上課時間與教室', ch.slots.flatMap(s => [s.time.trim() && timeFull(normalizeTime(s.time) || s.time), s.room]));

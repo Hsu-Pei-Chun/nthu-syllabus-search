@@ -110,6 +110,11 @@ export const field = (label: string, control: string, size: FieldSize = '', requ
   const cls = `field${size ? ` ${size}` : ''}`;
   return label ? `<label class="${cls}"><span>${esc(label)}${required ? must : ''}</span>${control}</label>` : `<div class="${cls}">${control}</div>`;
 };
+/** 欄位下方的格式說明，和沒填對時的紅字（輸入框另加 aria-invalid="true"，框線變紅） */
+export const fieldNote = (text: string) => `<span class="count">${esc(text)}</span>`;
+export const fieldError = (text: string) => `<span class="count bad">${esc(text)}</span>`;
+/** 系統算出來的結果：小字名稱在上、粗體內容在下，橫向並排 */
+export const summary = (items: [label: string, value: string][]) => `<dl class="box summary">${items.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
 /** 並排的欄位；放不下時自動換行 */
 export const formRow = (...fields: string[]) => `<div class="form-row">${fields.join('')}</div>`;
 /** 直排的欄位或小區塊，間距固定；tight 給標題和它的內容 */

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  CLASH_FROM, LANGS, TEXTS, changeItems, decodeEntities, extraLines, halfWidth, newChange, normalizeTime, parseCourses, requiredBy, searchCourses, SIGNERS, addedItems, capCrosses, stopRows, newAdded, sheetNotes, splitSheets, timeText,
+  CLASH_FROM, LANGS, TEXTS, changeItems, decodeEntities, extraLines, halfWidth, newChange, normalizeTime, parseCourses, requiredBy, searchCourses, SIGNERS, addedItems, capCrosses, stopRows, codePart, fullCode, newAdded, sheetNotes, splitSheets, timeText,
   toggleField, toggleMajor, validate, validateAdded, type Change, type Course, type Field,
 } from '../src/course-change.ts';
 
@@ -243,10 +243,10 @@ describe('分成幾張申請表', () => {
 });
 
 describe('增開課程', () => {
-  const make = (set: Partial<Change> = {}, extra: object = {}) => { const e = newAdded('11520'); Object.assign(e.change, { nameZh: '新課', nameEn: 'New Course', credits: '3', cap: '60', teachers: ['王小明'], lang: '中文授課' }, set); Object.assign(e.added, { nature: 'before', code: '11520CS 100100' }, extra); return e; };
+  const make = (set: Partial<Change> = {}, extra: object = {}) => { const e = newAdded('11520'); Object.assign(e.change, { nameZh: '新課', nameEn: 'New Course', credits: '3', cap: '60', teachers: ['王小明'], lang: '中文授課' }, set); Object.assign(e.added, { nature: 'before', code: { sem: '11520', dept: 'CS', no: '1001', group: '00' } }, extra); return e; };
   const probs = (e: ReturnType<typeof newAdded>) => validateAdded(e.change, e.added).map(p => p.text);
   it('必填沒填會逐項列出；其他沒填就不列', () => {
-    expect(probs(newAdded('11520'))).toEqual(['請選擇課程性質。', '請填寫中文課名。', '請填寫英文課名。', '請填寫完整科號。', '學分數請填數字，例如 3 或 0.5。', '人限請填 0 到 999 的整數，或勾選「無人數限制」。', '請至少填一位任課教師。', '請選擇授課語言。']);
+    expect(probs(newAdded('11520'))).toEqual(['請選擇課程性質。', '代碼請填 1 到 4 個英文字母，例如 ECON。', '科號請填 4 碼數字，例如 1234。', '請填寫中文課名。', '請填寫英文課名。', '學分數請填數字，例如 3 或 0.5。', '人限請填 0 到 999 的整數，或勾選「無人數限制」。', '請至少填一位任課教師。', '請選擇授課語言。']);
     expect(probs(make({ cap: '', noCap: true }))).toEqual([]);
     const e = make();
     expect(probs(e)).toEqual([]);
@@ -264,11 +264,17 @@ describe('增開課程', () => {
     expect(addedItems(both.change, both.added)[0].note).toContain('並經 115 學年度下學期第 1 次院課委會通過');
     expect(addedItems(both.change, both.added)[0].note).not.toContain('擬補送');
   });
-  it('科號先帶入學期；只有學期五碼不算填了', () => {
-    expect(newAdded('11520').added.code).toBe('11520');
-    for (const code of ['', '11520', ' 11520 ']) expect(probs(make({}, { code }))).toEqual(['請填寫完整科號。']);
-    const e = make({}, { code: '11520CL 102026' });
-    expect(addedItems(e.change, e.added).find(i => i.label === '科號')?.after).toEqual(['11520CL 102026']);
+  it('科號分四欄：學年期與組別先帶入，組成 15 碼，代碼不足四碼補空格', () => {
+    const at = (dept: string, no = '1234', group = '00') => ({ sem: '11520', dept, no, group });
+    expect(newAdded('11520').added.code).toEqual(at('', ''));
+    expect(['E', 'CS', 'AES', 'ECON'].map(d => fullCode(at(d)))).toEqual(['11520E   123400', '11520CS  123400', '11520AES 123400', '11520ECON123400']);
+    for (const bad of [at(''), at('ECONS'), at('C1'), at('CS', '123'), at('CS', '12A4'), at('CS', '1234', '0'), at('CS', '1234', '')]) {
+      expect(fullCode(bad)).toBe('');
+      expect(probs(make({}, { code: bad }))).toHaveLength(1);
+    }
+    expect(codePart(' ｅcon ')).toBe('ECON');
+    const e = make({}, { code: at('ECON') });
+    expect(addedItems(e.change, e.added).find(i => i.label === '科號')?.after).toEqual(['11520ECON123400']);
   });
   it('有填的欄位照樣檢查格式', () => {
     expect(probs(make({ cap: 'x', reserve: '-1', credits: 'a', nameEn: 'a'.repeat(101), slots: [{ room: '', time: 'X9', from: null }] }))).toHaveLength(5);

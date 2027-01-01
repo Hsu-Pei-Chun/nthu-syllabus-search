@@ -208,7 +208,8 @@
   .edit .now p:not(.side, .hint) { overflow-wrap: anywhere; }
   .row { display: flex; gap: 8px var(--gap-field); align-items: flex-start; } .row > .field, .row > input { flex: 1; } .row > .field.m { flex: none; } .row > .btn { flex: none; height: 44px; }
   .row > label.field ~ .btn { margin-top: calc(22px + var(--gap-tight)); }
-  .count { font-size: 13px; color: var(--muted); } .count.over { color: var(--wait); }
+  .count { font-size: 13px; color: var(--muted); } .count.over { color: var(--wait); } .count.bad { color: var(--bad); font-weight: 700; } .field input[aria-invalid="true"] { border: 2px solid var(--bad); }
+  .form-row > .grow { flex: 1 1 320px; min-width: 0; } .summary { flex-flow: row wrap; gap: 8px 32px; margin: 0; } .summary dt { font-size: 13px; color: var(--muted); } .summary dd { margin: 0; font-size: 18px; font-weight: 700; white-space: pre-wrap; }
   .part { border-top: 1px solid var(--line); margin-top: var(--gap-section); padding-top: var(--gap-section); }
   .part h3 { margin: 0 0 var(--gap-tight); font-size: 15px; color: var(--primary); }
   .confirm { grid-column: 1 / -1; background: var(--tint); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: var(--gap-field); font-size: 14px; }
@@ -232,7 +233,7 @@
   .sheet tr:last-child td { border-bottom: 1px solid #000; }
   .sheet .code { font-weight: 700; }
   .sheet td.after, .sheet td.course { font-size: 15pt; line-height: 1.35; } .sheet :is(td.after, td.course) { font-weight: 700; } .sheet td.course p + p { margin-top: 6pt; } /* 科號課名和擬異動內容同字級（課務組 2026-12-30） */
-  .sheet td p { margin: 0; }
+  .sheet td p { margin: 0; } .sheet td.after p { white-space: pre-wrap; }
   .sheet td.after .small { font-size: 10pt; font-weight: 400; line-height: 1.45; }
   .sheet-item + .sheet-item { margin-top: 32px; } .sheet-bar { width: 210mm; margin: 0 auto 10px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   .sheet table.stop + table.stop { margin-top: 5mm; } .sheet .stop .strong td { font-weight: 700; }
