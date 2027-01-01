@@ -23,7 +23,7 @@
   .btn:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
   .btn.secondary { background: var(--surface); color: var(--fg); border-color: var(--border); font-weight: 500; }
   .btn.secondary:hover { background: var(--bg); }
-  .btn.small { min-height: 32px; padding: 0 14px; border-radius: 999px; }
+  .btn.small { padding: 0 14px; } /* 只縮左右留白，高度維持 44px 才好按 */
   .btn:disabled { opacity: .5; cursor: default; }
   .link { display: inline-flex; align-items: center; gap: 6px; color: var(--primary); font-size: 14px; }
   .link.strong { font-weight: 700; text-decoration: underline; }
@@ -178,7 +178,6 @@
   .date.open .date-input { border-color: var(--primary); box-shadow: 0 0 0 3px rgb(114 31 110 / .25); outline: none; }
   .date-pop { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; width: 304px; max-width: calc(100vw - 80px); padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 6px 16px rgb(0 0 0 / .12); display: flex; flex-direction: column; gap: 10px; }
   .date-head, .date-foot { display: flex; justify-content: space-between; align-items: center; }
-  .date-pop .btn.small { min-height: 36px; }
   .date-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; } .date-grid span { font-size: 13px; color: var(--muted); }
   .date-grid button { height: 38px; padding: 0; border: 1px solid transparent; border-radius: 8px; background: none; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
   .date-grid button:hover { background: var(--tint-2); } .date-grid .other { color: #767676; } .date-grid .today { border-color: var(--primary); }
@@ -189,6 +188,7 @@
   /* 課程異動申請單 */
   #change, #change-body, .change-list { display: flex; flex-direction: column; gap: 20px; }
   #change .panel h2 { margin-bottom: 8px; } #change .panel > .hint { margin-top: var(--gap-tight); } #change-preview .hint { margin-top: 10px; } #change .panel > .actions, #change-msg > * { margin-top: var(--gap-field); } #change .part ~ .hint { margin-top: var(--gap-section); }
+  .pick-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } .pick-bar input { flex: 1 1 280px; min-width: 0; } .pick-bar span { color: var(--muted); }
   #change .msg.error { padding: 8px 12px; } #change-results:empty { display: none; }
   #change input[type=text], #change textarea { width: 100%; }
   .phase { display: grid; grid-template-columns: 88px repeat(3, minmax(0, 1fr)); gap: var(--gap-tight) var(--gap-field); align-items: end; border-top: 1px solid var(--line); margin-top: var(--gap-field); padding-top: var(--gap-field); } .phase > b { line-height: 44px; }
@@ -208,17 +208,28 @@
   .edit .now p:not(.side, .hint) { overflow-wrap: anywhere; }
   .row { display: flex; gap: 8px var(--gap-field); align-items: flex-start; } .row > .field, .row > input { flex: 1; } .row > .field.m { flex: none; } .row > .btn { flex: none; height: 44px; }
   .row > label.field ~ .btn { margin-top: calc(22px + var(--gap-tight)); }
-  .count { font-size: 13px; color: var(--muted); } .count.over { color: var(--wait); } .count.bad { color: var(--bad); font-weight: 700; } .field input[aria-invalid="true"] { border: 2px solid var(--bad); }
+  .count { font-size: 13px; color: var(--muted); } .count.over { color: var(--wait); } .count.bad { color: var(--bad); font-weight: 700; } .field :is(input, textarea)[aria-invalid="true"] { border: 2px solid var(--bad); }
   .form-row > .grow { flex: 1 1 320px; min-width: 0; } .summary { flex-flow: row wrap; gap: 8px 32px; margin: 0; } .summary dt { font-size: 13px; color: var(--muted); } .summary dd { margin: 0; font-size: 18px; font-weight: 700; white-space: pre-wrap; }
   .part { border-top: 1px solid var(--line); margin-top: var(--gap-section); padding-top: var(--gap-section); }
   .part h3 { margin: 0 0 var(--gap-tight); font-size: 15px; color: var(--primary); }
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--gap-field) 24px; align-items: start; }
+  .fold + .fold { border-top: 1px solid var(--line); } .fold-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 52px; } .fold-head > div { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; } .fold h4 { margin: 0; font-size: 14px; } .fold > .stack { padding-bottom: var(--gap-field); } .stack:has(> .fold) { gap: 0; }
+  .picks > .count { grid-column: 1 / -1; }
+  fieldset.bad { border: 2px solid var(--bad); border-radius: 10px; padding: 4px 14px 10px; }
+  .undo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 20px; border: 1px dashed var(--border); border-radius: 14px; color: var(--muted); }
+  #change-bar { position: sticky; bottom: 0; z-index: 10; } #change-bar:empty { display: none; } html:has(.sticky-bar) { scroll-padding-bottom: 96px; }
+  /* 底色和上框線用陰影延伸到整個視窗寬，內容仍對齊頁面 */
+  .sticky-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; background: var(--surface); box-shadow: 0 100vmax 0 100vmax var(--surface), 0 calc(100vmax - 1px) 0 100vmax var(--border); clip-path: inset(-1px -100vmax 0); } .sticky-bar p { margin: 0; line-height: 1.45; } .sticky-bar .bad { color: var(--bad); }
   .confirm { grid-column: 1 / -1; background: var(--tint); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: var(--gap-field); font-size: 14px; }
   .confirm p { margin: 0; overflow-wrap: anywhere; }
   .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-field) 24px; }
   .defs { margin: 0; display: flex; flex-direction: column; gap: 4px; } .defs div { display: flex; gap: 10px; } .defs dt { flex: 0 0 104px; font-weight: 700; } .defs dd { margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .now .box .defs { margin-top: 4px; } .confirm .link { font-size: 13px; }
-  .problems { color: var(--bad); background: var(--bad-bg); border-radius: 8px; padding: 10px 12px; font-size: 14px; margin-bottom: 10px; } .problems ul { margin: 4px 0 0; padding-left: 20px; }
-  @media (max-width: 760px) { .panel { padding: 16px; } .edit, .pair, .phase { grid-template-columns: minmax(0, 1fr); } .edit { row-gap: var(--gap-field); } .edit h3 { margin-bottom: calc(var(--gap-tight) - var(--gap-field)); } .picks { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 0; } .row:has(> .field) { flex-wrap: wrap; } .row > label.field, .row > label.field.m, .form-row > .field.m { flex: 1 1 100%; } .row > label.field ~ .btn { margin-top: 0; } }
+  .problems { background: var(--bg); border-radius: 10px; padding: 16px; font-size: 14px; margin-top: var(--gap-field); } .problems:focus { outline: none; }
+  .problems > b { display: flex; align-items: center; gap: 8px; font-size: 15px; } .problems > b::before { content: "!"; flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--bad); color: #fff; font-size: 14px; line-height: 20px; text-align: center; }
+  .problems ul { margin: 6px 0 0; padding-left: 28px; } .problems ul:has(button) { margin-top: 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; list-style: none; }
+  .problems button { min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: inherit; font: inherit; font-weight: 500; cursor: pointer; } .problems button:hover { border-color: var(--primary); background: var(--tint); }
+  @media (max-width: 760px) { .panel { padding: 16px; } .pick-bar > * { flex: 1 1 100%; } .pick-bar > span { display: none; } .edit, .pair, .phase, .split { grid-template-columns: minmax(0, 1fr); } .edit { row-gap: var(--gap-field); } .edit h3 { margin-bottom: calc(var(--gap-tight) - var(--gap-field)); } .picks { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 0; } .row:has(> .field) { flex-wrap: wrap; } .row > label.field, .row > label.field.m, .form-row > .field.m { flex: 1 1 100%; } .row > label.field ~ .btn { margin-top: 0; } }
 
   /* 申請單本體（A4 直式）：科號課名一欄 33%（放大後最長的科號也要排得下），其餘寬度原始資料 35%、擬異動內容 65% */
   #change-sheet { overflow-x: auto; padding: 4px 20px 48px; }

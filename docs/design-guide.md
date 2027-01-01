@@ -4,7 +4,8 @@
 
 - 元件：`src/admin-ui.ts`、`src/date-picker.ts`（日期時間）、`src/suggest.ts`（輸入建議）、`src/combobox.ts`（下拉選單）
 - 樣式：`scripts/admin.html` 的「表單排版」區塊
-- 設計稿：https://claude.ai/artifact/R7vJxac8cTnFSyLNnRE2Lo
+- 設計稿：https://claude.ai/artifact/R7vJxac8cTnFSyLNnRE2Lo 、兩系統統一 https://claude.ai/artifact/F8CyZkibCrDBueef2pyMWg
+- 課程申請表系統（`school-apply-form`）用同一組顏色、圓角、按鈕和必填標示，規則在它的 `design-system/school-apply-form/MASTER.md`。共用數值，不共用程式；改一邊時另一邊也要改
 
 搜尋頁的篩選面板用另一組元件（`src/widget-ui.ts`），因為要嵌入課務組網站，樣式必須獨立。
 
@@ -29,7 +30,7 @@
 | 佔滿 | `field(標籤, 輸入元件)` | 長度不定：課名、教室、單位、多行文字 |
 
 - 標籤一律在輸入框上方、粗體。placeholder 只放範例，不能代替標籤
-- 必填欄位用 `field()`、`formBlock()` 的 `required` 在標籤後面標「必填」，不自己寫星號或文字；沒填時在卡片上方逐項列出
+- 必填欄位用 `field()`、`formBlock()` 的 `required` 在標籤後面標「必填」，不自己寫星號或文字；沒填時在卡片上方用 `problems(標題, 項目, 'jump')` 列出，每一項是只寫欄位名稱的短按鈕（名稱用 `problemLabel()`），點一下跳到欄位；怎麼填寫在欄位下方的紅字，不在上面重複。清單是淺灰底，只有圖示用紅色。欄位本身標紅框和一行說明。檢查規則要在 `Problem.at` 寫明是哪個欄位
 - 格式說明用 `fieldNote()`、填錯的紅字用 `fieldError()`，放在輸入框下方；填錯的輸入框加 `aria-invalid="true"`
 - 系統自動組出來的結果用 `summary()`，放在相關輸入框的右邊，手機排到下面
 - 區塊標題已經說明欄位時不重複標籤（`field('')`），輸入框要加 `aria-label`
@@ -42,7 +43,7 @@
 
 | 情況 | 元件 | 排法 |
 | --- | --- | --- |
-| 可以選多個 | `checkGroup()` | 三個以內、每個 8 字以內排成一列，否則一行一個 |
+| 可以選多個 | `checkGroup()` | 三個以內、合計 24 字以內排成一列，否則一行一個 |
 | 只能選一個 | `radios()` | 同上 |
 | 選項很多、都很短（異動項目） | `picks()` | 等寬欄位對齊，手機兩欄 |
 | 單獨一個是或否 | `check()` | 放在它影響的欄位下方，例如人限下面的「無人數限制」 |
@@ -57,6 +58,14 @@
 - 相關的欄位放在同一塊：`formBlock(標題, 內容)`，區塊之間有一條分隔線
 - 修改既有資料用 `editBlock()`：左邊原始資料 35%，右邊擬異動內容 65%
 - 勾了某個選項才要補填的欄位，放在該選項下方的淡紫色框裡
+
+- 選填的區塊用 `fold()` 收起來，按「填寫」才展開；收起來但有內容時標「已填寫」
+- 移除一整張卡片不另外確認，改用 `undo()` 讓人復原
+
+## 按鈕
+
+- 一律 44px 高、圓角 10px；`small` 只縮左右留白
+- 長表單的主要按鈕放在 `stickyBar()`，固定在畫面底部，左邊寫還有幾項要填
 
 ## 手機（760px 以下）
 

@@ -7,7 +7,7 @@ import { semesterLabel } from './semester.ts';
 import {
   COURSE_DATA_URL, CONFIRM, FIELDS, GE_TARGETS, GUIDES, LANGS, MAX_LENGTH, SHEET_TITLES, SIGNERS, TEXTS, addedItems, capCrosses, changeItems, codePart, deptsOf,
   extraLines, fullCode, geTargetText, isGe, stopRows, halfWidth, needsClash, newAdded, newChange, normalizeTime, otherTerms, parseCourses, programLines, requiredBy, searchCourses,
-  sheetNotes, splitSheets, timeText, toggleField, toggleMajor, validate, validateAdded,
+  sheetNotes, splitSheets, problemLabel, timeText, toggleField, toggleMajor, validate, validateAdded,
   type Added, type Change, type Course, type Field, type Item, type ListField, type Meeting, type Problem, type Sheet,
 } from './course-change.ts';
 import { attachSuggest } from './suggest.ts';
@@ -15,7 +15,8 @@ import { SETTINGS_URL, deadlinesFor, electionPhase, parseSettings } from './chan
 import { mountSettings, type SettingsStore } from './admin-change-settings.ts';
 
 /** added：增開的課程才有，沒有原始資料 */
-type Entry = { course: Course; change: Change; problems: Problem[]; added?: Added };
+/** open：增開課程展開了哪些選填項目 */
+type Entry = { course: Course; change: Change; problems: Problem[]; added?: Added; open?: Set<string> };
 /** 搜尋結果最多列幾門，太多時請使用者打更完整的關鍵字 */
 const MAX_RESULTS = 30;
 const OVER_FIELD = '超過公開資料的欄位長度，內容可能被截斷', OVER_NAME = '超過上限，請縮短';
@@ -37,6 +38,8 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
   let settings = parseSettings(null);
   let fetchedAt = new Date();
   const entries: Entry[] = [];
+  /** 剛移除的課，可以復原到原來的位置 */
+  let removed: { entry: Entry; at: number } | null = null;
   const form = { unit: '', contact: '', ext: '' };
   /** 使用者改過開課單位之後，不再依第一門課自動帶入 */
   let unitEdited = false;
@@ -88,7 +91,7 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
     }
   }
 
-  const head = () => `<div class="top"><div><h1>課程異動申請單</h1><p class="lead">選課後只填要異動的項目，再產生 A4 申請單列印或存成 PDF。填寫內容不會儲存，離開或重新整理後就會清空。</p></div></div>`;
+  const head = () => `<div class="top"><div><h1>課程異動申請單</h1><p class="lead">填寫內容不會儲存，離開或重新整理後就會清空。</p></div></div>`;
 
   function mount() {
     const distinct = (of: (c: Course) => string[]) => [...new Set(courses.flatMap(of))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'zh-Hant'));
@@ -100,10 +103,10 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
       <div id="change-body">
         ${store ? '<div id="change-settings"></div>' : ''}
         <section class="panel"><h2>選擇課程</h2>
-          ${ui.field('科號、課名、教師或教室', ui.input(query, { id: 'change-q', type: 'text', placeholder: '例如 CS 135500、微積分、王小明' }))}
+          <div class="pick-bar">${ui.input(query, { id: 'change-q', type: 'text', placeholder: '異動既有課程：輸入科號、課名、教師或教室', 'aria-label': '搜尋要異動的課程' })}
+            <span>或</span>${ui.button('增開課程', { variant: 'secondary', action: 'add-new' })}</div>
           <div id="change-results" aria-live="polite"></div>
           ${ui.hint(`學校公開課程資料，共 ${courses.length.toLocaleString('en-US')} 門，${rocTime(fetchedAt)} 擷取。學校每天更新一次。`)}
-          ${ui.actions(ui.button('增開課程', { variant: 'secondary', action: 'add-new' }))}
         </section>
         <div class="change-list" id="change-list"></div>
         <section class="panel"><h2>申請單資料</h2>
@@ -113,8 +116,8 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
             ui.field('分機', ui.input(form.ext, { 'data-form': 'ext', inputmode: 'numeric' }), 's'))}
           ${ui.hint('聯絡人和分機可以先空著，列印後手寫。送件日期會自動帶入產生當天的日期。')}
           <div id="change-msg"></div>
-          ${ui.actions(ui.button('產生申請單', { action: 'make' }))}
         </section>
+        <div id="change-bar"></div>
       </div>
       <div id="change-preview" hidden><div id="change-preview-top"></div>
         ${ui.hint('要存成 PDF 時，在列印視窗的「目的地」選「另存為 PDF」。課程較多時會自動換頁。')}</div>`;
@@ -134,9 +137,44 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
 
   function renderList() {
     fillUnit();
-    $('#change-list').innerHTML = entries.length ? entries.map((e, i) => `<section class="panel" data-entry="${i}">${entryHtml(e, i)}</section>`).join('')
+    const cards = entries.map((e, i) => `<section class="panel" data-entry="${i}">${entryHtml(e, i)}</section>`);
+    if (removed) cards.splice(removed.at, 0, ui.undo(`已移除「${titleOf(removed.entry)}」`, 'undo'));
+    $('#change-list').innerHTML = cards.length ? cards.join('')
       : `<section class="panel">${ui.hint('還沒有加入課程。先在上方搜尋，再按「加入」；要開新的課時按「增開課程」。')}</section>`;
+    entries.forEach((e, i) => mark($(`[data-entry="${i}"]`), e.problems));
     renderNote();
+    renderBar();
+  }
+  const titleOf = (e: Entry) => (e.added ? e.change.nameZh.trim() || '增開課程' : e.course.nameZh);
+
+  /** 底部列：有幾門課、還差幾項 */
+  function renderBar() {
+    const added = entries.filter(e => e.added).length, left = entries.reduce((n, e) => n + check(e, today()).length, 0);
+    const what = [entries.length - added && `${entries.length - added} 門異動課程`, added && `${added} 門增開課程`].filter(Boolean).join('、');
+    const state = left ? `<b class="bad">還有 ${left} 項要填</b>` : !splitSheets(entries).every(sheetUnit) ? '<b class="bad">還沒填開課單位</b>' : '<b>都填好了</b>';
+    const bar = $('#change-bar');
+    if (!entries.length) { bar.innerHTML = ''; return; }
+    // 只換文字，不重畫按鈕，打字時按鈕才不會失去焦點
+    if (!bar.firstElementChild) bar.innerHTML = ui.stickyBar('', ui.button('產生申請單', { action: 'make' }));
+    const p = bar.querySelector('p')!, html = `${what}，${state}`;
+    if (p.innerHTML !== html) p.innerHTML = html;
+  }
+
+  /** 有問題的欄位標紅框並附一行說明；同一欄只標第一個問題 */
+  function mark(card: HTMLElement, problems: Problem[]) {
+    for (const p of problems) {
+      const el = p.at && card.querySelector<HTMLInputElement>(p.at);
+      if (!el) continue;
+      const group = el.type === 'radio' || el.type === 'checkbox' ? el.closest('fieldset') : null, host = group ?? el;
+      host.dataset.marked = '';
+      if (group) group.classList.add('bad'); else el.setAttribute('aria-invalid', 'true');
+      const note = ui.fieldError(p.note ?? p.text).replace('<span', '<span data-err');
+      if (group) group.insertAdjacentHTML('beforeend', note); else el.insertAdjacentHTML('afterend', note);
+    }
+  }
+  function unmark(card: HTMLElement) {
+    card.querySelectorAll('[data-err]').forEach(x => x.remove());
+    card.querySelectorAll<HTMLElement>('[data-marked]').forEach(x => { delete x.dataset.marked; x.removeAttribute('aria-invalid'); x.classList.remove('bad'); });
   }
 
   /** 重畫一張課程卡片，並把焦點留在原本的欄位 */
@@ -144,6 +182,8 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
     const el = $(`[data-entry="${i}"]`);
     const focus = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-entry] :is([data-k], [data-a])')?.dataset;
     el.innerHTML = entryHtml(entries[i], i);
+    mark(el, entries[i].problems);
+    renderBar();
     if (focus) [...el.querySelectorAll<HTMLInputElement>('[data-k], [data-a]')].find(x => (['k', 'a', 'm', 'i'] as const).every(d => x.dataset[d] === focus[d]) && (x.type !== 'radio' || x.checked))?.focus();
   }
 
@@ -154,7 +194,7 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
       + (codes.length > 1 ? ui.warning('清單裡有不同單位的課', `目前包含 ${codes.map(c => depts[c] ?? c).join('、')}。請確認是否要分開送件。`) : '');
   }
 
-  const problemsHtml = (problems: Problem[]) => (problems.length ? ui.problems('請先修正', problems.map(p => p.text)) : '');
+  const problemsHtml = (problems: Problem[]) => (problems.length ? ui.problems(`還有 ${problems.length} 項要填`, problems.map(p => ({ label: problemLabel(p), detail: p.text })), 'jump') : '');
 
   /** 時間異動要另外確認的事項：依必選修說明有沒有列入科系必修，分成兩種 */
   function timeHtml(c: Course, ch: Change, i: number): string {
@@ -186,7 +226,7 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
     const number = (key: 'cap' | 'reserve' | 'credits', a: Record<string, string | boolean> = {}) => ui.field(label(key), ui.input(ch[key], k(key, { inputmode: 'numeric', 'aria-label': isNew ? FIELDS[key] : `新的${FIELDS[key]}`, ...a })), 's', isNew && key !== 'reserve');
     const name = (key: 'nameZh' | 'nameEn') => ui.field(label(key), ui.input(ch[key], k(key, { 'aria-label': isNew ? FIELDS[key] : `新的${FIELDS[key]}`, 'data-max': String(MAX_LENGTH[key]), 'data-over': OVER_NAME })) + ui.counter(halfWidth(ch[key]), MAX_LENGTH[key], OVER_NAME) + `<span class="count">${esc(TEXTS[key])}</span>`, '', isNew);
     /** 多筆的欄位（教師、必選修、專長、學分學程）用同一種清單 */
-    const list = (f: ListField) => ui.rowList(ch[f].map((v, j) => ui.field('', ui.input(v, k(f, { 'data-i': String(j), 'data-suggest': f, 'aria-label': `${FIELDS[f]} ${j + 1}` })), f === 'teachers' ? 'm' : '')),
+    const list = (f: ListField) => ui.rowList(ch[f].map((v, j) => ui.field(isNew && f === 'teachers' && !j ? FIELDS.teachers : '', ui.input(v, k(f, { 'data-i': String(j), 'data-suggest': f, 'aria-label': `${FIELDS[f]} ${j + 1}` })), f === 'teachers' ? 'm' : '', true)),
       { action: 'list', data: { list: f }, addLabel: f === 'teachers' ? '新增教師' : '新增一筆', canDelete: ch[f].length > 1 || (!isNew && f !== 'teachers') });
     const editTime = isNew || !!ch.on.time, editRoom = isNew || !!ch.on.room;
     return {
@@ -269,7 +309,9 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
   }
 
   /** 增開課程的填寫畫面；data-a 是 Added 的欄位，data-m 是哪一個課委會 */
-  function addedHtml({ course: c, change: ch, problems }: Entry, a: Added, i: number): string {
+  function addedHtml({ course: c, change: ch, problems, open }: Entry, a: Added, i: number): string {
+    const filledText = (x: string) => !!x.trim();
+    const fold = (key: string, title: string, control: () => string, filled: boolean, sub?: string) => ui.fold(title, open?.has(key) ? control() : '', { key, open: !!open?.has(key), filled, sub });
     const edit = controls(c, ch, i, true);
     const meeting = (who: 'dept' | 'college', label: string) => {
       const m = a[who], at = (key: keyof Meeting) => ({ 'data-m': who, 'data-a': key });
@@ -285,16 +327,17 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
         ui.field('科號', ui.input(a.code.no, { 'data-a': 'no', maxlength: '4', inputmode: 'numeric' }) + ui.fieldNote('4 碼數字'), 's'),
         ui.field('組別', ui.input(a.code.group, { 'data-a': 'group', maxlength: '2', inputmode: 'numeric' }) + ui.fieldNote('2 碼，預設 00'), 's'),
         `<div class="grow" data-code>${codeHtml(a)}</div>`), true)}
-      ${ui.formBlock('課程名稱', edit.nameZh() + edit.nameEn())}
+      ${ui.formBlock('課程名稱', ui.formRow(edit.nameZh(), edit.nameEn()))}
       ${ui.formBlock('學分與人數', ui.formRow(edit.credits(), edit.cap(), edit.reserve()))}
-      ${ui.formBlock('上課時間與教室', edit.slots())}
-      ${ui.formBlock(FIELDS.teachers, edit.teachers(), true)}
+      ${ui.formBlock('上課時間、教室與教師', `<div class="split">${edit.slots()}${edit.teachers()}</div>`)}
       ${ui.formBlock(FIELDS.lang, edit.lang(), true)}
-      ${ui.formBlock('限制條件與備註', ui.formRow(edit.limit(), edit.note()))}
-      ${ui.formBlock(`${FIELDS.required}(可下拉選擇欲加入之科系班別)`, edit.required())}
-      ${ui.formBlock(FIELDS.specialty, edit.specialty())}
-      ${ui.formBlock(FIELDS.programs, edit.programs())}
-      ${ui.formBlock('通識', edit.geTarget() + (isGe(ch) ? edit.geCategory() : ''))}
+      ${ui.formBlock('選填項目', [
+        fold('required', `${FIELDS.required}(可下拉選擇欲加入之科系班別)`, edit.required, ch.required.some(filledText)),
+        fold('notes', '限制條件與備註', () => ui.formRow(edit.limit(), edit.note()), filledText(ch.limit + ch.note)),
+        fold('specialty', FIELDS.specialty, edit.specialty, ch.specialty.some(filledText)),
+        fold('programs', FIELDS.programs, edit.programs, ch.programs.some(filledText)),
+        fold('ge', '通識', () => edit.geTarget() + (isGe(ch) ? edit.geCategory() : ''), !!ch.geTarget, '通識對象與類別'),
+      ].join(''))}
       ${ui.hint(`擋修說明：${esc(GUIDES.prereq!.title)}。不可加簽說明：${esc(GUIDES.noExtra!.text)}`)}`;
   }
 
@@ -332,7 +375,7 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
   function check(e: Entry, day: string): Problem[] {
     if (!e.added) return validate(e.course, e.change, day);
     const out = validateAdded(e.change, e.added);
-    if (unknownDept(e.added) && !e.added.unit.trim() && !unitEdited) out.push({ text: '查不到代碼的開課單位，請確認代碼或填寫開課單位。' });
+    if (unknownDept(e.added) && !e.added.unit.trim() && !unitEdited) out.push({ text: '查不到代碼的開課單位，請確認代碼或填寫開課單位。', at: '[data-a="unit"]', note: '請填寫開課單位' });
     return out;
   }
 
@@ -342,12 +385,20 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
     entries.forEach((e, i) => { e.problems = check(e, day); renderEntry(i); });
     const wrong = entries.findIndex(e => e.problems.length);
     if (wrong >= 0) {
-      renderNote('有課程還沒填完整，請看各課程的紅字說明。');
-      $(`[data-entry="${wrong}"]`).scrollIntoView({ block: 'start' });
+      renderNote();
+      const box = $(`[data-entry="${wrong}"] .problems`);
+      box.focus({ preventScroll: true });
+      box.scrollIntoView({ block: 'center' });
       return;
     }
     sheets = splitSheets(entries);
-    if (!sheets.every(sheetUnit)) return renderNote('請填寫開課單位。');
+    if (!sheets.every(sheetUnit)) {
+      renderNote('請填寫開課單位。');
+      const unit = $('[data-form="unit"]');
+      unit.setAttribute('aria-invalid', 'true');
+      unit.focus();
+      return;
+    }
     renderNote();
     const many = sheets.length > 1;
     $('#change-preview-top').innerHTML = (many ? ui.message(`共 ${sheets.length} 張申請表，簽章不同，請分開送件。`) : '')
@@ -393,6 +444,7 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
     const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-action]');
     if (!b) return;
     const at = Number(b.closest<HTMLElement>('[data-entry]')?.dataset.entry ?? -1), i = Number(b.dataset.i), ch = entries[at]?.change;
+    if (['add', 'add-new', 'make'].includes(b.dataset.action!)) removed = null;
     switch (b.dataset.action) {
       case 'reload': void load(); break;
       case 'add': {
@@ -409,7 +461,29 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
         card.querySelector('input')!.focus({ preventScroll: true });
         break;
       }
-      case 'remove': entries.splice(at, 1); renderResults(); renderList(); break;
+      case 'remove':
+        removed = { entry: entries.splice(at, 1)[0], at };
+        renderResults(); renderList();
+        $('[data-action="undo"]').focus();
+        break;
+      case 'undo':
+        if (!removed) break;
+        entries.splice(removed.at, 0, removed.entry);
+        { const back = removed.at; removed = null; renderResults(); renderList(); $(`[data-entry="${back}"] [data-action="remove"]`).focus(); }
+        break;
+      case 'jump': {
+        const to = entries[at].problems[i]?.at, el = to && $(`[data-entry="${at}"]`).querySelector<HTMLElement>(to);
+        if (el) { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'center' }); }
+        break;
+      }
+      case 'fold': {
+        const open = entries[at].open ??= new Set(), key = b.dataset.i!, on = !open.delete(key);
+        if (on) open.add(key);
+        renderEntry(at);
+        const row = $(`[data-entry="${at}"] [data-action="fold"][data-i="${key}"]`);
+        (on ? row.closest('.fold')!.querySelector<HTMLElement>('input, textarea') : row)?.focus();
+        break;
+      }
       case 'slot-add': ch.slots.push({ room: '', time: '', from: null }); renderEntry(at); break;
       case 'slot-del': ch.slots.splice(i, 1); renderEntry(at); break;
       case 'list-add': ch[b.dataset.list as ListField].push(''); renderEntry(at); break;
@@ -422,11 +496,15 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
 
   // 打字時只更新資料與字數，不重畫（重畫會打斷中文輸入）
   root.addEventListener('input', ev => {
-    onInput(ev);
-    // 檢查過有問題的課程，邊改邊更新紅字說明
     const card = (ev.target as HTMLElement).closest<HTMLElement>('[data-entry]'), entry = entries[Number(card?.dataset.entry ?? -1)];
+    if (card) unmark(card); // 先拿掉舊的標示，再更新資料（字數、代碼查詢會改同一個位置）
+    onInput(ev);
+    if ((ev.target as HTMLElement).id !== 'change-q') renderBar();
+    // 檢查過有問題的課程，邊改邊更新紅字說明
     if (!card || !entry?.problems.length) return;
     entry.problems = check(entry, today());
+    unmark(card);
+    mark(card, entry.problems);
     card.querySelector('[data-problems]')!.innerHTML = problemsHtml(entry.problems);
     if (entries.every(e => !e.problems.length)) renderNote();
   });
@@ -450,7 +528,7 @@ export function createChangeForm(root: HTMLElement, sheet: HTMLElement, store?: 
   function onInput(ev: Event) {
     const el = ev.target as HTMLInputElement;
     if (el.id === 'change-q') { query = el.value; renderResults(); return; }
-    if (el.dataset.form) { form[el.dataset.form as keyof typeof form] = el.value; if (el.dataset.form === 'unit') { unitEdited = !!el.value.trim(); unitNote(); } return; }
+    if (el.dataset.form) { form[el.dataset.form as keyof typeof form] = el.value; if (el.dataset.form === 'unit') { unitEdited = !!el.value.trim(); unitNote(); el.removeAttribute('aria-invalid'); renderNote(); } return; }
     const at = Number(el.closest<HTMLElement>('[data-entry]')?.dataset.entry ?? -1), entry = entries[at], key = el.dataset.k;
     if (entry?.added && el.dataset.a) return onAdded(entry.added, el, at, (ev as InputEvent).isComposing);
     if (!entry || !key) return;

@@ -258,51 +258,68 @@ export const capCrosses = (c: Course, ch: Change) => !!ch.on.cap && (c.cap === '
 /** 勾選的項目中，真的要印在申請表上的 */
 const printed = (ch: Change) => (Object.keys(FIELDS) as Field[]).filter(f => ch.on[f] && !GUIDES[f]);
 
-export type Problem = { field?: Field; text: string };
+/** at 是出問題的欄位（卡片裡的選擇器），畫面用來標紅框和跳過去；note 是欄位下方的短說明，沒給就用 text */
+export type Problem = { field?: Field; text: string; at?: string; note?: string };
+/** 欄位的選擇器：k 是共用欄位（data-k），a 是增開課程才有的欄位（data-a） */
+const atK = (key: string, i?: number) => `[data-k="${key}"]${i === undefined ? '' : `[data-i="${i}"]`}`;
+const atA = (key: string, who?: string) => `[data-a="${key}"]${who ? `[data-m="${who}"]` : ':not([data-m])'}`;
+/** FIELDS 以外的欄位名稱，和畫面上的標籤相同 */
+const LABELS: Record<string, string> = {
+  on: '異動項目', 'slot-room': '教室', 'slot-time': '上課時間', kind: '課程屬性', majors: '專長必修', applyYear: '適用學年度', applyTerm: '適用學期',
+  checks: '增列衝堂檢核', reason: '異動原因說明', attach: '應檢附資料', notice: '學生通知情形', clash: '衝堂與協調情形', clashNote: '協調情形說明',
+  stopStaff: '教師專兼別', stopLevel: '課程屬性', stopNeed: '課程必選別', stopNotice: '通知修課學生的情形', stopCount: '目前修課人數', stopReason: '停開理由',
+  nature: '課程性質', dept: '代碼', no: '科號', group: '組別', unit: '開課單位',
+};
+/** 問題清單上的短名稱：出問題的是哪個欄位；詳細說明寫在欄位下方 */
+export function problemLabel({ at = '', text }: Problem): string {
+  const who = at.match(/data-m="(\w+)"/)?.[1], key = at.match(/data-[ka]="([\w-]+)"/)?.[1] ?? '';
+  return who ? (who === 'dept' ? '系(班)課委會' : '院課委會') : LABELS[key] ?? FIELDS[key as Field] ?? text;
+}
 
 export function validate(c: Course, ch: Change, day: string): Problem[] {
   const out: Problem[] = [];
-  const bad = (field: Field, text: string) => out.push({ field, text });
-  if (!Object.values(ch.on).some(Boolean)) return [{ text: '請至少勾選一個異動項目。' }];
-  if (!printed(ch).length) return [{ text: '勾選的項目不用這張申請單辦理，請依說明處理；沒有其他異動時，請移除這門課。' }];
+  const bad = (field: Field, text: string, at = atK(field)) => out.push({ field, text, at });
+  if (!Object.values(ch.on).some(Boolean)) return [{ text: '請至少勾選一個異動項目。', at: atK('on') }];
+  if (!printed(ch).length) return [{ text: '勾選的項目不用這張申請單辦理，請依說明處理；沒有其他異動時，請移除這門課。', at: atK('on') }];
 
   if (ch.on.stop) {
-    if (c.stopped) bad('stop', '這門課已經停開。');
-    if (printed(ch).some(f => f !== 'stop')) bad('stop', '停開不能和其他異動項目一起申請，請取消其他項目，或取消「停開」。');
-    if (ch.stopStaff.some(s => !s)) bad('stop', c.teachers.length > 1 ? '請選擇每位教師是專任或兼任。' : '請選擇教師是專任或兼任。');
-    if (!ch.stopLevel) bad('stop', '請選擇課程屬性。');
-    if (!ch.stopNeed) bad('stop', '請選擇課程必選別。');
-    if (!ch.stopNotice) bad('stop', '請選擇通知修課學生的情形。');
-    else if (ch.stopNotice === 'told' && !/^[1-9]\d{0,3}$/.test(ch.stopCount.trim())) bad('stop', '請填寫目前修課人數（1 以上的整數）。');
-    if (!ch.stopReason.trim()) bad('stop', '請填寫停開理由。');
+    if (c.stopped) bad('stop', '這門課已經停開。', atK('on'));
+    if (printed(ch).some(f => f !== 'stop')) bad('stop', '停開不能和其他異動項目一起申請，請取消其他項目，或取消「停開」。', atK('on'));
+    if (ch.stopStaff.some(s => !s)) bad('stop', c.teachers.length > 1 ? '請選擇每位教師是專任或兼任。' : '請選擇教師是專任或兼任。', atK('stopStaff', ch.stopStaff.findIndex(s => !s)));
+    if (!ch.stopLevel) bad('stop', '請選擇課程屬性。', atK('stopLevel'));
+    if (!ch.stopNeed) bad('stop', '請選擇課程必選別。', atK('stopNeed'));
+    if (!ch.stopNotice) bad('stop', '請選擇通知修課學生的情形。', atK('stopNotice'));
+    else if (ch.stopNotice === 'told' && !/^[1-9]\d{0,3}$/.test(ch.stopCount.trim())) bad('stop', '請填寫目前修課人數（1 以上的整數）。', atK('stopCount'));
+    if (!ch.stopReason.trim()) bad('stop', '請填寫停開理由。', atK('stopReason'));
   }
 
+  const noRoom = atK('slot-room', ch.slots.findIndex(s => !s.room.trim()));
   if (ch.on.room) {
-    if (!c.slots.length && !ch.on.time) bad('room', '這門課目前沒有教室與上課時間，請一併勾選「上課時間」。');
-    else if (ch.slots.some(s => !s.room.trim())) bad('room', '請填寫教室；還沒決定時填「未定」。');
-    else if (c.slots.length && ch.slots.every(s => s.from !== null && same(s.room, c.slots[s.from].room))) bad('room', '教室和原始資料相同。');
-  } else if (ch.on.time && ch.slots.some(s => !s.room.trim())) bad('time', '新增的時間要填教室；還沒決定時填「未定」。');
+    if (!c.slots.length && !ch.on.time) bad('room', '這門課目前沒有教室與上課時間，請一併勾選「上課時間」。', atK('on'));
+    else if (ch.slots.some(s => !s.room.trim())) bad('room', '請填寫教室；還沒決定時填「未定」。', noRoom);
+    else if (c.slots.length && ch.slots.every(s => s.from !== null && same(s.room, c.slots[s.from].room))) bad('room', '教室和原始資料相同。', atK('slot-room'));
+  } else if (ch.on.time && ch.slots.some(s => !s.room.trim())) bad('time', '新增的時間要填教室；還沒決定時填「未定」。', noRoom);
 
   if (ch.on.time) {
     const times = ch.slots.map(s => normalizeTime(s.time));
     const repeated = (t: string) => { const p = t.match(/../g) ?? []; return new Set(p).size !== p.length; };
-    if (ch.slots.some(s => !s.time.trim())) bad('time', '請填寫新的上課時間。');
-    else if (times.some(t => !t)) bad('time', '上課時間格式不對，請用星期加節次的代碼，例如 M3M4 或 TaTbTc。');
-    else if (times.some(repeated)) bad('time', '同一節次重複填寫。');
-    else if (!ch.moveTo && sameList(times, c.slots.map(s => normalizeTime(s.time) || s.time))) bad('time', '上課時間和原始資料相同。');
+    if (ch.slots.some(s => !s.time.trim())) bad('time', '請填寫新的上課時間。', atK('slot-time', ch.slots.findIndex(s => !s.time.trim())));
+    else if (times.some(t => !t)) bad('time', '上課時間格式不對，請用星期加節次的代碼，例如 M3M4 或 TaTbTc。', atK('slot-time', times.findIndex(t => !t)));
+    else if (times.some(repeated)) bad('time', '同一節次重複填寫。', atK('slot-time', times.findIndex(repeated)));
+    else if (!ch.moveTo && sameList(times, c.slots.map(s => normalizeTime(s.time) || s.time))) bad('time', '上課時間和原始資料相同。', atK('slot-time'));
     if (!requiredBy(c).length) {
-      if (!ch.kind) bad('time', '請選擇課程屬性。');
+      if (!ch.kind) bad('time', '請選擇課程屬性。', atK('kind'));
     } else {
-      if (!ch.majors.length) bad('time', '請勾選是否為專長必修。');
-      if (!/^\d{3}$/.test(ch.applyYear.trim()) || !ch.applyTerm) bad('time', '請填寫適用學期，學年度填三位數字，例如 115。');
-      if (ch.checks.length < Object.keys(CONFIRM.checks).length) bad('time', '請確認三項衝堂檢核並全部勾選。');
-      if (!ch.reason.trim()) bad('time', '請填寫異動原因說明。');
-      if (ch.attach.length < Object.keys(CONFIRM.attach).length) bad('time', '請備妥系課委會與院課委會通過紀錄並勾選。');
+      if (!ch.majors.length) bad('time', '請勾選是否為專長必修。', atK('majors'));
+      if (!/^\d{3}$/.test(ch.applyYear.trim()) || !ch.applyTerm) bad('time', '請填寫適用學期，學年度填三位數字，例如 115。', atK(/^\d{3}$/.test(ch.applyYear.trim()) ? 'applyTerm' : 'applyYear'));
+      if (ch.checks.length < Object.keys(CONFIRM.checks).length) bad('time', '請確認三項衝堂檢核並全部勾選。', atK('checks'));
+      if (!ch.reason.trim()) bad('time', '請填寫異動原因說明。', atK('reason'));
+      if (ch.attach.length < Object.keys(CONFIRM.attach).length) bad('time', '請備妥系課委會與院課委會通過紀錄並勾選。', atK('attach'));
     }
-    if (!ch.notice) bad('time', '請選擇通知修課學生的情形。');
+    if (!ch.notice) bad('time', '請選擇通知修課學生的情形。', atK('notice'));
     if (needsClash(day)) {
-      if (!ch.clash) bad('time', '請選擇衝堂與協調情形。');
-      else if (ch.clash === 'settled' && !ch.clashNote.trim()) bad('time', '請說明衝堂的協調情形。');
+      if (!ch.clash) bad('time', '請選擇衝堂與協調情形。', atK('clash'));
+      else if (ch.clash === 'settled' && !ch.clashNote.trim()) bad('time', '請說明衝堂的協調情形。', atK('clashNote'));
     }
   }
 
@@ -491,28 +508,30 @@ export function newAdded(semester: string): Filled & { added: Added } {
 
 export function validateAdded(ch: Change, a: Added): Problem[] {
   const out: Problem[] = [];
-  const bad = (text: string) => out.push({ text });
-  if (!a.nature) bad('請選擇課程性質。');
+  const bad = (text: string, at: string, note?: string) => out.push({ text, at, note });
+  if (!a.nature) bad('請選擇課程性質。', atA('nature'));
   if (a.nature === 'first') {
     const complete = (m: Meeting) => /^\d{3}$/.test(m.year.trim()) && !!m.term && /^\d{1,3}$/.test(m.no.trim());
-    if (!complete(a.dept)) bad('請填寫系(班)課委會通過的學年度（三位數字）、學期與第幾次。');
-    if (!a.later && !complete(a.college)) bad('請填寫院課委會通過的學年度（三位數字）、學期與第幾次；還沒通過時勾選「擬補送」。');
+    /** 三格裡第一個沒填對的 */
+    const where = (who: 'dept' | 'college') => atA(!/^\d{3}$/.test(a[who].year.trim()) ? 'year' : !a[who].term ? 'term' : 'no', who);
+    if (!complete(a.dept)) bad('請填寫系(班)課委會通過的學年度（三位數字）、學期與第幾次。', where('dept'), '還沒填完整');
+    if (!a.later && !complete(a.college)) bad('請填寫院課委會通過的學年度（三位數字）、學期與第幾次；還沒通過時勾選「擬補送」。', where('college'), '還沒填完整');
   }
-  for (const [key, re, text] of CODE_RULES) if (!re.test(a.code[key])) bad(text);
+  for (const [key, re, text] of CODE_RULES) if (!re.test(a.code[key])) bad(text, atA(key), key === 'dept' ? '請填英文代碼' : key === 'no' ? '請填 4 碼數字' : '請填 2 碼數字');
   for (const [key, label] of [['nameZh', '中文'], ['nameEn', '英文']] as const) {
     const n = halfWidth(ch[key].trim());
-    if (!n) bad(`請填寫${label}課名。`);
-    else if (n > MAX_LENGTH[key]) bad(`${label}課名超過 ${MAX_LENGTH[key]} bytes（目前 ${n}），請縮短。`);
+    if (!n) bad(`請填寫${label}課名。`, atK(key));
+    else if (n > MAX_LENGTH[key]) bad(`${label}課名超過 ${MAX_LENGTH[key]} bytes（目前 ${n}），請縮短。`, atK(key));
   }
-  if (!/^\d{1,2}(\.\d{1,2})?$/.test(ch.credits.trim())) bad('學分數請填數字，例如 3 或 0.5。');
-  if (!ch.noCap && !/^\d{1,3}$/.test(ch.cap.trim())) bad('人限請填 0 到 999 的整數，或勾選「無人數限制」。');
-  if (ch.reserve.trim() && !/^\d{1,3}$/.test(ch.reserve.trim())) bad('新生保留人數請填 0 到 999 的整數。');
-  else if (!ch.noCap && /^\d+$/.test(ch.cap.trim()) && Number(ch.reserve) > Number(ch.cap)) bad(`新生保留人數不能超過人限 ${Number(ch.cap)} 人。`);
+  if (!/^\d{1,2}(\.\d{1,2})?$/.test(ch.credits.trim())) bad('學分數請填數字，例如 3 或 0.5。', atK('credits'), '請填學分數');
+  if (!ch.noCap && !/^\d{1,3}$/.test(ch.cap.trim())) bad('人限請填 0 到 999 的整數，或勾選「無人數限制」。', atK('cap'), '請填人限');
+  if (ch.reserve.trim() && !/^\d{1,3}$/.test(ch.reserve.trim())) bad('新生保留人數請填 0 到 999 的整數。', atK('reserve'), '請填整數');
+  else if (!ch.noCap && /^\d+$/.test(ch.cap.trim()) && Number(ch.reserve) > Number(ch.cap)) bad(`新生保留人數不能超過人限 ${Number(ch.cap)} 人。`, atK('reserve'), '超過人限');
   const times = ch.slots.filter(s => s.time.trim()).map(s => normalizeTime(s.time));
-  if (times.some(t => !t)) bad('上課時間格式不對，請用星期加節次的代碼，例如 M3M4 或 TaTbTc。');
-  else if (new Set(times.join('').match(/../g) ?? []).size !== times.join('').length / 2) bad('同一節次重複填寫。');
-  if (!filled(ch.teachers).length) bad('請至少填一位任課教師。');
-  if (!ch.lang) bad('請選擇授課語言。');
+  if (times.some(t => !t)) bad('上課時間格式不對，請用星期加節次的代碼，例如 M3M4 或 TaTbTc。', atK('slot-time', ch.slots.findIndex(s => s.time.trim() && !normalizeTime(s.time))));
+  else if (new Set(times.join('').match(/../g) ?? []).size !== times.join('').length / 2) bad('同一節次重複填寫。', atK('slot-time'));
+  if (!filled(ch.teachers).length) bad('請至少填一位任課教師。', atK('teachers'));
+  if (!ch.lang) bad('請選擇授課語言。', atK('lang'));
   return out;
 }
 
